@@ -11,6 +11,7 @@ const colors = ["#c0392b", "#d35400", "#2980b9", "#16a085", "#8e44ad", "#7f8c8d"
 const localCache: { rows: Monster[] | null } = { rows: null };
 const modifier = (score: number) => Math.floor((score - 10) / 2);
 function xpFromCr(cr: string) { const value: Record<string, number> = { "0": 10, "1/8": 25, "1/4": 50, "1/2": 100, "1": 200, "2": 450, "3": 700, "4": 1100, "5": 1800, "6": 2300, "7": 2900, "8": 3900, "9": 5000, "10": 5900, "11": 7200, "12": 8400, "13": 10000, "14": 11500, "15": 13000, "16": 15000, "17": 18000, "18": 20000, "19": 22000, "20": 25000, "21": 33000, "22": 41000, "23": 50000, "24": 62000, "25": 75000, "26": 90000, "27": 105000, "28": 120000, "29": 135000, "30": 155000 }; return value[cr] ?? 0; }
+function crValue(cr: string) { const [numerator, denominator] = cr.split("/").map(Number); return denominator ? numerator / denominator : Number(cr); }
 function armor(monster: Monster) { return Array.isArray(monster.armor_class) ? Number(monster.armor_class[0] ?? 10) : Number(monster.armor_class ?? 10); }
 function speedFeet(monster: Monster) { const val = monster.speed?.walk ?? Object.values(monster.speed ?? {})[0] ?? "30 ft."; const parsed = Number(String(val).match(/\d+/)?.[0]); return Number.isFinite(parsed) ? parsed : 30; }
 function scoreText(score: number) { return `${score} (${modifier(score) >= 0 ? "+" : ""}${modifier(score)})`; }
@@ -19,7 +20,7 @@ async function fetchMonsters() {
   if (localCache.rows) return localCache.rows;
   const found: Monster[] = [];
   let url: string | null = "https://api.open5e.com/v1/monsters/?limit=100";
-  for (let page = 0; url && page < 8; page++) {
+  for (let page = 0; url && page < 30; page++) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Monster library returned ${response.status}.`);
     const json = await response.json() as { results?: Monster[]; next?: string | null };
@@ -60,7 +61,7 @@ export function MonsterLibrary({ campaignId, members }: { campaignId: string; me
   useEffect(() => { const timer = window.setTimeout(() => setDebounced(query.trim().toLowerCase()), 400); return () => window.clearTimeout(timer); }, [query]);
   useEffect(() => { if (levelsKnown && parsedLevels.length) setAverageLevel(Math.max(1, Math.round(parsedLevels.reduce((a, b) => a + b, 0) / parsedLevels.length))); }, [levelsKnown, parsedLevels.join(",")]);
   const types = useMemo(() => Array.from(new Set(rows.map((m) => m.type).filter(Boolean))).sort(), [rows]);
-  const filtered = useMemo(() => rows.filter((m) => m.name.toLowerCase().includes(debounced) && (typeFilter === "all" || m.type === typeFilter) && (crFilter === "all" || (crFilter === "low" ? Number(m.challenge_rating) <= 1 : crFilter === "mid" ? Number(m.challenge_rating) > 1 && Number(m.challenge_rating) <= 5 : Number(m.challenge_rating) > 5))), [rows, debounced, crFilter, typeFilter]);
+  const filtered = useMemo(() => rows.filter((m) => m.name.toLowerCase().includes(debounced) && (typeFilter === "all" || m.type === typeFilter) && (crFilter === "all" || (crFilter === "low" ? crValue(m.challenge_rating) <= 1 : crFilter === "mid" ? crValue(m.challenge_rating) > 1 && crValue(m.challenge_rating) <= 5 : crValue(m.challenge_rating) > 5))), [rows, debounced, crFilter, typeFilter]);
   const difficulty = encounterDifficulty(encounter.map((r) => ({ xp: r.xp, quantity: r.quantity })), Array.from({ length: Math.max(0, partySize) }, () => Math.max(1, averageLevel || 1)));
 
   const addMonster = (monster: Monster) => setEncounter((current) => {
@@ -83,10 +84,10 @@ export function MonsterLibrary({ campaignId, members }: { campaignId: string; me
     const { error: e } = await db.from("saved_encounters").delete().eq("id", id);
     if (e) setNotice(e.message); else void loadSaved();
   }
-  async function sendToInitiative() {
-    if (!encounter.length) return;
+  async function addRowsToInitiative(rowsToAdd: EncounterRow[]) {
+    if (!rowsToAdd.length) return;
     setNotice("");
-    let { data: sessions, error: sessionError } = await db.from("combat_sessions").select("*").eq("campaign_id", campaignId).eq("is_active", true).order("created_at", { ascending: false }).limit(1);
+    const { data: sessions, error: sessionError } = await db.from("combat_sessions").select("*").eq("campaign_id", campaignId).eq("is_active", true).order("created_at", { ascending: false }).limit(1);
     if (sessionError) { setNotice(sessionError.message); return; }
     let session = sessions?.[0];
     if (!session) {
@@ -95,13 +96,18 @@ export function MonsterLibrary({ campaignId, members }: { campaignId: string; me
       session = result.data;
     }
     const { count } = await db.from("combat_combatants").select("id", { count: "exact", head: true }).eq("combat_session_id", session.id);
-    const inserts = encounter.flatMap((monster) => Array.from({ length: monster.quantity }, (_, copy) => ({
+    let order = count ?? 0;
+    const inserts = rowsToAdd.flatMap((monster) => Array.from({ length: monster.quantity }, (_, copy) => ({
       combat_session_id: session.id, campaign_id: campaignId, name: `${monster.name} ${copy + 1}`, combatant_type: "monster", character_id: null, player_user_id: null,
       hp_current: monster.hp, hp_max: monster.hp, hp_temp: 0, ac: monster.ac, speed: monster.speed, initiative_modifier: modifier(monster.dexterity), dex_score: monster.dexterity,
-      initiative_roll: 0, turn_order: (count ?? 0) + copy, is_defeated: false, color: monster.color,
+      initiative_roll: 0, turn_order: order++, is_defeated: false, color: monster.color,
     })));
     const { error: addError } = await db.from("combat_combatants").insert(inserts);
     setNotice(addError ? addError.message : `Added ${inserts.length} monsters to the active Initiative Tracker.`);
+  }
+  async function sendToInitiative() { await addRowsToInitiative(encounter); }
+  function detailRow(monster: Monster): EncounterRow {
+    return { slug: monster.slug, name: monster.name, xp: monster.xp ?? xpFromCr(monster.challenge_rating), quantity: 1, hp: monster.hit_points, ac: armor(monster), speed: speedFeet(monster), dexterity: monster.dexterity, color: colors[rows.indexOf(monster) % colors.length] };
   }
 
   return <section className="space-y-4">
@@ -117,13 +123,13 @@ export function MonsterLibrary({ campaignId, members }: { campaignId: string; me
         <div className="grid grid-cols-2 gap-2"><label className="text-[10px] uppercase text-[var(--color-muted)]">Party size<input className="j-input mt-1" type="number" min={1} max={12} value={partySize} onChange={(e) => setPartySize(Math.max(1, Number(e.target.value)))}/></label><label className="text-[10px] uppercase text-[var(--color-muted)]">Average level<input className="j-input mt-1" type="number" min={1} max={20} value={averageLevel || ""} placeholder={levelsKnown ? "Calculated" : "Set level"} onChange={(e) => setAverageLevel(Math.max(1, Math.min(20, Number(e.target.value))))}/></label></div>
         {!levelsKnown && <p className="text-[10px] text-[var(--color-muted)]">Party levels could not all be read; set the average level for accurate difficulty.</p>}
         {encounter.length ? <div className="max-h-64 space-y-2 overflow-y-auto">{encounter.map((monster) => <div key={monster.slug} className="flex items-center gap-2 text-sm"><span className="min-w-0 flex-1 truncate">{monster.name}</span><button className="j-btn j-btn-ghost !p-1" aria-label={`Remove one ${monster.name}`} onClick={() => setEncounter((current) => current.flatMap((m) => m.slug !== monster.slug ? [m] : m.quantity > 1 ? [{ ...m, quantity: m.quantity - 1 }] : []))}>−</button><span className="w-5 text-center">{monster.quantity}</span><button className="j-btn j-btn-ghost !p-1" aria-label={`Add one ${monster.name}`} onClick={() => setEncounter((current) => current.map((m) => m.slug === monster.slug ? { ...m, quantity: m.quantity + 1 } : m))}>＋</button><span className="w-14 text-right text-[10px] text-[var(--color-muted)]">{monster.xp} XP</span></div>)}</div> : <div className="rounded-md border border-dashed border-[rgba(255,106,0,.3)] py-6 text-center text-xs text-[var(--color-muted)]">Choose a monster to begin.</div>}
-        <div className="j-card !p-3 text-sm"><div className="flex justify-between"><span>Base XP</span><b>{difficulty.baseXp.toLocaleString()}</b></div><div className="flex justify-between"><span>Adjusted XP · ×{difficulty.multiplier}</span><b>{difficulty.adjustedXp.toLocaleString()}</b></div><div className="mt-1 text-right j-glow-text">{difficulty.difficulty}</div></div>
+        <div className="j-card !p-3 text-sm"><div className="flex justify-between"><span>Total XP</span><b>{difficulty.baseXp.toLocaleString()}</b></div><div className="flex justify-between"><span>Adjusted XP · ×{difficulty.multiplier}</span><b>{difficulty.adjustedXp.toLocaleString()}</b></div><div className="mt-1 text-right j-glow-text">{averageLevel ? difficulty.difficulty : "Set average level"}</div></div>
         <input className="j-input" aria-label="Encounter name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)}/><div className="grid grid-cols-2 gap-2"><button className="j-btn j-btn-ghost !px-2" disabled={!encounter.length} onClick={() => void saveEncounter()}>💾 Save Encounter</button><button className="j-btn !px-2" disabled={!encounter.length} onClick={() => void sendToInitiative()}>🎲 Send to Initiative</button></div>
         {notice && <p role="status" className="text-xs text-[var(--color-muted)]">{notice}</p>}
         {saved.length > 0 && <div className="space-y-1 border-t border-[rgba(255,106,0,.2)] pt-2"><div className="text-[10px] uppercase text-[var(--color-muted)]">Saved encounters</div>{saved.map((entry) => <div key={entry.id} className="flex items-center gap-2"><button className="min-w-0 flex-1 truncate text-left text-xs hover:text-[var(--color-flame)]" onClick={() => { setName(entry.name); setEncounter(entry.monsters); }}>{entry.name}</button><button className="j-btn j-btn-ghost !p-1" aria-label={`Delete ${entry.name}`} onClick={() => void deleteSaved(entry.id)}>🗑</button></div>)}</div>}
       </aside>
     </div>
-    {detail && <MonsterDetail monster={detail} onClose={() => setDetail(null)} onAdd={() => { addMonster(detail); setNotice(`${detail.name} added to the encounter.`); }} onCombat={() => { addMonster(detail); setNotice(`${detail.name} queued. Use Send to Initiative to add the encounter.`); }}/ >}
+    {detail && <MonsterDetail monster={detail} onClose={() => setDetail(null)} onAdd={() => { addMonster(detail); setNotice(`${detail.name} added to the encounter.`); setDetail(null); }} onCombat={() => { void addRowsToInitiative([detailRow(detail)]); setDetail(null); }}/ >}
   </section>;
 }
 

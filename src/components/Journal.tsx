@@ -16,6 +16,9 @@ import { Codex } from "./codex/Codex";
 import { PlayerMapTab } from "./map/PlayerMapTab";
 import { PlayerPartyTab } from "./party/PlayerPartyTab";
 import { PlayerCombatTab } from "./combat/PlayerCombatTab";
+import { PlayerQuestPanel } from "./campaign/QuestPanels";
+import { PlayerHandoutPanel, PlayerHandoutWatcher } from "./campaign/HandoutPanels";
+import { PlayerLorePanel } from "./campaign/LorePanels";
 
 const TABS = [
   { id: "cover", label: "Cover" },
@@ -58,16 +61,28 @@ export function Journal({
 
 
   const [hasCampaign, setHasCampaign] = useState(false);
+  const [campaignIds, setCampaignIds] = useState<string[]>([]);
+  const [unreadHandouts, setUnreadHandouts] = useState(0);
   useEffect(() => {
-    (supabase as any).from("campaign_members").select("id").eq("player_user_id", userId).eq("character_id", character.id).limit(1)
-      .then(({ data }: any) => setHasCampaign((data ?? []).length > 0));
+    (supabase as any).from("campaign_members").select("campaign_id").eq("player_user_id", userId).eq("character_id", character.id)
+      .then(({ data }: any) => {
+        const ids = Array.from(new Set((data ?? []).map((row: { campaign_id: string }) => row.campaign_id)));
+        setCampaignIds(ids);
+        setHasCampaign(ids.length > 0);
+      });
   }, [userId, character.id]);
+  useEffect(() => {
+    const update = (event: Event) => setUnreadHandouts(Number((event as CustomEvent<number>).detail) || 0);
+    window.addEventListener("ember:handout-unread", update);
+    return () => window.removeEventListener("ember:handout-unread", update);
+  }, []);
 
   const tabs = [
     ...TABS,
     ...(hasMap ? [{ id: "map", label: "Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
+    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "handouts", label: "📨 Handouts" }, { id: "lore", label: "📚 Lore" }] : []),
   ];
 
   // Does this character's DM have an active campaign map?
@@ -199,6 +214,9 @@ export function Journal({
     if (id === "map") return <PlayerMapTab userId={userId} characterId={character.id} readOnly={readOnly} highlightSessionId={mapSessionId} />;
     if (id === "party") return <PlayerPartyTab userId={userId} characterId={character.id} />;
     if (id === "combat") return <PlayerCombatTab userId={userId} characterId={character.id} />;
+    if (id === "quests") return <PlayerQuestPanel campaignIds={campaignIds} />;
+    if (id === "handouts") return <PlayerHandoutPanel campaignIds={campaignIds} userId={userId} />;
+    if (id === "lore") return <PlayerLorePanel campaignIds={campaignIds} />;
     return null;
   }
 
@@ -211,6 +229,7 @@ export function Journal({
   return (
     <div className="min-h-screen relative">
       <Embers />
+      {hasCampaign && <PlayerHandoutWatcher campaignIds={campaignIds} userId={userId} />}
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
           <div className="j-h text-lg md:text-xl shrink-0 j-glow-text">Ember Codex</div>
@@ -295,7 +314,7 @@ export function Journal({
         <div className="max-w-6xl mx-auto px-3 md:px-4 flex gap-1 overflow-x-auto scrollbar-thin">
           {tabs.map((t) => (
             <button key={t.id} className={`j-tab ${tab === t.id ? "active" : ""}`} onClick={() => go(t.id)}>
-              {t.label}
+              {t.label}{t.id === "handouts" && unreadHandouts > 0 && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[var(--color-blood)]" aria-label={`${unreadHandouts} unread handouts`} />}
             </button>
           ))}
         </div>

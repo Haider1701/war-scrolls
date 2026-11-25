@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Character } from "@/lib/types";
 
 const db = supabase as any;
 type NpcDraft = { name: string; race: string; role: string; personality: string; quirk: string; secret: string; voice_tip: string; plot_hook: string };
@@ -34,7 +33,7 @@ function DailyCount({ campaignId }: { campaignId: string }) {
   return <span className="text-xs text-[var(--color-muted)]">AI uses today: {used ?? "…"}/20</span>;
 }
 
-export function NpcGeneratorButton({ campaignId, characters, onNpcSaved }: { campaignId: string; characters: Character[]; onNpcSaved?: () => void }) {
+export function NpcGeneratorButton({ campaignId, onNpcSaved }: { campaignId: string; onNpcSaved?: () => void }) {
   const [open, setOpen] = useState(false);
   const [description, setDescription] = useState("");
   const [tone, setTone] = useState(tones[0]);
@@ -56,9 +55,22 @@ export function NpcGeneratorButton({ campaignId, characters, onNpcSaved }: { cam
     if (!npc) return;
     setLoading(true); setError("");
     const descriptionText = [npc.personality && `Personality: ${npc.personality}`, npc.quirk && `Quirk: ${npc.quirk}`, npc.secret && `Secret: ${npc.secret}`, npc.voice_tip && `Voice: ${npc.voice_tip}`, npc.plot_hook && `Plot hook: ${npc.plot_hook}`].filter(Boolean).join("\n\n");
-    const target = characters.find((c) => c.character_type === "player") ?? characters[0];
-    if (!target) { setError("Create or select a character first so the NPC has a journal to live in."); setLoading(false); return; }
-    const { error: saveError } = await db.from("npcs").insert({ character_id: target.id, name: npc.name, role: npc.role, description: descriptionText, disposition: "Unknown", emoji_icon: "🧙" });
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sign in again before saving this NPC."); setLoading(false); return; }
+    const { data: playerCharacter, error: characterLookupError } = await db.from("characters").select("id").eq("user_id", auth.user.id).eq("character_type", "player").order("created_at", { ascending: true }).limit(1).maybeSingle();
+    if (characterLookupError) { setError(characterLookupError.message); setLoading(false); return; }
+    let characterId: string | undefined = playerCharacter?.id;
+    if (!characterId) {
+      const { data: ledger, error: ledgerError } = await db.from("characters").select("id").eq("user_id", auth.user.id).eq("character_type", "npc").eq("name", "DM NPC Ledger").limit(1).maybeSingle();
+      if (ledgerError) { setError(ledgerError.message); setLoading(false); return; }
+      characterId = ledger?.id;
+    }
+    if (!characterId) {
+      const { data: ledger, error: createError } = await db.from("characters").insert({ user_id: auth.user.id, character_type: "npc", name: "DM NPC Ledger", subtitle: "NPC Archive", class_level: "" }).select("id").single();
+      if (createError || !ledger) { setError(createError?.message ?? "Could not create an NPC archive."); setLoading(false); return; }
+      characterId = ledger.id;
+    }
+    const { error: saveError } = await db.from("npcs").insert({ character_id: characterId, name: npc.name, role: npc.role, description: descriptionText, disposition: "neutral", emoji_icon: "🧙" });
     if (saveError) setError(saveError.message); else { setSaved(true); onNpcSaved?.(); }
     setLoading(false);
   }
