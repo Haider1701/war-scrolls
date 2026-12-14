@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Campaign, CampaignMember, Character, MembershipView } from "@/lib/types";
+import { clearPendingJoin, peekPendingJoin } from "@/lib/pendingJoin";
 
 const db = supabase as any;
 
@@ -94,9 +95,9 @@ export function CampaignsPanel({
     await refresh();
   }
 
-  async function lookupCode() {
+  async function lookupCode(codeArg?: string) {
     setJoinError(null); setJoinPreview(null);
-    const code = joinCode.trim().toUpperCase();
+    const code = (codeArg ?? joinCode).trim().toUpperCase();
     if (!code) return;
     // Campaigns are only readable by their DM and members, so look the code up through a function.
     const { data, error } = await db.rpc("preview_campaign", { _code: code });
@@ -107,6 +108,18 @@ export function CampaignsPanel({
     if (camp.already_member) { setJoinError("You already joined this campaign."); return; }
     setJoinPreview({ code, name: camp.name, description: camp.description ?? null, dmName: camp.dm_display_name ?? "Unknown DM" });
   }
+
+  // Opened from an invite link: fill in the code and show the preview.
+  const joinRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const code = peekPendingJoin();
+    if (!code) return;
+    clearPendingJoin();
+    setJoinCode(code);
+    joinRef.current?.scrollIntoView({ block: "center" });
+    void lookupCode(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function confirmJoin() {
     if (!joinPreview) return;
@@ -156,7 +169,7 @@ export function CampaignsPanel({
   return (
     <div className="space-y-4">
       {/* JOIN */}
-      <div>
+      <div ref={joinRef}>
         <div className="text-xs text-[var(--color-muted)] mb-1">Join a campaign</div>
         <div className="flex gap-2">
           <input
@@ -166,7 +179,7 @@ export function CampaignsPanel({
             maxLength={12}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
           />
-          <button className="j-btn j-btn-ghost" onClick={lookupCode}>Preview</button>
+          <button className="j-btn j-btn-ghost" onClick={() => lookupCode()}>Preview</button>
         </div>
         {joinError && <div className="text-xs text-[var(--color-blood)] italic mt-1">{joinError}</div>}
         {joinPreview && (
