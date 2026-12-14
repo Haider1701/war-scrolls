@@ -193,6 +193,32 @@ export type Database = {
           },
         ]
       }
+      campaign_dm_notes: {
+        Row: {
+          campaign_id: string
+          notes: string
+          updated_at: string
+        }
+        Insert: {
+          campaign_id: string
+          notes?: string
+          updated_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          notes?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_dm_notes_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: true
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaign_members: {
         Row: {
           campaign_id: string
@@ -243,7 +269,6 @@ export type Database = {
           id: string
           join_code: string
           name: string
-          session_notes: string | null
           show_party_hp: boolean
           updated_at: string
         }
@@ -254,7 +279,6 @@ export type Database = {
           id?: string
           join_code: string
           name: string
-          session_notes?: string | null
           show_party_hp?: boolean
           updated_at?: string
         }
@@ -265,7 +289,6 @@ export type Database = {
           id?: string
           join_code?: string
           name?: string
-          session_notes?: string | null
           show_party_hp?: boolean
           updated_at?: string
         }

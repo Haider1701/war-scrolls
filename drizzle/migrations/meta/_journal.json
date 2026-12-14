@@ -43,6 +43,13 @@
       "when": 1797280000000,
       "tag": "0005_hit_dice_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797290000000,
+      "tag": "0006_private_dm_notes",
+      "breakpoints": true
     }
   ]
 }
