@@ -29,6 +29,13 @@
       "when": 1794408299942,
       "tag": "0003_secure_handout_campaign_image_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797268917257,
+      "tag": "0004_security_fixes",
+      "breakpoints": true
     }
   ]
 }
