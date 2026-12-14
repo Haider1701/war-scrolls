@@ -11,6 +11,8 @@ export type PartyRow = {
   passive_perception: number; passive_investigation: number; passive_insight: number;
   hit_dice: string; con_mod: number; status_conditions: string[]; concentration_spell: string | null;
   death_save_successes: number; death_save_failures: number;
+  /** Added in migration 0005; missing until that migration is applied. */
+  hit_dice_used?: number; hit_dice_total?: number;
 };
 
 export const CONDITIONS: Record<string, string> = {
@@ -119,7 +121,7 @@ export function PartyDashboard({ campaignId, userId, isDm, onGrantLevelUp, onVie
 
       {confirmLong && (
         <Modal onClose={() => setConfirmLong(false)} title="💊 Long Rest">
-          <p className="text-sm">Restore every party member to full HP, clear all conditions, concentration and death saves, and reset spell slots?</p>
+          <p className="text-sm">Restore every party member to full HP, clear all conditions, concentration and death saves, reset spell slots, and give back half their hit dice?</p>
           <div className="flex gap-2 justify-end mt-4">
             <button className="j-btn j-btn-ghost" onClick={() => setConfirmLong(false)}>Cancel</button>
             <button className="j-btn" onClick={longRest}>Take Long Rest</button>
@@ -252,26 +254,46 @@ function PartyCard({ row: r, isDm, exact, onPatch, onGrantLevelUp, onViewSheet }
 function ShortRestModal({ rows, onClose, onApply }: { rows: PartyRow[]; onClose: () => void; onApply: (r: PartyRow, p: Partial<PartyRow>) => Promise<void> }) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [results, setResults] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
   const die = (hd: string) => { const m = hd.match(/d(\d+)/i); return m ? +m[1] : 8; };
+  // Hit dice left = one per level minus those already spent. Before migration 0005 is
+  // applied these numbers don't exist, so fall back to the old 20-dice limit.
+  const left = (r: PartyRow) => typeof r.hit_dice_total === "number"
+    ? Math.max(0, r.hit_dice_total - (r.hit_dice_used ?? 0)) : 20;
   async function roll(r: PartyRow) {
-    const n = counts[r.membership_id] ?? 1; const d = die(r.hit_dice);
-    const rolls = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * d));
-    const gain = Math.max(0, rolls.reduce((a, b) => a + b, 0) + r.con_mod * n);
-    await onApply(r, { hp_current: Math.min(r.hp_max, r.hp_current + gain) });
-    setResults((x) => ({ ...x, [r.membership_id]: `[${rolls.join(", ")}] ${r.con_mod >= 0 ? "+" : ""}${r.con_mod * n} = +${gain} HP` }));
+    const remaining = left(r);
+    const n = Math.min(counts[r.membership_id] ?? 1, remaining);
+    if (n <= 0 || busy) return;
+    setBusy(r.membership_id);
+    try {
+      const d = die(r.hit_dice);
+      const rolls = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * d));
+      const gain = Math.max(0, rolls.reduce((a, b) => a + b, 0) + r.con_mod * n);
+      const p: Partial<PartyRow> = { hp_current: Math.min(r.hp_max, r.hp_current + gain) };
+      if (typeof r.hit_dice_total === "number") p.hit_dice_used = (r.hit_dice_used ?? 0) + n;
+      await onApply(r, p);
+      setCounts((c) => ({ ...c, [r.membership_id]: 1 }));
+      setResults((x) => ({ ...x, [r.membership_id]: `[${rolls.join(", ")}] ${r.con_mod >= 0 ? "+" : ""}${r.con_mod * n} = +${gain} HP` }));
+    } finally {
+      setBusy(null);
+    }
   }
   return (
     <Modal onClose={onClose} title="🌙 Short Rest">
       <div className="space-y-3">
         {rows.map((r) => {
-          const n = counts[r.membership_id] ?? 1;
+          const remaining = left(r);
+          const tracked = typeof r.hit_dice_total === "number";
+          const n = Math.min(counts[r.membership_id] ?? 1, Math.max(1, remaining));
           return (
             <div key={r.membership_id} className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="flex-1 min-w-[8rem]"><b>{r.name}</b> · d{die(r.hit_dice)} · {r.hp_current}/{r.hp_max}</span>
-              <button className="j-btn j-btn-ghost !py-0.5 !px-2" onClick={() => setCounts({ ...counts, [r.membership_id]: Math.max(1, n - 1) })}>−</button>
-              <span className="w-5 text-center">{n}</span>
-              <button className="j-btn j-btn-ghost !py-0.5 !px-2" onClick={() => setCounts({ ...counts, [r.membership_id]: Math.min(20, n + 1) })}>+</button>
-              <button className="j-btn !py-0.5 !px-2 text-xs" onClick={() => roll(r)}>Roll</button>
+              <span className="flex-1 min-w-[8rem]"><b>{r.name}</b> · d{die(r.hit_dice)} · {r.hp_current}/{r.hp_max}
+                {tracked && <span className="text-xs text-[var(--color-muted)]"> · {remaining}/{r.hit_dice_total} hit dice left</span>}</span>
+              <button className="j-btn j-btn-ghost !py-0.5 !px-2" disabled={remaining <= 0} onClick={() => setCounts({ ...counts, [r.membership_id]: Math.max(1, n - 1) })}>−</button>
+              <span className="w-5 text-center">{remaining <= 0 ? 0 : n}</span>
+              <button className="j-btn j-btn-ghost !py-0.5 !px-2" disabled={remaining <= 0 || n >= remaining} onClick={() => setCounts({ ...counts, [r.membership_id]: Math.min(remaining, n + 1) })}>+</button>
+              <button className="j-btn !py-0.5 !px-2 text-xs" disabled={remaining <= 0 || busy === r.membership_id} onClick={() => roll(r)}>Roll</button>
+              {remaining <= 0 && <span className="w-full text-xs text-[var(--color-muted)]">No hit dice left until a long rest.</span>}
               {results[r.membership_id] && <span className="w-full text-xs text-[var(--color-muted)]">{results[r.membership_id]}</span>}
             </div>
           );

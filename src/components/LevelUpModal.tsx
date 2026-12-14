@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Abilities, Character } from "@/lib/types";
-import { abilityMod, profBonusForLevel, totalLevel, SKILL_LIST, SAVE_LIST } from "@/lib/types";
-import { recalcSkillModifier, recalcSpellNumbers } from "@/lib/levelUpMath";
+import { abilityMod, profBonusForLevel, SKILL_LIST, SAVE_LIST } from "@/lib/types";
+import { classLevelOrOne, levelUpSkillModifier, recalcSpellNumbers, setClassLevel } from "@/lib/levelUpMath";
 import { CLASS_HIT_DIE, parseClassString } from "@/lib/dnd-data";
 import {
   SUBCLASSES, cantripsGainedAtLevel, featuresForLevel, isSpellcaster, maxSpellLevel,
@@ -14,12 +14,6 @@ import { logCharacterEvent } from "./CharacterTimeline";
 const db = supabase as any;
 const ABILS: (keyof Abilities)[] = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
 const SHORT: Record<string, string> = { strength: "STR", dexterity: "DEX", constitution: "CON", intelligence: "INT", wisdom: "WIS", charisma: "CHA" };
-
-function bumpLevel(s: string): string {
-  const m = s.match(/(\d+)\s*$/);
-  if (!m) return `${s.trim()} 2`.trim();
-  return s.slice(0, m.index) + String(parseInt(m[1], 10) + 1);
-}
 
 export function LevelUpModal({ character, onClose, onApplied }: {
   character: Character; onClose: () => void; onApplied: (c: Character) => void;
@@ -39,6 +33,8 @@ export function LevelUpModal({ character, onClose, onApplied }: {
   const [picked, setPicked] = useState<ApiSpell[]>([]);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [levelSaved, setLevelSaved] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
 
   useEffect(() => {
@@ -57,8 +53,13 @@ export function LevelUpModal({ character, onClose, onApplied }: {
   const classStr = which === 1 ? character.class_level : (character.class_level_2 ?? "");
   const parsed = parseClassString(classStr);
   const cls = parsed.className;
-  const newClassLvl = parsed.level + 1;
-  const curTotal = totalLevel(character);
+  // A class written with no number ("Wizard") counts as level 1.
+  const curClassLvl = classLevelOrOne(cls, parsed.level);
+  const newClassLvl = curClassLvl + 1;
+  const p1 = parseClassString(character.class_level);
+  const p2 = parseClassString(character.class_level_2 ?? "");
+  const curTotal = classLevelOrOne(p1.className, p1.level) + classLevelOrOne(p2.className, p2.level);
+  const atCap = curClassLvl >= 20 || curTotal >= 20;
   const hd = CLASS_HIT_DIE[cls] ?? 8;
   const conMod = abilityMod(abilities?.constitution ?? 10);
   const avg = Math.floor(hd / 2) + 1;
@@ -68,7 +69,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
   const hasAsi = features.some((f) => f.choice?.kind === "asi");
   const hasSub = features.some((f) => f.choice?.kind === "subclass");
   const caster = isSpellcaster(cls);
-  const oldSlots = slotsForClassLevel(cls, parsed.level);
+  const oldSlots = slotsForClassLevel(cls, curClassLvl);
   const newSlots = slotsForClassLevel(cls, newClassLvl);
   const newSlotList = slotDiff(oldSlots, newSlots);
   const spellCount = caster ? spellsLearnedAtLevel(cls, newClassLvl) : 0;
@@ -88,8 +89,10 @@ export function LevelUpModal({ character, onClose, onApplied }: {
       .slice(0, 60);
   }, [allSpells, cls, maxLvl, query]);
 
+  // The second box never shows the first box's stat, so never let its value match it either.
+  const asiBEff: keyof Abilities = asiB !== asiA ? asiB : ABILS.find((k) => k !== asiA)!;
   const asiChanges: Partial<Record<keyof Abilities, number>> = !hasAsi ? {} :
-    asiMode === "two" ? { [asiA]: 2 } : asiA === asiB ? { [asiA]: 2 } : { [asiA]: 1, [asiB]: 1 };
+    asiMode === "two" ? { [asiA]: 2 } : { [asiA]: 1, [asiBEff]: 1 };
 
   function rollHp() {
     setHpMode("roll");
@@ -109,99 +112,132 @@ export function LevelUpModal({ character, onClose, onApplied }: {
   }
 
   async function confirm() {
-    if (!abilities) return;
+    if (!abilities || saving || levelSaved) return;
     setSaving(true);
-    const nextClass = bumpLevel(classStr);
-    const patch: any = {
-      [which === 1 ? "class_level" : "class_level_2"]: nextClass,
-      hp_max: character.hp_max + hpGain,
-      hp_current: character.hp_current + hpGain,
-      pending_level_up: false,
-      level_up_approved_by_dm: false,
-    };
-    const newTotal = curTotal + 1;
-    const prof = profBonusForLevel(newTotal);
-    patch.proficiency_bonus = prof;
+    setSaveError(null);
+    try {
+      const nextClass = setClassLevel(classStr, newClassLvl);
+      const newTotal = curTotal + 1;
+      const prof = profBonusForLevel(newTotal);
+      const oldProf = character.proficiency_bonus ?? profBonusForLevel(curTotal);
+      const patch: any = {
+        [which === 1 ? "class_level" : "class_level_2"]: nextClass,
+        hp_max: character.hp_max + hpGain,
+        hp_current: character.hp_current + hpGain,
+        pending_level_up: false,
+        level_up_approved_by_dm: false,
+        proficiency_bonus: prof,
+      };
 
-    // Abilities
-    const nextAb: any = { ...abilities };
-    for (const [k, v] of Object.entries(asiChanges)) nextAb[k] = Math.min(20, (nextAb[k] ?? 10) + (v as number));
-    if (Object.keys(asiChanges).length) {
-      const upd = Object.fromEntries(ABILS.map((k) => [k, nextAb[k]]));
-      if (abilities.id) await db.from("ability_scores").update(upd).eq("character_id", character.id);
-      else await db.from("ability_scores").insert({ character_id: character.id, ...upd });
-    }
+      const nextAb: any = { ...abilities };
+      for (const [k, v] of Object.entries(asiChanges)) nextAb[k] = Math.min(20, (nextAb[k] ?? 10) + (v as number));
 
-    // Passive perception
-    const { data: perc } = await db.from("skills").select("proficient").eq("character_id", character.id).eq("kind", "skill").eq("name", "Perception").maybeSingle();
-    patch.passive_perception = 10 + abilityMod(nextAb.wisdom ?? 10) + (perc?.proficient ? prof : 0);
+      const { data: skillRows, error: skillReadErr } = await db.from("skills")
+        .select("id,name,kind,proficient,modifier").eq("character_id", character.id);
+      if (skillReadErr) throw new Error("Couldn't read your skills, so nothing was changed.");
 
-    // Features list
-    const featureList = [...(character.features ?? [])];
-    for (const f of features) {
-      if (f.choice?.kind === "subclass") {
-        const sc = SUBCLASSES[cls]?.find((s) => s.name === subclass);
-        if (sc) featureList.push({ title: `${cls} ${newClassLvl}: ${sc.name}`, description: sc.description });
-      } else if (f.choice?.kind === "asi") {
-        featureList.push({ title: `${cls} ${newClassLvl}: Ability Score Improvement`, description: Object.entries(asiChanges).map(([k, v]) => `${SHORT[k]} +${v}`).join(", ") });
-      } else {
-        featureList.push({ title: `${cls} ${newClassLvl}: ${f.name}`, description: f.description });
+      const perc = (skillRows ?? []).find((r: any) => r.kind === "skill" && r.name === "Perception");
+      const percDef = SKILL_LIST.find((x) => x.name === "Perception");
+      patch.passive_perception = 10 + (perc && percDef
+        ? levelUpSkillModifier({ oldModifier: perc.modifier ?? 0, oldScore: abilities.wisdom ?? 10, newScore: nextAb.wisdom ?? 10, proficient: !!perc.proficient, oldProf, newProf: prof })
+        : abilityMod(nextAb.wisdom ?? 10));
+
+      const featureList = [...(character.features ?? [])];
+      for (const f of features) {
+        if (f.choice?.kind === "subclass") {
+          const sc = SUBCLASSES[cls]?.find((s) => s.name === subclass);
+          if (sc) featureList.push({ title: `${cls} ${newClassLvl}: ${sc.name}`, description: sc.description });
+        } else if (f.choice?.kind === "asi") {
+          featureList.push({ title: `${cls} ${newClassLvl}: Ability Score Improvement`, description: Object.entries(asiChanges).map(([k, v]) => `${SHORT[k]} +${v}`).join(", ") });
+        } else {
+          featureList.push({ title: `${cls} ${newClassLvl}: ${f.name}`, description: f.description });
+        }
       }
-    }
-    patch.features = featureList;
+      patch.features = featureList;
 
-    const { data: saved } = await db.from("characters").update(patch).eq("id", character.id).select().single();
+      // Save the character row first: if this fails, nothing else has been touched.
+      const { data: saved, error: charErr } = await db.from("characters").update(patch).eq("id", character.id).select().single();
+      if (charErr || !saved) throw new Error("Couldn't save the level up, so nothing was changed. Please try again.");
 
-    // Recalculate skills & saves from new abilities + proficiency
-    const { data: skillRows } = await db.from("skills").select("id,name,kind,proficient").eq("character_id", character.id);
-    await Promise.all((skillRows ?? []).map((r: any) => {
-      const def = (r.kind === "save" ? SAVE_LIST : SKILL_LIST).find((x) => x.name === r.name);
-      if (!def) return null;
-      return db.from("skills").update({ modifier: recalcSkillModifier(nextAb[def.ability] ?? 10, !!r.proficient, prof) }).eq("id", r.id);
-    }));
+      const failed: string[] = [];
+      const check = (res: any, what: string) => { if (res?.error) failed.push(what); };
 
-    // Spell save DC & attack
-    if (meta?.spellcasting_ability) {
-      const key = ABILS.find((k) => k.startsWith(String(meta.spellcasting_ability).toLowerCase().slice(0, 3)));
-      if (key) {
-        const n = recalcSpellNumbers(nextAb[key] ?? 10, prof);
-        await db.from("spell_meta").update({ spell_save_dc: n.dc, spell_attack_bonus: n.attack }).eq("character_id", character.id);
-        meta.spell_save_dc = n.dc; meta.spell_attack_bonus = n.attack;
+      if (Object.keys(asiChanges).length) {
+        const upd = Object.fromEntries(ABILS.map((k) => [k, nextAb[k]]));
+        check(abilities.id
+          ? await db.from("ability_scores").update(upd).eq("character_id", character.id)
+          : await db.from("ability_scores").insert({ character_id: character.id, ...upd }), "ability scores");
       }
-    }
 
-    // Spell slots
-    if (caster && Object.keys(newSlots).length) {
-      const merged: Record<string, number> = { ...(meta?.slot_counts ?? {}) };
-      for (const [k, v] of Object.entries(newSlots)) merged[k] = Math.max(merged[k] ?? 0, v + Math.max(0, (merged[k] ?? 0) - (oldSlots[k] ?? 0)));
-      if (meta) await db.from("spell_meta").update({ slot_counts: merged }).eq("character_id", character.id);
-      else await db.from("spell_meta").insert({ character_id: character.id, slot_counts: merged, slots_used: {}, spellcasting_ability: "", spell_save_dc: 8, spell_attack_bonus: 0 });
-    }
+      // Adjust skills & saves by what changed, keeping Expertise and custom bonuses.
+      const skillResults = await Promise.all((skillRows ?? []).map((r: any) => {
+        const def = (r.kind === "save" ? SAVE_LIST : SKILL_LIST).find((x) => x.name === r.name);
+        if (!def) return null;
+        const modifier = levelUpSkillModifier({
+          oldModifier: r.modifier ?? 0, oldScore: (abilities as any)[def.ability] ?? 10, newScore: nextAb[def.ability] ?? 10,
+          proficient: !!r.proficient, oldProf, newProf: prof,
+        });
+        if (modifier === r.modifier) return null;
+        return db.from("skills").update({ modifier }).eq("id", r.id);
+      }));
+      if (skillResults.some((r: any) => r?.error)) failed.push("skills and saves");
 
-    // New spells
-    if (picked.length) {
-      await db.from("spells").insert(picked.map((s) => ({
-        character_id: character.id, spell_level: s.level_int, name: s.name, school: s.school,
-        casting_time: s.casting_time, range: s.range, components: s.components, duration: s.duration,
-        description: s.desc, upcast_note: s.higher_level ?? "", is_homebrew: false, gm_approved: true,
-      })));
-    }
+      if (meta?.spellcasting_ability) {
+        const key = ABILS.find((k) => k.startsWith(String(meta.spellcasting_ability).toLowerCase().slice(0, 3)));
+        if (key) {
+          const n = recalcSpellNumbers(nextAb[key] ?? 10, prof);
+          check(await db.from("spell_meta").update({ spell_save_dc: n.dc, spell_attack_bonus: n.attack }).eq("character_id", character.id), "spell save DC");
+        }
+      }
 
-    await logCharacterEvent({
-      character_id: character.id, event_type: "level_up", level_at: newTotal,
-      title: `Reached level ${newTotal}`,
-      description: [`${cls} ${newClassLvl}`, `HP +${hpGain}`, ...features.map((f) => f.choice?.kind === "subclass" ? subclass : f.name), ...picked.map((p) => `Spell: ${p.name}`)].filter(Boolean).join(" · "),
-    });
-    setSaving(false);
-    setCelebrate(true);
-    window.setTimeout(() => {
-      onApplied({ ...character, ...(saved ?? patch) });
-      onClose();
-    }, 1600);
+      if (caster && Object.keys(newSlots).length) {
+        const merged: Record<string, number> = { ...(meta?.slot_counts ?? {}) };
+        for (const [k, v] of Object.entries(newSlots)) merged[k] = Math.max(merged[k] ?? 0, v + Math.max(0, (merged[k] ?? 0) - (oldSlots[k] ?? 0)));
+        check(meta
+          ? await db.from("spell_meta").update({ slot_counts: merged }).eq("character_id", character.id)
+          : await db.from("spell_meta").insert({ character_id: character.id, slot_counts: merged, slots_used: {}, spellcasting_ability: "", spell_save_dc: 8, spell_attack_bonus: 0 }), "spell slots");
+      }
+
+      if (picked.length) {
+        check(await db.from("spells").insert(picked.map((s) => ({
+          character_id: character.id, spell_level: s.level_int, name: s.name, school: s.school,
+          casting_time: s.casting_time, range: s.range, components: s.components, duration: s.duration,
+          description: s.desc, upcast_note: s.higher_level ?? "", is_homebrew: false, gm_approved: true,
+        }))), "new spells");
+      }
+
+      try {
+        await logCharacterEvent({
+          character_id: character.id, event_type: "level_up", level_at: newTotal,
+          title: `Reached level ${newTotal}`,
+          description: [`${cls} ${newClassLvl}`, `HP +${hpGain}`, ...features.map((f) => f.choice?.kind === "subclass" ? subclass : f.name), ...picked.map((p) => `Spell: ${p.name}`)].filter(Boolean).join(" · "),
+        });
+      } catch {
+        failed.push("timeline entry");
+      }
+
+      if (failed.length) {
+        // The level itself is saved; tell the player what didn't go through.
+        onApplied({ ...character, ...saved });
+        setLevelSaved(true);
+        setSaveError(`Level ${newTotal} is saved, but these didn't save: ${failed.join(", ")}. Please fix them on your sheet.`);
+        return;
+      }
+
+      setCelebrate(true);
+      window.setTimeout(() => {
+        onApplied({ ...character, ...saved });
+        onClose();
+      }, 1600);
+    } catch (e: any) {
+      setSaveError(e?.message ?? "Something went wrong while saving the level up.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const canNext =
-    step === 1 ? !!cls :
+    step === 1 ? !!cls && !atCap :
     step === 2 ? hpMode !== null && !rolling && (hpMode === "avg" || rolled !== null) :
     step === 3 ? (!hasSub || !!subclass) : true;
 
@@ -254,7 +290,8 @@ export function LevelUpModal({ character, onClose, onApplied }: {
               <div className="j-card text-sm">Class: <span className="text-[var(--color-flame)]">{character.class_level || "—"}</span></div>
             )}
             {!cls && <div className="text-xs text-[var(--color-blood)]">Set your class on the Cover tab first.</div>}
-            <div className="text-xs text-[var(--color-muted)] italic">{cls} {parsed.level} → {cls} {newClassLvl}</div>
+            {cls && atCap && <div className="text-xs text-[var(--color-blood)]">You're already at level 20, the highest level.</div>}
+            <div className="text-xs text-[var(--color-muted)] italic">{cls} {curClassLvl} → {cls} {newClassLvl}</div>
           </div>
         )}
 
@@ -298,7 +335,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
                         {ABILS.map((k) => <option key={k} value={k}>{SHORT[k]} ({abilities[k]})</option>)}
                       </select>
                       {asiMode === "split" && (
-                        <select className="j-input" value={asiB} onChange={(e) => setAsiB(e.target.value as any)}>
+                        <select className="j-input" value={asiBEff} onChange={(e) => setAsiB(e.target.value as any)}>
                           {ABILS.filter((k) => k !== asiA).map((k) => <option key={k} value={k}>{SHORT[k]} ({abilities[k]})</option>)}
                         </select>
                       )}
@@ -367,12 +404,14 @@ export function LevelUpModal({ character, onClose, onApplied }: {
           </div>
         )}
 
+        {saveError && <div className="j-card mt-4 text-sm text-[var(--color-blood)]" role="alert">{saveError}</div>}
+
         <div className="flex justify-between mt-6">
           <button className="j-btn j-btn-ghost" onClick={step === 1 ? onClose : prevStep} disabled={saving}>{step === 1 ? "Cancel" : "← Go Back"}</button>
           {step < 5 ? (
             <button className="j-btn" disabled={!canNext} onClick={nextStep}>Continue →</button>
           ) : (
-            <button className="j-btn" disabled={saving || celebrate} onClick={confirm}>{saving ? "Inscribing…" : "✅ Confirm Level Up"}</button>
+            <button className="j-btn" disabled={saving || celebrate || levelSaved} onClick={confirm}>{saving ? "Inscribing…" : "✅ Confirm Level Up"}</button>
           )}
         </div>
       </div>

@@ -67,8 +67,33 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
 
   async function nextTurn() {
     if (!session || combatants.length === 0) return;
-    const wraps = session.current_turn_index >= combatants.length - 1;
-    await db.from("combat_sessions").update({ current_turn_index: wraps ? 0 : session.current_turn_index + 1, round_number: wraps ? session.round_number + 1 : session.round_number }).eq("id", session.id);
+    const n = combatants.length;
+    const allDefeated = combatants.every((c) => c.is_defeated);
+    let idx = Math.min(session.current_turn_index, n - 1);
+    let round = session.round_number;
+    // Move forward, skipping defeated combatants (unless everyone is down).
+    for (let step = 0; step < n; step++) {
+      idx += 1;
+      if (idx >= n) { idx = 0; round += 1; }
+      if (allDefeated || !combatants[idx].is_defeated) break;
+    }
+    await db.from("combat_sessions").update({ current_turn_index: idx, round_number: round }).eq("id", session.id);
+    load();
+  }
+
+  async function removeCombatant(id: string) {
+    if (!session) return;
+    const removedIndex = combatants.findIndex((c) => c.id === id);
+    const { error } = await db.from("combat_combatants").delete().eq("id", id);
+    if (error) return;
+    setSelectedId(null);
+    const rest = combatants.filter((c) => c.id !== id);
+    // Keep the turn on the same creature: shift the pointer back if someone before it was removed.
+    let idx = session.current_turn_index;
+    if (removedIndex >= 0 && removedIndex < idx) idx -= 1;
+    if (idx >= rest.length) idx = 0;
+    await Promise.all(rest.map((c, i) => c.turn_order === i ? null : db.from("combat_combatants").update({ turn_order: i }).eq("id", c.id)));
+    if (idx !== session.current_turn_index) await db.from("combat_sessions").update({ current_turn_index: idx }).eq("id", session.id);
     load();
   }
 
@@ -107,7 +132,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         </div>
         <aside className="j-card space-y-3">
           {selected ? <>
-            <div className="flex items-center"><h4 className="j-h flex-1">{selected.name}</h4><button className="j-btn j-btn-ghost !p-1.5" aria-label="Remove combatant" onClick={async () => { await db.from("combat_combatants").delete().eq("id", selected.id); setSelectedId(null); load(); }}>🗑️</button></div>
+            <div className="flex items-center"><h4 className="j-h flex-1">{selected.name}</h4><button className="j-btn j-btn-ghost !p-1.5" aria-label="Remove combatant" onClick={() => removeCombatant(selected.id)}>🗑️</button></div>
             <div className="grid grid-cols-3 gap-2">
               <NumberField label="HP" value={selected.hp_current} onChange={(v) => patchCombatant(selected.id, { hp_current: v, is_defeated: v <= 0 })} />
               <NumberField label="Temp" value={selected.hp_temp} onChange={(v) => patchCombatant(selected.id, { hp_temp: v })} />
@@ -126,6 +151,22 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
   );
 }
 
+/** Number box that only saves when you leave it or press Enter, and ignores an empty box. */
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  return <label><span className="text-[9px] uppercase text-[var(--color-muted)]">{label}</span><input className="j-input w-full" type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} /></label>;
+  const [text, setText] = useState(String(value ?? 0));
+  const [editing, setEditing] = useState(false);
+  // Follow outside changes (another device, a reload) only while the box isn't being typed in.
+  useEffect(() => { if (!editing) setText(String(value ?? 0)); }, [value, editing]);
+  const commit = () => {
+    setEditing(false);
+    const t = text.trim();
+    const n = Number(t);
+    if (t === "" || !Number.isFinite(n)) { setText(String(value ?? 0)); return; }
+    if (n !== value) onChange(n);
+  };
+  return <label><span className="text-[9px] uppercase text-[var(--color-muted)]">{label}</span><input className="j-input w-full" type="number" value={text}
+    onFocus={() => setEditing(true)}
+    onChange={(e) => { setEditing(true); setText(e.target.value); }}
+    onBlur={commit}
+    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }} /></label>;
 }
