@@ -27,7 +27,7 @@ export function CampaignsPanel({
   const [newDesc, setNewDesc] = useState("");
   const [creating, setCreating] = useState(false);
   const [joinCode, setJoinCode] = useState("");
-  const [joinPreview, setJoinPreview] = useState<{ campaign: Campaign; dmName: string } | null>(null);
+  const [joinPreview, setJoinPreview] = useState<{ code: string; name: string; description: string | null; dmName: string } | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [sharePrompt, setSharePrompt] = useState<{ membershipId: string; campaignName: string; dmName: string } | null>(null);
@@ -98,23 +98,25 @@ export function CampaignsPanel({
     setJoinError(null); setJoinPreview(null);
     const code = joinCode.trim().toUpperCase();
     if (!code) return;
-    const { data: camp } = await db.from("campaigns").select("*").eq("join_code", code).maybeSingle();
+    // Campaigns are only readable by their DM and members, so look the code up through a function.
+    const { data, error } = await db.rpc("preview_campaign", { _code: code });
+    if (error) { setJoinError(error.message); return; }
+    const camp = Array.isArray(data) ? data[0] : data;
     if (!camp) { setJoinError("No campaign with that code."); return; }
-    if (camp.dm_user_id === userId) { setJoinError("That's your own campaign."); return; }
-    const { data: dm } = await db.from("user_profiles").select("display_name").eq("user_id", camp.dm_user_id).maybeSingle();
-    setJoinPreview({ campaign: camp as Campaign, dmName: dm?.display_name ?? "Unknown DM" });
+    if (camp.is_own) { setJoinError("That's your own campaign."); return; }
+    if (camp.already_member) { setJoinError("You already joined this campaign."); return; }
+    setJoinPreview({ code, name: camp.name, description: camp.description ?? null, dmName: camp.dm_display_name ?? "Unknown DM" });
   }
 
   async function confirmJoin() {
     if (!joinPreview) return;
     setJoining(true);
     const characterId = playerCharacters.find((c) => c.id === activeCharacterId)?.id ?? playerCharacters[0]?.id ?? null;
-    const { data: inserted, error } = await db.from("campaign_members").insert({
-      campaign_id: joinPreview.campaign.id,
-      player_user_id: userId,
-      character_id: characterId,
-      share_sheet_with_dm: false,
-    }).select("id").maybeSingle();
+    // join_campaign checks the code and that the character is yours.
+    const { data: membershipId, error } = await db.rpc("join_campaign", {
+      _code: joinPreview.code,
+      _character_id: characterId,
+    });
     setJoining(false);
     if (error) {
       setJoinError(String(error.message).includes("duplicate") ? "You already joined this campaign." : error.message);
@@ -123,8 +125,8 @@ export function CampaignsPanel({
     const preview = joinPreview;
     setJoinCode(""); setJoinPreview(null);
     await refresh();
-    if (inserted?.id) {
-      setSharePrompt({ membershipId: inserted.id, campaignName: preview.campaign.name, dmName: preview.dmName });
+    if (membershipId) {
+      setSharePrompt({ membershipId: String(membershipId), campaignName: preview.name, dmName: preview.dmName });
     }
   }
 
@@ -169,10 +171,10 @@ export function CampaignsPanel({
         {joinError && <div className="text-xs text-[var(--color-blood)] italic mt-1">{joinError}</div>}
         {joinPreview && (
           <div className="j-card mt-2">
-            <div className="j-glow-text">Join <b>{joinPreview.campaign.name}</b>?</div>
+            <div className="j-glow-text">Join <b>{joinPreview.name}</b>?</div>
             <div className="text-xs text-[var(--color-muted)]">DM: {joinPreview.dmName}</div>
-            {joinPreview.campaign.description && (
-              <div className="text-xs italic mt-1">{joinPreview.campaign.description}</div>
+            {joinPreview.description && (
+              <div className="text-xs italic mt-1">{joinPreview.description}</div>
             )}
             {playerCharacters.length === 0 ? (
               <div className="text-xs text-[var(--color-blood)] italic mt-2">Create a player character first.</div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "./Toast";
 
 const db = supabase as any;
 
@@ -16,6 +17,7 @@ export function GmNotifications({ userId }: { userId: string }) {
   const [spells, setSpells] = useState<Record<string, SpellRow>>({});
   const [chars, setChars] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     (async () => {
@@ -57,13 +59,15 @@ export function GmNotifications({ userId }: { userId: string }) {
 
   async function approve(n: Notif) {
     if (!n.spell_id) return;
-    await db.from("spells").update({ gm_approved: true, gm_denied: false }).eq("id", n.spell_id);
+    const { error } = await db.rpc("review_homebrew", { _spell_id: n.spell_id, _approve: true });
+    if (error) { toast(error.message); return; }
     await db.from("gm_notifications").update({ is_read: true }).eq("id", n.id);
     loadNotifs();
   }
   async function deny(n: Notif) {
     if (!n.spell_id) return;
-    await db.from("spells").update({ gm_approved: false, gm_denied: true }).eq("id", n.spell_id);
+    const { error } = await db.rpc("review_homebrew", { _spell_id: n.spell_id, _approve: false });
+    if (error) { toast(error.message); return; }
     await db.from("gm_notifications").update({ is_read: true }).eq("id", n.id);
     loadNotifs();
   }
