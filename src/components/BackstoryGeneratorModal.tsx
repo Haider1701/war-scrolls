@@ -46,11 +46,11 @@ export function BackstoryGeneratorModal({ race, klass, alignment, hasExisting, o
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return;
       const { data } = await (supabase as any)
-        .from("user_profiles")
-        .select("ai_backstory_count")
+        .from("ai_backstory_usage")
+        .select("used")
         .eq("user_id", auth.user.id)
         .maybeSingle();
-      setUsed(data?.ai_backstory_count ?? 0);
+      setUsed(data?.used ?? 0);
     })();
   }, [phase === "done"]);
 
