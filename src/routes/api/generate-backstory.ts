@@ -92,7 +92,7 @@ export const Route = createFileRoute("/api/generate-backstory")({
               Authorization: `Bearer ${apiKey}`,
             },
             body: JSON.stringify({
-              model: "google/gemini-3-pro-preview",
+              model: "google/gemini-3.8-flash",
               stream: true,
               max_tokens: 600,
               messages: [

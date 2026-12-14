@@ -12,6 +12,7 @@ import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { DiceTrayTab } from "./tabs/DiceTrayTab";
 import { SettingsPanel } from "./SettingsPanel";
+import { peekPendingJoin } from "@/lib/pendingJoin";
 import { Codex } from "./codex/Codex";
 import { PlayerMapTab } from "./map/PlayerMapTab";
 import { PlayerPartyTab } from "./party/PlayerPartyTab";
@@ -51,6 +52,10 @@ export function Journal({
   const [readOnly, setReadOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Opened from an invite link: show the menu, where the Campaigns panel offers the join.
+  useEffect(() => {
+    if (peekPendingJoin()) setSettingsOpen(true);
+  }, []);
   const [codexOpen, setCodexOpen] = useState(false);
   const [hasMap, setHasMap] = useState(false);
   const [hasCombat, setHasCombat] = useState(false);

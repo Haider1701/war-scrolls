@@ -10,6 +10,7 @@ import { CharacterSelect } from "@/components/CharacterSelect";
 import { ToastProvider } from "@/components/Toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { DiceRollerProvider } from "@/components/DiceRoller";
+import { capturePendingJoin } from "@/lib/pendingJoin";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -55,6 +56,7 @@ function Index() {
   }
 
   useEffect(() => {
+    capturePendingJoin();
     reload();
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
