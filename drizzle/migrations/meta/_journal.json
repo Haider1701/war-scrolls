@@ -36,6 +36,13 @@
       "when": 1797268917257,
       "tag": "0004_security_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797280000000,
+      "tag": "0005_hit_dice_tracking",
+      "breakpoints": true
     }
   ]
 }
