@@ -101,6 +101,10 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
   const [loading, setLoading] = useState(true);
   const [notesDraft, setNotesDraft] = useState<string>("");
   const [notesSaving, setNotesSaving] = useState(false);
+  // Which campaign the notes draft was loaded for. Null while loading, so a
+  // half-loaded draft never overwrites the saved notes.
+  const [notesFor, setNotesFor] = useState<string | null>(null);
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [view, setView] = useState<"roster" | "party" | "map" | "journal" | "combat" | "quests" | "handouts" | "lore" | "monsters" | "settings">("roster");
   const [activeCombat, setActiveCombat] = useState<Record<string, boolean>>({});
@@ -198,16 +202,45 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
     [rows, selectedCampaignId],
   );
 
-  // Sync notes draft when campaign switches
+  // Load the DM's private notes when the campaign switches. They live in
+  // campaign_dm_notes, which only the campaign's DM can read.
   useEffect(() => {
-    setNotesDraft(selected?.campaign.session_notes ?? "");
-  }, [selectedCampaignId, selected?.campaign.session_notes]);
+    const campaignId = selected?.campaign.id ?? null;
+    let cancelled = false;
+    setNotesFor(null);
+    setNotesError(null);
+    setNotesDraft("");
+    if (!campaignId) return;
+    (async () => {
+      const { data, error } = await db
+        .from("campaign_dm_notes")
+        .select("notes")
+        .eq("campaign_id", campaignId)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        setNotesError("Couldn't load your notes. Reopen the campaign to try again.");
+        return;
+      }
+      setNotesDraft(data?.notes ?? "");
+      setNotesFor(campaignId);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selected?.campaign.id]);
 
   const saveNotes = async () => {
-    if (!selected) return;
+    if (!notesFor) return;
     setNotesSaving(true);
-    await db.from("campaigns").update({ session_notes: notesDraft }).eq("id", selected.campaign.id);
+    const { error } = await db
+      .from("campaign_dm_notes")
+      .upsert(
+        { campaign_id: notesFor, notes: notesDraft, updated_at: new Date().toISOString() },
+        { onConflict: "campaign_id" },
+      );
     setNotesSaving(false);
+    setNotesError(error ? "Couldn't save your notes. Click in and out of the box to try again." : null);
   };
 
   const copyCode = async (code: string) => {
@@ -414,7 +447,7 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
                  {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} />}
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
                  {view === "monsters" && <MonsterLibrary campaignId={selected.campaign.id} members={selected.members} />}
-                 {view === "settings" && <section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><label className="text-[10px] uppercase text-[var(--color-muted)]">Private DM notes</label><textarea value={notesDraft} onChange={(e) => setNotesDraft(e.target.value)} onBlur={saveNotes} rows={8} className="j-input w-full" /><div className="text-[10px] text-[var(--color-muted)]">{notesSaving ? "Saving…" : "Saved when you click away."}</div></section>}
+                 {view === "settings" && <section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><label className="text-[10px] uppercase text-[var(--color-muted)]">Private DM notes</label><textarea value={notesDraft} onChange={(e) => setNotesDraft(e.target.value)} onBlur={saveNotes} disabled={!notesFor} rows={8} className="j-input w-full" /><div className="text-[10px] text-[var(--color-muted)]">{notesError ?? (notesSaving ? "Saving…" : "Saved when you click away.")}</div></section>}
 
                 {view === "roster" && (<>
                 {/* Campaign Overview */}
@@ -445,7 +478,7 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
                     <textarea
                       value={notesDraft}
                       onChange={(e) => setNotesDraft(e.target.value)}
-                      onBlur={saveNotes}
+                      onBlur={saveNotes} disabled={!notesFor}
                       rows={4}
                       placeholder="Write your private DM notes for this campaign…"
                       className="w-full rounded-xl px-3 py-2 text-sm"
@@ -457,7 +490,7 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
                       }}
                     />
                     <div className="text-[10px] text-[var(--color-muted)] mt-1 h-3">
-                      {notesSaving ? "Saving…" : "Auto-saves when you click away."}
+                      {notesError ?? (notesSaving ? "Saving…" : "Auto-saves when you click away.")}
                     </div>
                   </div>
                 </section>
