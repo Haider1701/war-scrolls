@@ -78,6 +78,13 @@
       "when": 1797330000000,
       "tag": "0010_dm_tools",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797365207792,
+      "tag": "0011_scope_campaign_profile_reads",
+      "breakpoints": true
     }
   ]
 }
