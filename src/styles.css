@@ -28,6 +28,15 @@ html, body, #root {
 
 * { border-color: rgba(255,106,0,0.18); }
 
+/* Layout defaults for pages and cards live in the components layer, so
+   Tailwind classes on the same element (fixed, absolute, sticky,
+   overflow-y-auto) win. Unlayered rules here would beat every Tailwind
+   class and stop popups, the menu drawer and lists from scrolling. */
+@layer components {
+  .j-page { position: relative; overflow: hidden; }
+  .j-card { position: relative; }
+}
+
 ::selection { background: rgba(255,106,0,0.35); color: #fff; }
 
 input, textarea, select, button { font: inherit; color: inherit; }
@@ -77,8 +86,6 @@ input:focus, textarea:focus { outline: none; }
     0 0 0 1px rgba(0,0,0,0.5) inset,
     0 30px 80px -30px rgba(0,0,0,0.9),
     0 0 60px -20px rgba(255,106,0,0.15);
-  position: relative;
-  overflow: hidden;
 }
 
 /* Spine */
@@ -162,7 +169,6 @@ input:focus, textarea:focus { outline: none; }
   border: 1px solid rgba(255,106,0,0.22);
   border-radius: 6px;
   padding: 14px;
-  position: relative;
 }
 
 .j-glow-text { color: var(--color-flame-2); text-shadow: 0 0 10px rgba(255,106,0,0.55); }
@@ -420,9 +426,23 @@ input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; }
 
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: #0a0602; }
-::-webkit-scrollbar-thumb { background: rgba(255,106,0,0.35); border-radius: 4px; }
+/* Scrollbars: wide enough to grab, bright enough to see, in every browser,
+   and coloured to match the chosen theme */
+html { scrollbar-color: color-mix(in srgb, var(--color-ember) 65%, transparent) var(--color-coal); }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--color-coal); }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-ember) 60%, transparent);
+  border-radius: 999px;
+  border: 3px solid var(--color-coal);
+  min-height: 40px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-ember); }
+::-webkit-scrollbar-corner { background: var(--color-coal); }
+/* Slim bar for small strips like the journal's tab row */
+.scrollbar-thin { scrollbar-width: thin; }
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { border-width: 1px; }
 
 /* ============ Theme overrides ============ */
 html[data-theme="frost"] {

@@ -306,7 +306,7 @@ function ShortRestModal({ rows, onClose, onApply }: { rows: PartyRow[]; onClose:
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="j-page w-full max-w-lg rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="j-page w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-3"><h3 className="j-h text-xl">{title}</h3><button onClick={onClose} aria-label="Close">✕</button></div>
         {children}
       </div>
