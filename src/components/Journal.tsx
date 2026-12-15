@@ -22,6 +22,7 @@ import { PlayerQuestPanel } from "./campaign/QuestPanels";
 import { PlayerHandoutPanel, PlayerHandoutWatcher } from "./campaign/HandoutPanels";
 import { PlayerLorePanel } from "./campaign/LorePanels";
 import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
+import { PlayerWhispersPanel } from "@/components/campaign/PlayerWhispersPanel";
 
 const TABS = [
   { id: "cover", label: "Cover" },
@@ -90,7 +91,7 @@ export function Journal({
     ...(hasMap ? [{ id: "map", label: "Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
-    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "handouts", label: "📨 Handouts" }, { id: "lore", label: "📚 Lore" }, { id: "chronicle", label: "📖 Campaign Journal" }] : []),
+    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "handouts", label: "📨 Handouts" }, { id: "lore", label: "📚 Lore" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "whispers", label: "🤫 Whispers" }] : []),
   ];
 
   // Does this character's DM have an active campaign map?
@@ -227,6 +228,7 @@ export function Journal({
     if (id === "handouts") return <PlayerHandoutPanel campaignIds={campaignIds} userId={userId} />;
     if (id === "lore") return <PlayerLorePanel campaignIds={campaignIds} />;
     if (id === "chronicle") return <PlayerJournalPanel campaignIds={campaignIds} />;
+    if (id === "whispers") return <PlayerWhispersPanel campaignIds={campaignIds} userId={userId} />;
     return null;
   }
 

@@ -71,6 +71,13 @@
       "when": 1797320000000,
       "tag": "0009_class_resources_and_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797330000000,
+      "tag": "0010_dm_tools",
+      "breakpoints": true
     }
   ]
 }

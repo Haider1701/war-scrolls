@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { CampaignDateLine } from "./DmToolsPanel";
 
 const db = supabase as any;
 
@@ -53,6 +54,7 @@ export function PlayerJournalPanel({ campaignIds }: { campaignIds: string[] }) {
         <h3 className="j-h text-xl">📖 Campaign Journal</h3>
         <p className="text-xs text-[var(--color-muted)]">Session recaps and chronicles shared by your DM</p>
       </div>
+      {campaignIds.map((id) => <CampaignDateLine key={id} campaignId={id} />)}
       {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
       {loading ? (
         <div className="py-8 text-center text-[var(--color-muted)]">Opening the chronicle…</div>
