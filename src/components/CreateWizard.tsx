@@ -6,6 +6,7 @@ import { Embers } from "./Embers";
 import { BackupError, parseBackup, type Backup } from "@/lib/characterBackup";
 import { restoreCharacter } from "@/lib/characterBackupIo";
 import { SAMPLE_CHARACTER } from "@/lib/sampleCharacter";
+import { DmDashboard } from "./DmDashboard";
 
 const db = supabase as any;
 
@@ -37,6 +38,7 @@ export function CreateWizard({
   const [genOpen, setGenOpen] = useState(false);
   const [primaryIdx, setPrimaryIdx] = useState(0);
 
+  const [dmOpen, setDmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
 
@@ -192,8 +194,15 @@ export function CreateWizard({
               The sample is a level 1 War Cleric you can play, edit or delete. Backups come from Settings → Export.
             </p>
             {restoreErr && <p className="text-sm text-center text-[var(--color-blood)] mt-3" role="alert">{restoreErr}</p>}
+            <div className="j-divider-ornate mt-6">✦</div>
+            <div className="text-center">
+              <p className="text-sm text-[var(--color-muted)] mb-2">Here to run a game for your friends?</p>
+              <button className="j-btn j-btn-ghost j-tap" onClick={() => setDmOpen(true)}>🏰 Open the DM Dashboard</button>
+              <p className="text-[11px] italic text-[var(--color-muted)] mt-2">You don't need a character to run a campaign.</p>
+            </div>
           </div>
         </div>
+        {dmOpen && <DmDashboard userId={userId} onClose={() => setDmOpen(false)} closeLabel="← Back" />}
       </div>
     );
   }

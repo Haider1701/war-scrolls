@@ -2,16 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Campaign, CampaignMember, Character, MembershipView } from "@/lib/types";
 import { clearPendingJoin, peekPendingJoin } from "@/lib/pendingJoin";
+import { createCampaign as createCampaignRow, makeJoinCode, notifyDmChanged } from "@/lib/dmAccess";
 
 const db = supabase as any;
 
-function makeJoinCode() {
-  // 6 chars, avoid ambiguous 0/O/1/I
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let out = "";
-  for (let i = 0; i < 6; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return out;
-}
 
 export function CampaignsPanel({
   userId,
@@ -27,6 +21,8 @@ export function CampaignsPanel({
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [creating, setCreating] = useState(false);
+  const [createMsg, setCreateMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState("");
   const [joinPreview, setJoinPreview] = useState<{ code: string; name: string; description: string | null; dmName: string } | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -61,29 +57,29 @@ export function CampaignsPanel({
   useEffect(() => { refresh(); }, [refresh]);
 
   async function createCampaign() {
-    if (!newName.trim()) return;
+    if (!newName.trim() || creating) return;
     setCreating(true);
-    let attempts = 0;
-    while (attempts < 5) {
-      const code = makeJoinCode();
-      const { error } = await db.from("campaigns").insert({
-        dm_user_id: userId,
-        name: newName.trim(),
-        description: newDesc.trim() || null,
-        join_code: code,
-      });
-      if (!error) break;
-      if (!String(error.message ?? "").includes("join_code")) break; // not a code collision
-      attempts++;
-    }
+    setCreateMsg(null);
+    const { error } = await createCampaignRow(userId, newName, newDesc);
     setCreating(false);
+    if (error) { setCreateMsg({ ok: false, text: error }); return; }
     setNewName(""); setNewDesc("");
+    setCreateMsg({ ok: true, text: "Campaign created. Open it from DM Dashboard at the top of this menu." });
     await refresh();
+  }
+
+  async function copyJoinCode(code: string) {
+    try {
+      await navigator.clipboard?.writeText(code);
+      setCopied(code);
+      window.setTimeout(() => setCopied((c) => (c === code ? null : c)), 1400);
+    } catch { /* clipboard blocked: the code stays on screen to copy by hand */ }
   }
 
   async function deleteCampaign(id: string) {
     if (!confirm("Delete this campaign? All player memberships will be removed.")) return;
     await db.from("campaigns").delete().eq("id", id);
+    notifyDmChanged();
     await refresh();
   }
 
@@ -261,6 +257,11 @@ export function CampaignsPanel({
           <button className="j-btn w-full" disabled={creating || !newName.trim()} onClick={createCampaign}>
             {creating ? "Creating…" : "＋ Create Campaign"}
           </button>
+          {createMsg && (
+            <p className={`text-xs ${createMsg.ok ? "text-[var(--color-ally)]" : "text-[var(--color-blood)]"}`} role={createMsg.ok ? "status" : "alert"}>
+              {createMsg.text}
+            </p>
+          )}
         </div>
         {dmCampaigns.length > 0 && (
           <div className="space-y-2 mt-2">
@@ -271,17 +272,18 @@ export function CampaignsPanel({
                     <div className="j-glow-text truncate">🏰 {c.name}</div>
                     {c.description && <div className="text-[11px] italic text-[var(--color-muted)]">{c.description}</div>}
                   </div>
-                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => deleteCampaign(c.id)}>✕</button>
+                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => deleteCampaign(c.id)} aria-label={`Delete campaign ${c.name}`} title="Delete campaign">✕</button>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <div className="text-[11px] text-[var(--color-muted)]">Join code:</div>
                   <code className="j-glow-text tracking-widest">{c.join_code}</code>
                   <button
                     className="j-btn j-btn-ghost !py-1 !px-2 text-xs"
-                    onClick={() => navigator.clipboard?.writeText(c.join_code)}
-                    title="Copy"
-                  >📋</button>
-                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => regenCode(c.id)} title="Regenerate">↻</button>
+                    onClick={() => copyJoinCode(c.join_code)}
+                    title="Copy join code"
+                    aria-label={`Copy join code ${c.join_code}`}
+                  >{copied === c.join_code ? "✓" : "📋"}</button>
+                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => regenCode(c.id)} title="Make a new join code" aria-label="Make a new join code">↻</button>
                 </div>
               </div>
             ))}

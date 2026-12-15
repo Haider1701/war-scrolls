@@ -138,6 +138,7 @@ function Index() {
             />
           ) : !active ? (
             <CharacterSelect
+              userId={userId}
               characters={characters}
               onPlay={(id) => selectActive(id)}
               onCreate={() => setCreating(true)}
