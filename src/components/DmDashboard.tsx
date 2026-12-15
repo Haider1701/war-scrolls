@@ -16,6 +16,7 @@ import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
 import { MonsterLibrary } from "./campaign/MonsterLibrary";
 import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
 import { createCampaign, makeJoinCode, useIsDm } from "@/lib/dmAccess";
+import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 
 const db = supabase as any;
 
@@ -184,6 +185,20 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
 
   useEffect(() => { load(); }, [load]);
 
+  // Escape closes the dashboard (or an open player sheet first).
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Leave Escape alone while typing, so unsaved notes aren't closed away.
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      if (selectedSheet) { setSelectedSheet(null); return; }
+      onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedSheet, onClose]);
+
   useEffect(() => {
     const ch = supabase
       .channel("dm-dash-members-" + userId)
@@ -287,6 +302,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
         }}
         role="dialog"
         aria-modal="true"
+        aria-label="DM Dashboard"
       >
         {/* Top nav */}
         <header
@@ -460,12 +476,14 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
                 </div>
 
                 {/* Section tabs */}
-                 <div className="flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]">
+                 <div className="flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]" role="tablist" aria-label="Campaign sections" onKeyDown={onTabListKeyDown}>
                    {([["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts"], ["lore", "📚 Lore"], ["monsters", "🐉 Monsters"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]] as const).map(([id, label]) => (
                     <button
                       key={id}
                       onClick={() => setView(id)}
-                      aria-current={view === id ? "true" : undefined}
+                      role="tab"
+                      aria-selected={view === id}
+                      tabIndex={view === id ? 0 : -1}
                        className={`j-tab ${view === id ? "active" : ""}`}
                     >
                       {label}

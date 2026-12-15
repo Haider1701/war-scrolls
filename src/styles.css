@@ -10,7 +10,7 @@
   --color-flame: #ffb830;
   --color-flame-2: #ffd060;
   --color-ink: #f0d8a8;
-  --color-muted: #a8844f;
+  --color-muted: #b38f5a;
   --color-blood: #c43030;
   --color-ally: #5fa75f;
   --color-hostile: #c43030;
@@ -459,7 +459,7 @@ html[data-theme="frost"] {
   --color-flame: #a8ecff;
   --color-flame-2: #c8f0ff;
   --color-ink: #e8f4ff;
-  --color-muted: #6f8ba8;
+  --color-muted: #8aa6c2;
   --color-blood: #ff6a86;
 }
 html[data-theme="frost"] * { border-color: rgba(77,217,255,0.25); }
@@ -479,10 +479,10 @@ html[data-theme="tome"] {
   --color-page-2: #503820;
   --color-ember: #c8960a;
   --color-ember-2: #d8a83c;
-  --color-flame: #3a6b35;
-  --color-flame-2: #4a8b45;
+  --color-flame: #6aa864;
+  --color-flame-2: #7cb874;
   --color-ink: #f4e6c8;
-  --color-muted: #c9a46a;
+  --color-muted: #d6b47c;
   --color-blood: #8a2f1f;
 }
 html[data-theme="tome"] html, html[data-theme="tome"] body, html[data-theme="tome"] #root { background: #1a1208; }
@@ -547,7 +547,7 @@ html[data-theme="druid"] {
   --color-flame: #a5d6a7;
   --color-flame-2: #c8e6c9;
   --color-ink: #dcedc8;
-  --color-muted: #6b8a68;
+  --color-muted: #7f9d7c;
   --color-blood: #c94f3a;
 }
 html[data-theme="druid"] * { border-color: rgba(76,175,80,0.25); }
@@ -1066,3 +1066,35 @@ html[data-theme="tome"] .dice-tray {
 .j-tap { min-height: 48px; padding-left: 0.5rem; padding-right: 0.5rem; touch-action: manipulation; }
 .j-tap:disabled, .j-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 .j-tap:focus-visible, .j-btn:focus-visible, .j-btn-ghost:focus-visible { outline: 2px solid var(--color-flame); outline-offset: 2px; }
+
+
+/* ============ Accessibility pass ============ */
+/* Tiny text: lift 9-11px labels to 12px so they're readable on phones.
+   Unlayered, so it wins over Tailwind's arbitrary-size utilities. */
+.text-\[9px\], .text-\[10px\], .text-\[11px\] { font-size: 0.75rem; }
+.text-\[9px\].uppercase, .text-\[10px\].uppercase { letter-spacing: 0.08em; }
+
+/* Tabs use clip-path, which hides an outline, so show focus inside the tab. */
+.j-tab:focus-visible {
+  outline: none;
+  color: var(--color-flame-2);
+  box-shadow: inset 0 0 0 2px var(--color-flame), inset 0 -3px 0 var(--color-ember);
+}
+/* Inputs drop the outline for their own underline; keep a clear keyboard ring. */
+.j-input:focus-visible { outline: 2px solid var(--color-ember); outline-offset: 2px; }
+
+/* "Skip to page" link: hidden until a keyboard user tabs to it. */
+.j-skip {
+  position: absolute; left: 8px; top: -60px; z-index: 100;
+  padding: 8px 14px; border-radius: 8px;
+  background: var(--color-page); color: var(--color-flame-2);
+  border: 2px solid var(--color-ember); text-decoration: none;
+}
+.j-skip:focus { top: 8px; }
+
+/* Calmer screens for people who ask their device for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .ember { display: none; }
+  .j-hp { animation: none; }
+  .j-flip-overlay, .j-flip-shade { animation-duration: 0.01ms !important; }
+}

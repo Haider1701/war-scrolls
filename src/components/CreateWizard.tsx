@@ -286,7 +286,7 @@ export function CreateWizard({
                         {primaryIdx !== i && (
                           <button className="text-[10px] j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimaryIdx(i)}>Make Cover</button>
                         )}
-                        <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => removeImage(i)}>✕</button>
+                        <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => removeImage(i)} aria-label="Remove picture" title="Remove picture">✕</button>
                       </div>
                     </div>
                   ))}

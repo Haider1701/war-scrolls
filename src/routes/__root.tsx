@@ -11,6 +11,7 @@ import { registerServiceWorker } from "../lib/pwa";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { GOOGLE_FONTS_URL } from "@/lib/themes";
+import { applyTextSize, readTextSize } from "@/lib/a11y";
 
 function NotFoundComponent() {
   return (
@@ -85,7 +86,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  useEffect(() => { registerServiceWorker(); }, []);
+  useEffect(() => { registerServiceWorker(); applyTextSize(readTextSize()); }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />

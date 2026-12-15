@@ -102,6 +102,7 @@ export function CustomThemeBuilder({ userId, onClose }: { userId: string; onClos
 
       <p className="text-[11px] italic text-[var(--color-muted)] mt-2">
         Changes apply live to this character. Save to your library to reuse across other characters.
+        If a text colour would be hard to read on your page colour, it's brightened a little so it stays readable.
       </p>
     </div>
   );

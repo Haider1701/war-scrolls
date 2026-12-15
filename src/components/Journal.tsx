@@ -23,6 +23,7 @@ import { PlayerHandoutPanel, PlayerHandoutWatcher } from "./campaign/HandoutPane
 import { PlayerLorePanel } from "./campaign/LorePanels";
 import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
 import { PlayerWhispersPanel } from "@/components/campaign/PlayerWhispersPanel";
+import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 
 const TABS = [
   { id: "cover", label: "Cover" },
@@ -164,8 +165,15 @@ export function Journal({
     function onDoc(e: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
     }
+    function onEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
     document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onEsc);
+    };
   }, []);
 
   function go(id: string) {
@@ -194,6 +202,8 @@ export function Journal({
   useEffect(() => {
     if (!readOnly) return;
     function onKey(e: KeyboardEvent) {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
       if (e.key === "ArrowRight") turnRelative(1);
       if (e.key === "ArrowLeft") turnRelative(-1);
     }
@@ -241,6 +251,7 @@ export function Journal({
   return (
     <div className="min-h-screen relative">
       <Embers />
+      <a href="#journal-page" className="j-skip">Skip to page</a>
       {hasCampaign && <PlayerHandoutWatcher campaignIds={campaignIds} userId={userId} />}
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
@@ -251,6 +262,9 @@ export function Journal({
               className="j-btn j-btn-ghost flex items-center gap-2 !rounded-full"
               onClick={() => setMenuOpen((o) => !o)}
               title="Switch character"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label={`Switch character, current: ${character.name || "Unnamed"}`}
             >
               <span className="j-glow-text truncate max-w-[120px] md:max-w-[200px]">{character.name || "Unnamed"}</span>
               <span className="text-xs opacity-70">▾</span>
@@ -323,9 +337,23 @@ export function Journal({
             onToggleReadOnly={() => setReadOnly((r) => !r)}
           />
         )}
-        <div className="max-w-6xl mx-auto px-3 md:px-4 flex gap-1 overflow-x-auto scrollbar-thin">
+        <div
+          className="max-w-6xl mx-auto px-3 md:px-4 flex gap-1 overflow-x-auto scrollbar-thin"
+          role="tablist"
+          aria-label="Journal pages"
+          onKeyDown={onTabListKeyDown}
+        >
           {tabs.map((t) => (
-            <button key={t.id} className={`j-tab ${tab === t.id ? "active" : ""}`} onClick={() => go(t.id)}>
+            <button
+              key={t.id}
+              id={`journal-tab-${t.id}`}
+              role="tab"
+              aria-selected={tab === t.id}
+              aria-controls="journal-page"
+              tabIndex={tab === t.id ? 0 : -1}
+              className={`j-tab ${tab === t.id ? "active" : ""}`}
+              onClick={() => go(t.id)}
+            >
               {t.label}{t.id === "handouts" && unreadHandouts > 0 && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[var(--color-blood)]" aria-label={`${unreadHandouts} unread handouts`} />}
             </button>
           ))}
@@ -335,7 +363,13 @@ export function Journal({
       <main className="max-w-6xl mx-auto p-3 md:p-8">
         <div className="j-flip-stage relative">
           {/* Underlying (destination) page, already showing pending content */}
-          <div className="j-page relative p-5 md:p-10 pl-12 md:pl-16">
+          <div
+            id="journal-page"
+            role="tabpanel"
+            tabIndex={-1}
+            aria-labelledby={`journal-tab-${pendingTab ?? tab}`}
+            className="j-page relative p-5 md:p-10 pl-12 md:pl-16 focus:outline-none"
+          >
             <div className="j-spine" />
             {tabContent(pendingTab ?? tab)}
           </div>

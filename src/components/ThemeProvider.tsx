@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import type { Character } from "@/lib/types";
 import { THEMES, FONT_PAIRS, type ThemeId, type CustomTheme, fontPair } from "@/lib/themes";
+import { ensureContrast } from "@/lib/a11y";
 
 export { THEMES, FONT_PAIRS, fontPair };
 export type { ThemeId, CustomTheme };
@@ -47,8 +48,10 @@ export function applyThemeVars(el: HTMLElement, themeId: ThemeId, customTheme: C
     el.style.setProperty("--color-ember-2", c.ember2 || c.ember);
     el.style.setProperty("--color-flame", c.flame);
     el.style.setProperty("--color-flame-2", c.flame2 || c.flame);
-    el.style.setProperty("--color-ink", c.ink);
-    el.style.setProperty("--color-muted", c.muted);
+    // Keep body and secondary text readable whatever colours were picked.
+    const darkerPage = c.page2 || c.page;
+    el.style.setProperty("--color-ink", ensureContrast(ensureContrast(c.ink, c.page), darkerPage));
+    el.style.setProperty("--color-muted", ensureContrast(ensureContrast(c.muted, c.page), darkerPage));
     el.style.setProperty("--color-blood", c.blood);
   } else {
     CUSTOM_VAR_KEYS.forEach((k) => el.style.removeProperty(k));
