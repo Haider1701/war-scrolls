@@ -136,6 +136,8 @@ export type NPC = {
 export type Equipment = {
   id: string; character_id: string;
   name: string; emoji_icon: string; quantity: number;
+  /** Added in migration 0009; missing until it is applied. */
+  weight?: number; rarity?: string; requires_attunement?: boolean; attuned?: boolean;
 };
 
 export type Currency = {

@@ -6,6 +6,7 @@ import { useDiceRoller } from "@/components/DiceRoller";
 import { parseModifier } from "@/lib/dice";
 import { computeAverageHP } from "@/lib/dnd-data";
 import { LevelUpButton } from "@/components/LevelUpModal";
+import { ClassResourcesPanel } from "@/components/ClassResourcesPanel";
 
 const db = supabase as any;
 
@@ -160,6 +161,8 @@ export function StatsTab({ character, onChange, readOnly }: {
             </div>}
         </div>
       </div>
+
+      <ClassResourcesPanel characterId={character.id} readOnly={readOnly} />
 
       <div className="grid grid-cols-3 gap-3">
         {ABILITY_META.map(({ key, label, emoji }) => {
