@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { type CharacterImage, MAX_IMAGES } from "@/lib/types";
 import { useToast } from "./Toast";
+import { friendlyError } from "@/lib/friendlyError";
 
 const db = supabase as any;
 
@@ -29,7 +30,7 @@ export function CharacterGallery({
     if (readOnly) return;
     const list = Array.from(files);
     const remaining = MAX_IMAGES - images.length;
-    if (remaining <= 0) { toast(`Limit ${MAX_IMAGES} images`); return; }
+    if (remaining <= 0) { toast(`You can keep up to ${MAX_IMAGES} images. Remove one to add another.`); return; }
     const take = list.slice(0, remaining);
     setBusy(true);
     try {
@@ -38,7 +39,7 @@ export function CharacterGallery({
       for (const file of take) {
         const path = `${userId}/${characterId}/images/${Date.now()}_${file.name}`;
         const { error } = await supabase.storage.from("character-portraits").upload(path, file, { upsert: true });
-        if (error) { toast("Upload failed"); continue; }
+        if (error) { toast(friendlyError(error, "upload that image")); continue; }
         const { data: signed } = await supabase.storage.from("character-portraits")
           .createSignedUrl(path, 60 * 60 * 24 * 365);
         const url = signed?.signedUrl ?? "";
