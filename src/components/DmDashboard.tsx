@@ -447,7 +447,7 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
                  {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} />}
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
                  {view === "monsters" && <MonsterLibrary campaignId={selected.campaign.id} members={selected.members} />}
-                 {view === "settings" && <section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><label className="text-[10px] uppercase text-[var(--color-muted)]">Private DM notes</label><textarea value={notesDraft} onChange={(e) => setNotesDraft(e.target.value)} onBlur={saveNotes} disabled={!notesFor} rows={8} className="j-input w-full" /><div className="text-[10px] text-[var(--color-muted)]">{notesError ?? (notesSaving ? "Saving…" : "Saved when you click away.")}</div></section>}
+                 {view === "settings" && <section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your private DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Only you can read them.</p></section>}
 
                 {view === "roster" && (<>
                 {/* Campaign Overview */}

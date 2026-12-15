@@ -5,6 +5,8 @@ export type CombatSession = {
   is_active: boolean;
   current_turn_index: number;
   round_number: number;
+  /** When false (default), players see monsters only as Healthy / Bloodied / Down. */
+  show_monster_hp?: boolean;
   created_at: string;
   updated_at: string;
 };

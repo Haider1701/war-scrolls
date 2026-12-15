@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
-import { AuthScreen } from "@/components/Auth";
+import { AuthScreen, NewPasswordScreen, captureResetFlag, clearResetFlag, hasResetFlag } from "@/components/Auth";
 import { CreateWizard } from "@/components/CreateWizard";
 import { Journal } from "@/components/Journal";
 import { NpcPage } from "@/components/NpcPage";
@@ -35,6 +35,7 @@ function Index() {
   const [characters, setCharacters] = useState<Character[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [settingPassword, setSettingPassword] = useState(false);
 
   async function reload(preferActive?: string | null) {
     const { data: u } = await supabase.auth.getUser();
@@ -44,6 +45,7 @@ function Index() {
       return;
     }
     setUserId(u.user.id);
+    if (hasResetFlag()) setSettingPassword(true);
     const { data: chars } = await db.from("characters").select("*").eq("user_id", u.user.id).order("created_at", { ascending: true });
     const list: Character[] = chars ?? [];
     setCharacters(list);
@@ -57,6 +59,7 @@ function Index() {
 
   useEffect(() => {
     capturePendingJoin();
+    captureResetFlag();
     reload();
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
@@ -70,10 +73,14 @@ function Index() {
         setCharacters([]);
         setActiveId(null);
         setCreating(false);
+        setSettingPassword(false);
+        clearResetFlag();
         setReady(true);
         return;
       }
+      if (event === "PASSWORD_RECOVERY") setSettingPassword(true);
       if (event === "SIGNED_IN" && session?.user) {
+        if (hasResetFlag()) setSettingPassword(true);
         reload();
       }
     });
@@ -114,6 +121,8 @@ function Index() {
         <DiceRollerProvider>
           {!userId ? (
             <AuthScreen />
+          ) : settingPassword ? (
+            <NewPasswordScreen onDone={() => setSettingPassword(false)} />
           ) : creating || characters.length === 0 ? (
             <CreateWizard
               userId={userId}

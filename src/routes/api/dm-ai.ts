@@ -5,7 +5,7 @@ import { generateChatCompletion } from "@lovable.dev/ai-gateway";
 const AI_MODEL = "openai/gpt-6-astra";
 const NPC_FIELDS = ["name", "race", "role", "personality", "quirk", "secret", "voice_tip", "plot_hook"] as const;
 type Mode = "npc" | "recap";
-function json(body: unknown, status: number) { return Response.json(body, { status }); }
+function json(body: unknown, status = 200) { return Response.json(body, { status }); }
 
 export const Route = createFileRoute("/api/dm-ai")({
   server: {
@@ -30,8 +30,9 @@ export const Route = createFileRoute("/api/dm-ai")({
         });
         const { data: auth, error: authError } = await client.auth.getUser();
         if (authError || !auth.user) return json({ error: "Your sign-in expired. Sign in and try again." }, 401);
-        const { data: preference } = await client.from("user_preferences").select("is_gm").eq("user_id", auth.user.id).maybeSingle();
-        if (!preference?.is_gm) return json({ error: "Only DMs can use these writing tools." }, 403);
+        // Who counts as a DM is decided by campaign ownership below (and again
+        // inside consume_dm_ai_usage), never by the "Game Master mode" switch,
+        // which any user can turn on.
 
         let body: unknown;
         try { body = await request.json(); } catch { return json({ error: "The request was not valid. Please try again." }, 400); }
@@ -52,11 +53,15 @@ export const Route = createFileRoute("/api/dm-ai")({
         const { data: campaign } = await client.from("campaigns").select("id").eq("id", campaignId).eq("dm_user_id", auth.user.id).maybeSingle();
         if (!campaign) return json({ error: "Choose a campaign you manage to use these tools." }, 403);
 
-        const { data: count, error: limitError } = await client.rpc("consume_dm_ai_usage");
-        if (limitError || typeof count !== "number") {
+        let usage = await client.rpc("consume_dm_ai_usage", { _campaign_id: campaignId });
+        // PGRST202: the database hasn't been updated with the campaign-checked
+        // version yet. The campaign check above still applies.
+        if (usage.error?.code === "PGRST202") usage = await client.rpc("consume_dm_ai_usage");
+        const count = usage.data;
+        if (usage.error || typeof count !== "number") {
           const { data: current } = await client.from("ai_usage").select("count").eq("user_id", auth.user.id).eq("day", new Date().toISOString().slice(0, 10)).maybeSingle();
-          if (current?.count >= 20) return json({ error: "You have used all 20 DM generations for today. Try again tomorrow.", limit: 20, used: 20 }, 429);
-          return json({ error: "Only DMs can use these writing tools." }, 403);
+          if ((current?.count ?? 0) >= 20) return json({ error: "You have used all 20 DM generations for today. Try again tomorrow.", limit: 20, used: 20 }, 429);
+          return json({ error: "Only the DM of this campaign can use these writing tools." }, 403);
         }
         const system = mode === "npc"
           ? `Create a distinctive tabletop fantasy NPC. Return ONLY valid JSON with exactly these string fields: ${NPC_FIELDS.join(", ")}. Keep the output concise, around 500 tokens maximum. Do not include markdown fences.`

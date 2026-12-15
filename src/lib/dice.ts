@@ -111,7 +111,10 @@ export function parseModifier(text: string): number {
 }
 
 export function rollD20(mode: "normal" | "adv" | "dis" = "normal"): { picked: number; a: number; b?: number } {
-  if (mode === "normal") return { picked: rollDie(20), a: rollDie(20) };
+  if (mode === "normal") {
+    const a = rollDie(20);
+    return { picked: a, a };
+  }
   const a = rollDie(20);
   const b = rollDie(20);
   const picked = mode === "adv" ? Math.max(a, b) : Math.min(a, b);
