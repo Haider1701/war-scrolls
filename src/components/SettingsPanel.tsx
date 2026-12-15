@@ -10,6 +10,8 @@ import { GmNotifications } from "./GmNotifications";
 import { DmDashboardButton } from "./DmDashboard";
 import { PlayerNotifications } from "./PlayerNotifications";
 import { ExportPdfModal } from "./pdf/ExportPdfModal";
+import { backupFileName } from "@/lib/characterBackup";
+import { downloadJson, exportCharacter } from "@/lib/characterBackupIo";
 
 const db = supabase as any;
 
@@ -39,6 +41,8 @@ export function SettingsPanel({
   const [copyTargetOpen, setCopyTargetOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportErr, setExportErr] = useState<string | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
 
   const activeChar = characters.find((c) => c.id === activeCharacterId) ?? null;
 
@@ -53,6 +57,22 @@ export function SettingsPanel({
       setLibrary(lib ?? []);
     })();
   }, [userId]);
+
+  async function downloadBackup() {
+    if (!activeChar) return;
+    setBackingUp(true);
+    setBackupMsg(null);
+    setExportErr(null);
+    try {
+      const backup = await exportCharacter(activeChar.id);
+      downloadJson(backupFileName(activeChar.name), backup);
+      setBackupMsg("Backup downloaded. Keep the file somewhere safe; you can restore it from \"New character\".");
+    } catch (e) {
+      setExportErr(e instanceof Error ? e.message : "The backup couldn't be made. Check your connection and try again.");
+    } finally {
+      setBackingUp(false);
+    }
+  }
 
   async function toggleGm() {
     const next = !isGm;
@@ -320,6 +340,13 @@ export function SettingsPanel({
               )}
               <p className="text-[11px] italic text-[var(--color-muted)] mt-2">
                 Four themed pages: Cover, Portrait, Stats, and Chronicle.
+              </p>
+              <button className="j-btn j-btn-ghost j-tap w-full mt-3" disabled={!activeChar || backingUp} onClick={downloadBackup}>
+                {backingUp ? "Making backup…" : "Download Backup (.json)"}
+              </button>
+              {backupMsg && <p className="text-xs text-[var(--color-muted)] mt-2" role="status">{backupMsg}</p>}
+              <p className="text-[11px] italic text-[var(--color-muted)] mt-2">
+                A copy of this character's sheet, spells, gear, sessions and notes. Portraits and campaign links aren't included.
               </p>
             </div>
           </section>
