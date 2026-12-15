@@ -97,6 +97,15 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
     load();
   }
 
+  const [hpToggleError, setHpToggleError] = useState("");
+  async function toggleMonsterHp(show: boolean) {
+    if (!session) return;
+    setHpToggleError("");
+    const { error } = await db.from("combat_sessions").update({ show_monster_hp: show }).eq("id", session.id);
+    if (error) setHpToggleError("Couldn't change this yet. The database update for it hasn't been applied.");
+    load();
+  }
+
   async function patchCombatant(id: string, patch: Partial<Combatant>) {
     await db.from("combat_combatants").update(patch).eq("id", id);
     load();
@@ -120,6 +129,11 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         <button className="j-btn !py-1.5" onClick={nextTurn}>Next Turn →</button>
         <button className="j-btn j-btn-ghost !py-1.5" onClick={async () => { await db.from("combat_sessions").update({ is_active: false }).eq("id", session.id); load(); }}>End</button>
       </div>
+      <label className="flex items-center gap-2 text-xs text-[var(--color-muted)] min-h-[44px]">
+        <input type="checkbox" className="h-5 w-5" checked={!!session.show_monster_hp} onChange={(e) => void toggleMonsterHp(e.target.checked)} />
+        Show monster HP and AC to players
+        {hpToggleError && <span className="text-[var(--color-blood)]">{hpToggleError}</span>}
+      </label>
       {current && <div className="j-turn-banner rounded-lg px-4 py-2 text-center"><b>{current.name}</b> is acting now</div>}
       <div className="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)] gap-4">
         <div className="space-y-2">

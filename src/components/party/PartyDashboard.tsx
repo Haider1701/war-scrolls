@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { hpTier } from "@/lib/party";
 
@@ -50,17 +50,35 @@ export function PartyDashboard({ campaignId, userId, isDm, onGrantLevelUp, onVie
   const [confirmLong, setConfirmLong] = useState(false);
 
   const load = useCallback(async () => {
-    const [{ data }, { data: camp }] = await Promise.all([
-      db.from("party_status").select("*").eq("campaign_id", campaignId).order("name"),
+    // Players read the party through party_view(), which hides other players'
+    // exact HP unless the DM turned the numbers on. The DM reads the table.
+    const party = isDm
+      ? db.from("party_status").select("*").eq("campaign_id", campaignId).order("name")
+      : db.rpc("party_view", { _campaign_id: campaignId });
+    const [first, { data: camp }] = await Promise.all([
+      party,
       db.from("campaigns").select("show_party_hp").eq("id", campaignId).maybeSingle(),
     ]);
+    let data = first.data;
+    if (!isDm && first.error?.code === "PGRST202") {
+      // Database not updated yet: fall back to the old direct read.
+      ({ data } = await db.from("party_status").select("*").eq("campaign_id", campaignId).order("name"));
+    }
     setRows((data ?? []) as PartyRow[]);
     setShowHp(!!camp?.show_party_hp);
-  }, [campaignId]);
+  }, [campaignId, isDm]);
+
+  // Players get a ping (no HP in it) when anything in the party changes, then reload.
+  const pingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reloadSoon = useCallback(() => {
+    if (pingTimer.current) clearTimeout(pingTimer.current);
+    pingTimer.current = setTimeout(() => { void load(); }, 250);
+  }, [load]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const ch = supabase.channel(`party-${campaignId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "campaign_party_pings", filter: `campaign_id=eq.${campaignId}` }, () => { if (!isDm) reloadSoon(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "party_status", filter: `campaign_id=eq.${campaignId}` }, (p: any) => {
         if (p.eventType === "DELETE") setRows((r) => r.filter((x) => x.membership_id !== p.old.membership_id));
         else setRows((r) => {
@@ -68,10 +86,10 @@ export function PartyDashboard({ campaignId, userId, isDm, onGrantLevelUp, onVie
           return i < 0 ? [...r, n] : r.map((x, j) => (j === i ? n : x));
         });
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "campaigns", filter: `id=eq.${campaignId}` }, (p: any) => setShowHp(!!p.new.show_party_hp))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "campaigns", filter: `id=eq.${campaignId}` }, (p: any) => { setShowHp(!!p.new.show_party_hp); if (!isDm) reloadSoon(); })
       .subscribe((s) => { setLive(s === "SUBSCRIBED" ? "live" : "reconnecting"); if (s === "SUBSCRIBED") load(); });
-    return () => { supabase.removeChannel(ch); };
-  }, [campaignId, load]);
+    return () => { supabase.removeChannel(ch); if (pingTimer.current) clearTimeout(pingTimer.current); };
+  }, [campaignId, load, isDm, reloadSoon]);
 
   async function patch(row: PartyRow, p: Partial<PartyRow>) {
     setRows((r) => r.map((x) => (x.membership_id === row.membership_id ? { ...x, ...p } : x)));
