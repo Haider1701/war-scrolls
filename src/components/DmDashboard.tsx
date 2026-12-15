@@ -14,6 +14,7 @@ import { DmHandoutPanel } from "./campaign/HandoutPanels";
 import { DmLorePanel } from "./campaign/LorePanels";
 import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
 import { MonsterLibrary } from "./campaign/MonsterLibrary";
+import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
 
 const db = supabase as any;
 
@@ -106,7 +107,7 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
   const [notesFor, setNotesFor] = useState<string | null>(null);
   const [notesError, setNotesError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [view, setView] = useState<"roster" | "party" | "map" | "journal" | "combat" | "quests" | "handouts" | "lore" | "monsters" | "settings">("roster");
+  const [view, setView] = useState<"roster" | "party" | "map" | "journal" | "combat" | "quests" | "handouts" | "lore" | "monsters" | "tools" | "settings">("roster");
   const [activeCombat, setActiveCombat] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
@@ -425,7 +426,7 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
 
                 {/* Section tabs */}
                  <div className="flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]">
-                   {([["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts"], ["lore", "📚 Lore"], ["monsters", "🐉 Monsters"], ["settings", "⚙️ Settings"]] as const).map(([id, label]) => (
+                   {([["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts"], ["lore", "📚 Lore"], ["monsters", "🐉 Monsters"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]] as const).map(([id, label]) => (
                     <button
                       key={id}
                       onClick={() => setView(id)}
@@ -447,6 +448,7 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
                  {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} />}
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
                  {view === "monsters" && <MonsterLibrary campaignId={selected.campaign.id} members={selected.members} />}
+                 {view === "tools" && <DmToolsPanel campaignId={selected.campaign.id} userId={userId} members={selected.members} />}
                  {view === "settings" && <section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your private DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Only you can read them.</p></section>}
 
                 {view === "roster" && (<>
