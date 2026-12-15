@@ -84,7 +84,7 @@ export function CustomThemeBuilder({ userId, onClose }: { userId: string; onClos
         <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Font pairing</div>
         <select
           className="j-input"
-          value={draft.fontPairId || "uncial-fell"}
+          value={draft.fontPairId || "cinzel-alegreya"}
           onChange={(e) => setFontPair(e.target.value)}
         >
           {FONT_PAIRS.map((p) => (
