@@ -3,6 +3,9 @@ import { BackstoryGeneratorModal } from "@/components/BackstoryGeneratorModal";
 import { supabase } from "@/integrations/supabase/client";
 import { abilityMod, fmtMod, MAX_IMAGES, MAX_NPCS, MAX_PLAYERS, type CharacterType } from "@/lib/types";
 import { Embers } from "./Embers";
+import { BackupError, parseBackup, type Backup } from "@/lib/characterBackup";
+import { restoreCharacter } from "@/lib/characterBackupIo";
+import { SAMPLE_CHARACTER } from "@/lib/sampleCharacter";
 
 const db = supabase as any;
 
@@ -17,6 +20,8 @@ export function CreateWizard({
   onCancel?: () => void;
 }) {
   const [type, setType] = useState<CharacterType | null>(initialType ?? null);
+  const [restoring, setRestoring] = useState<"file" | "sample" | null>(null);
+  const [restoreErr, setRestoreErr] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -118,6 +123,30 @@ export function CreateWizard({
     finally { setSaving(false); }
   }
 
+  async function restoreFrom(kind: "file" | "sample", backup: Backup) {
+    setRestoring(kind);
+    setRestoreErr(null);
+    try {
+      const id = await restoreCharacter(userId, backup);
+      onDone(id);
+    } catch (e) {
+      setRestoreErr(e instanceof BackupError ? e.message : "That didn't work. Check your connection and try again.");
+    } finally {
+      setRestoring(null);
+    }
+  }
+
+  async function onBackupFile(file: File | undefined) {
+    if (!file) return;
+    setRestoreErr(null);
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new BackupError("That file is too big to be a character backup (over 2 MB).");
+      await restoreFrom("file", parseBackup(await file.text()));
+    } catch (e) {
+      setRestoreErr(e instanceof BackupError ? e.message : "That file couldn't be read.");
+    }
+  }
+
   // Step 0: pick type
   if (!type) {
     return (
@@ -146,6 +175,23 @@ export function CreateWizard({
                 <p className="text-sm text-[var(--color-muted)]">A single page — bio, disposition, key stats, and roleplay notes. Up to {MAX_NPCS}.</p>
               </button>
             </div>
+            <div className="j-divider-ornate mt-6">✦</div>
+            <p className="text-center text-sm text-[var(--color-muted)] mb-3">Or start from something ready-made</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <button className="j-btn j-btn-ghost j-tap w-full" disabled={!!restoring}
+                onClick={() => restoreFrom("sample", SAMPLE_CHARACTER)}>
+                {restoring === "sample" ? "Adding Sir Johnathen…" : "🛡️ Try a sample character"}
+              </button>
+              <label className={`j-btn j-btn-ghost j-tap w-full text-center cursor-pointer ${restoring ? "opacity-60 pointer-events-none" : ""}`}>
+                {restoring === "file" ? "Restoring…" : "📂 Restore from a backup file"}
+                <input type="file" accept="application/json,.json" className="sr-only" disabled={!!restoring}
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; onBackupFile(f); }} />
+              </label>
+            </div>
+            <p className="text-[11px] italic text-center text-[var(--color-muted)] mt-2">
+              The sample is a level 1 War Cleric you can play, edit or delete. Backups come from Settings → Export.
+            </p>
+            {restoreErr && <p className="text-sm text-center text-[var(--color-blood)] mt-3" role="alert">{restoreErr}</p>}
           </div>
         </div>
       </div>
