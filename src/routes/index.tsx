@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import { AuthScreen, NewPasswordScreen, captureResetFlag, clearResetFlag, hasResetFlag } from "@/components/Auth";
@@ -11,6 +11,11 @@ import { ToastProvider } from "@/components/Toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { DiceRollerProvider } from "@/components/DiceRoller";
 import { capturePendingJoin } from "@/lib/pendingJoin";
+import { PageTurn } from "@/components/PageTurn";
+import { turnDirection } from "@/lib/pageTurn";
+
+const SCREEN_ORDER = ["auth", "password", "select", "create", "book"];
+const screenRank = (screen: string) => (screen.startsWith("book:") ? "book" : screen);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -103,6 +108,22 @@ function Index() {
     }
   }
 
+  // Which screen is showing, so moving between them turns a page.
+  const activeForTurn = characters.find((c) => c.id === activeId) ?? null;
+  const screen = !userId ? "auth"
+    : settingPassword ? "password"
+    : creating || characters.length === 0 ? "create"
+    : !activeForTurn ? "select"
+    : `book:${activeForTurn.id}`;
+  const lastScreen = useRef(screen);
+  const screenDir = turnDirection(SCREEN_ORDER, screenRank(lastScreen.current), screenRank(screen));
+  useEffect(() => {
+    if (lastScreen.current !== screen) {
+      lastScreen.current = screen;
+      if (window.scrollY > 0) window.scrollTo({ top: 0 });
+    }
+  }, [screen]);
+
   if (!ready) {
     return (
       <div className="min-h-screen flex items-center justify-center text-[var(--color-muted)] italic gap-3">
@@ -123,6 +144,7 @@ function Index() {
     <ThemeProvider character={active} onSaveCharacterTheme={saveCharacterTheme}>
       <ToastProvider>
         <DiceRollerProvider>
+          <PageTurn pageKey={screen} direction={screenDir}>
           {!userId ? (
             <AuthScreen />
           ) : settingPassword ? (
@@ -167,6 +189,7 @@ function Index() {
               onSignOut={signOut}
             />
           )}
+          </PageTurn>
         </DiceRollerProvider>
       </ToastProvider>
     </ThemeProvider>

@@ -16,6 +16,11 @@ import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
 import { MonsterLibrary } from "./campaign/MonsterLibrary";
 import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
 import { createCampaign, makeJoinCode, useIsDm } from "@/lib/dmAccess";
+import { PageTurn } from "@/components/PageTurn";
+import { turnDirection } from "@/lib/pageTurn";
+
+const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "quests", "handouts", "lore", "monsters", "tools", "settings"] as const;
+type DmView = (typeof DM_VIEWS)[number];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 
 const db = supabase as any;
@@ -106,7 +111,12 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
   const [notesFor, setNotesFor] = useState<string | null>(null);
   const [notesError, setNotesError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [view, setView] = useState<"roster" | "party" | "map" | "journal" | "combat" | "quests" | "handouts" | "lore" | "monsters" | "tools" | "settings">("roster");
+  const [view, setViewState] = useState<DmView>("roster");
+  const [viewDir, setViewDir] = useState<"next" | "prev">("next");
+  const setView = (next: DmView) => {
+    setViewDir(turnDirection(DM_VIEWS, view, next));
+    setViewState(next);
+  };
   const [activeCombat, setActiveCombat] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
@@ -491,6 +501,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
                   ))}
                 </div>
 
+                <PageTurn pageKey={view} direction={viewDir}><div className="space-y-5">
                 {view === "party" && <PartyDashboard campaignId={selected.campaign.id} userId={userId} isDm
                   onGrantLevelUp={async (cid) => { await db.rpc("dm_set_level_up", { _character_id: cid, _pending: true }); load(); }}
                   onViewSheet={(cid) => { const m = selected.members.find((x) => x.character_id === cid); if (m?.character && m.share_sheet_with_dm) setSelectedSheet({ character: m.character, playerName: m.player_name, campaignName: selected.campaign.name }); else alert("This player hasn't shared their sheet with you yet. Request access from the Player Roster."); }} />}
@@ -589,6 +600,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
                   </div>
                 </section>
                 </>)}
+                </div></PageTurn>
               </div>
             )}
           </main>

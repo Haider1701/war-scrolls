@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { PageTurn } from "@/components/PageTurn";
+import { turnDirection } from "@/lib/pageTurn";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import { MAX_PLAYERS } from "@/lib/types";
@@ -37,8 +39,6 @@ const TABS = [
   { id: "dice", label: "Dice Tray" },
 ];
 
-type FlipDir = "next" | "prev" | null;
-
 export function Journal({
   initial, userId, characters, onSwitch, onBackToSelect, onCreateNew, onSignOut,
 }: {
@@ -52,8 +52,7 @@ export function Journal({
 }) {
   const [character, setCharacter] = useState<Character>(initial);
   const [tab, setTab] = useState("cover");
-  const [pendingTab, setPendingTab] = useState<string | null>(null);
-  const [flipDir, setFlipDir] = useState<FlipDir>(null);
+  const [turnDir, setTurnDir] = useState<"next" | "prev">("next");
   const [readOnly, setReadOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -177,19 +176,11 @@ export function Journal({
   }, []);
 
   function go(id: string) {
-    if (id === tab || pendingTab !== null) return;
-    if (readOnly) {
-      const dir: FlipDir = tabs.findIndex((t) => t.id === id) > tabs.findIndex((t) => t.id === tab) ? "next" : "prev";
-      setPendingTab(id);
-      setFlipDir(dir);
-      window.setTimeout(() => {
-        setTab(id);
-        setPendingTab(null);
-        setFlipDir(null);
-      }, 720);
-    } else {
-      setTab(id);
-    }
+    if (id === tab) return;
+    setTurnDir(turnDirection(tabs.map((t) => t.id), tab, id));
+    setTab(id);
+    // Start the new page at its top, like opening a fresh page of the book.
+    if (window.scrollY > 0) window.scrollTo({ top: 0 });
   }
 
   function turnRelative(delta: number) {
@@ -361,43 +352,32 @@ export function Journal({
       </header>
 
       <main className="max-w-6xl mx-auto p-3 md:p-8">
-        <div className="j-flip-stage relative">
-          {/* Underlying (destination) page, already showing pending content */}
-          <div
-            id="journal-page"
-            role="tabpanel"
-            tabIndex={-1}
-            aria-labelledby={`journal-tab-${pendingTab ?? tab}`}
-            className="j-page relative p-5 md:p-10 pl-12 md:pl-16 focus:outline-none"
-          >
-            <div className="j-spine" />
-            {tabContent(pendingTab ?? tab)}
-          </div>
-
-          {/* Overlay flipping page, showing OLD content as it rotates away */}
-          {pendingTab && flipDir && (
-            <div className={`j-flip-overlay j-flip-${flipDir}`}>
-              <div className="j-page relative p-5 md:p-10 pl-12 md:pl-16 h-full overflow-hidden">
-                <div className="j-spine" />
-                {tabContent(tab)}
-                <div className="j-flip-shade" />
-                <div className="j-flip-curl" />
-              </div>
+        <div className="relative">
+          <PageTurn pageKey={tab} direction={turnDir}>
+            <div
+              id="journal-page"
+              role="tabpanel"
+              tabIndex={-1}
+              aria-labelledby={`journal-tab-${tab}`}
+              className="j-page relative p-5 md:p-10 pl-12 md:pl-16 focus:outline-none"
+            >
+              <div className="j-spine" />
+              {tabContent(tab)}
             </div>
-          )}
+          </PageTurn>
 
           {/* Preview-mode navigation arrows */}
           {readOnly && (
             <>
               <button
                 aria-label="Previous page"
-                disabled={tabIdx === 0 || pendingTab !== null}
+                disabled={tabIdx === 0}
                 onClick={() => turnRelative(-1)}
                 className="j-page-arrow j-page-arrow-l"
               >‹</button>
               <button
                 aria-label="Next page"
-                disabled={tabIdx === tabs.length - 1 || pendingTab !== null}
+                disabled={tabIdx === tabs.length - 1}
                 onClick={() => turnRelative(1)}
                 className="j-page-arrow j-page-arrow-r"
               >›</button>
