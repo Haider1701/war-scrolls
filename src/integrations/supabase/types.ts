@@ -55,6 +55,24 @@ export type Database = {
           },
         ]
       }
+      ai_backstory_usage: {
+        Row: {
+          updated_at: string
+          used: number
+          user_id: string
+        }
+        Insert: {
+          updated_at?: string
+          used?: number
+          user_id: string
+        }
+        Update: {
+          updated_at?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_usage: {
         Row: {
           count: number
@@ -1643,21 +1661,18 @@ export type Database = {
       }
       user_profiles: {
         Row: {
-          ai_backstory_count: number
           created_at: string
           display_name: string
           updated_at: string
           user_id: string
         }
         Insert: {
-          ai_backstory_count?: number
           created_at?: string
           display_name?: string
           updated_at?: string
           user_id: string
         }
         Update: {
-          ai_backstory_count?: number
           created_at?: string
           display_name?: string
           updated_at?: string
@@ -1670,6 +1685,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_backstory_generation: { Args: never; Returns: number }
       consume_dm_ai_usage: { Args: never; Returns: number }
       dm_long_rest: { Args: { _campaign_id: string }; Returns: undefined }
       dm_set_level_up: {

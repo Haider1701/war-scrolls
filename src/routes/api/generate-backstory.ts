@@ -40,13 +40,16 @@ export const Route = createFileRoute("/api/generate-backstory")({
           return json({ error: "Your session expired. Sign in again to continue." }, 401);
         }
 
-        const { data: profile } = await supabase
-          .from("user_profiles")
-          .select("ai_backstory_count")
+        // The count lives in ai_backstory_usage, which players can read but
+        // not change. This early check only saves an AI call; the real gate is
+        // consume_backstory_generation() below.
+        const { data: usage } = await (supabase as any)
+          .from("ai_backstory_usage")
+          .select("used")
           .eq("user_id", user.id)
           .maybeSingle();
 
-        const used = (profile as { ai_backstory_count?: number } | null)?.ai_backstory_count ?? 0;
+        const used = (usage as { used?: number } | null)?.used ?? 0;
         if (used >= FREE_LIMIT) {
           return json(
             {
@@ -118,11 +121,28 @@ export const Route = createFileRoute("/api/generate-backstory")({
           return json({ error: "The AI service returned an error. Please retry." }, 502);
         }
 
-        // Count this as a successful generation.
-        await supabase
-          .from("user_profiles")
-          .update({ ai_backstory_count: used + 1 })
-          .eq("user_id", user.id);
+        // Count this as a successful generation. The database adds one and
+        // refuses once the limit is reached, so two requests at once can't
+        // both slip past the check above.
+        const { data: nextUsed, error: countError } = await (supabase as any).rpc(
+          "consume_backstory_generation",
+        );
+        if (countError || typeof nextUsed !== "number") {
+          await upstream.body.cancel().catch(() => {});
+          if (countError) {
+            return json({ error: "Could not record this generation. Try again." }, 503);
+          }
+          return json(
+            {
+              error:
+                "You've used all free generations. Upgrade to Adventurer plan for unlimited generations.",
+              limitReached: true,
+              used: FREE_LIMIT,
+              limit: FREE_LIMIT,
+            },
+            402,
+          );
+        }
 
         const decoder = new TextDecoder();
         const encoder = new TextEncoder();
@@ -166,7 +186,7 @@ export const Route = createFileRoute("/api/generate-backstory")({
           headers: {
             "content-type": "text/plain; charset=utf-8",
             "cache-control": "no-cache",
-            "x-generations-used": String(used + 1),
+            "x-generations-used": String(nextUsed),
             "x-generations-limit": String(FREE_LIMIT),
           },
         });
