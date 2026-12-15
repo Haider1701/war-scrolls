@@ -4,6 +4,7 @@ import type { Character } from "@/lib/types";
 import { MAX_PLAYERS } from "@/lib/types";
 import { Embers } from "./Embers";
 import { CoverTab } from "./tabs/CoverTab";
+import { TableModeTab } from "@/components/tabs/TableModeTab";
 import { StatsTab } from "./tabs/StatsTab";
 import { BackstoryTab } from "./tabs/BackstoryTab";
 import { SpellsTab } from "./tabs/SpellsTab";
@@ -24,6 +25,7 @@ import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
 
 const TABS = [
   { id: "cover", label: "Cover" },
+  { id: "table", label: "⚔ Table" },
   { id: "stats", label: "Stats" },
   { id: "backstory", label: "Backstory" },
   { id: "spells", label: "Spells" },
@@ -210,6 +212,7 @@ export function Journal({
         affliction_note: c.affliction_note, image_url: c.image_url,
       }).eq("id", c.id);
     }} readOnly={readOnly} />;
+    if (id === "table") return <TableModeTab character={character} onChange={setCharacter} readOnly={readOnly} />;
     if (id === "stats") return <StatsTab key={`${character.class_level}|${character.class_level_2}|${character.hp_max}`} character={character} onChange={setCharacter} readOnly={readOnly} />;
     if (id === "backstory") return <BackstoryTab character={character} onChange={setCharacter} readOnly={readOnly} />;
     if (id === "spells") return <SpellsTab characterId={character.id} readOnly={readOnly} />;
