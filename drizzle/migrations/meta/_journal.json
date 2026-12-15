@@ -64,6 +64,13 @@
       "when": 1797310000000,
       "tag": "0008_server_side_dm_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797320000000,
+      "tag": "0009_class_resources_and_inventory",
+      "breakpoints": true
     }
   ]
 }

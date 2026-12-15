@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Currency, Equipment, NPC, Session } from "@/lib/types";
+import { MAX_ATTUNED, RARITIES, attunedCount, canAttune, carryingCapacity, loadLevel, totalWeight } from "@/lib/inventory";
 import { RelationshipWeb, REL_TYPES, REL_COLOR, type RelType } from "../RelationshipWeb";
 
 const db = supabase as any;
@@ -17,6 +18,10 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [viewMode, setViewMode] = useState<"list" | "web">("list");
   const [rels, setRels] = useState<Record<string, RelType>>({});
+  const [strength, setStrength] = useState(10);
+  // weight / rarity / attunement columns come from migration 0009
+  const [invCols, setInvCols] = useState(false);
+  const [gearError, setGearError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -27,6 +32,12 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
         db.from("sessions").select("*").eq("character_id", characterId).order("session_number"),
         db.from("npc_relationships").select("npc_id,relationship_type").eq("character_id", characterId),
       ]);
+      const [probe, ab] = await Promise.all([
+        db.from("equipment").select("weight").limit(1),
+        db.from("ability_scores").select("strength").eq("character_id", characterId).maybeSingle(),
+      ]);
+      setInvCols(!probe.error);
+      setStrength(ab.data?.strength ?? 10);
       setRels(Object.fromEntries((r.data ?? []).map((x: any) => [x.npc_id, x.relationship_type])));
       setNpcs(n.data ?? []);
       setGear(g.data ?? []);
@@ -57,8 +68,17 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
     if (data) setGear([...gear, data]);
   }
   async function updateGear(g: Equipment, patch: Partial<Equipment>) {
+    if (patch.attuned && !canAttune(gear, g.id)) {
+      setGearError(`You can be attuned to at most ${MAX_ATTUNED} items. Un-attune one first.`);
+      return;
+    }
+    setGearError(null);
     setGear(gear.map((x) => x.id === g.id ? { ...x, ...patch } : x));
-    await db.from("equipment").update(patch).eq("id", g.id);
+    const { error } = await db.from("equipment").update(patch).eq("id", g.id);
+    if (error) {
+      setGear(gear);
+      setGearError(/attuned/i.test(error.message ?? "") ? `You can be attuned to at most ${MAX_ATTUNED} items.` : "That change didn't save. Try again.");
+    }
   }
   async function removeGear(id: string) {
     setGear(gear.filter((g) => g.id !== id));
@@ -213,17 +233,59 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
           <h3 className="j-h text-xl">🎒 Equipment</h3>
           {!readOnly && <button className="j-btn" onClick={addGear}>+ Item</button>}
         </div>
+        {invCols && (() => {
+          const w = totalWeight(gear);
+          const cap = carryingCapacity(strength);
+          const load = loadLevel(w, cap);
+          return (
+            <div className="flex flex-wrap gap-4 text-sm mb-3" aria-live="polite">
+              <span className={load === "over" ? "text-[var(--color-blood)]" : load === "heavy" ? "text-[var(--color-flame)]" : ""}>
+                ⚖ {w} / {cap} lb{load === "over" ? " · over your carrying capacity" : load === "heavy" ? " · heavy load" : ""}
+              </span>
+              <span>✨ Attuned {attunedCount(gear)} / {MAX_ATTUNED}</span>
+            </div>
+          );
+        })()}
+        {gearError && <p role="alert" className="text-sm text-[var(--color-blood)] mb-2">{gearError}</p>}
         <div className="grid md:grid-cols-2 gap-2">
-          {gear.length === 0 && <div className="text-[var(--color-muted)] italic">Empty pack.</div>}
+          {gear.length === 0 && <div className="text-[var(--color-muted)] italic">Your pack is empty.{readOnly ? "" : " Tap + Item to add gear."}</div>}
           {gear.map((g) => (
-            <div key={g.id} className="j-card flex items-center gap-2 py-2">
-              {readOnly ? <span className="text-2xl">{g.emoji_icon}</span> :
-                <input className="text-2xl w-10 text-center bg-transparent outline-none" value={g.emoji_icon} maxLength={4} onChange={(e) => updateGear(g, { emoji_icon: e.target.value })} />}
-              {readOnly ? <span className="flex-1">{g.name}</span> :
-                <input className="j-input flex-1" value={g.name} onChange={(e) => updateGear(g, { name: e.target.value })} />}
-              {readOnly ? <span className="text-[var(--color-flame)] font-mono">×{g.quantity}</span> :
-                <input type="number" className="j-num !w-14" value={g.quantity} onChange={(e) => updateGear(g, { quantity: parseInt(e.target.value) || 0 })} />}
-              {!readOnly && <button className="text-[var(--color-blood)] text-xs" onClick={() => removeGear(g.id)}>✕</button>}
+            <div key={g.id} className="j-card py-2 space-y-2">
+              <div className="flex items-center gap-2">
+                {readOnly ? <span className="text-2xl">{g.emoji_icon}</span> :
+                  <input aria-label="Icon" className="text-2xl w-10 text-center bg-transparent outline-none" value={g.emoji_icon} maxLength={4} onChange={(e) => updateGear(g, { emoji_icon: e.target.value })} />}
+                {readOnly ? <span className="flex-1">{g.name}{g.attuned ? " ✨" : ""}</span> :
+                  <input aria-label="Item name" className="j-input flex-1" value={g.name} onChange={(e) => updateGear(g, { name: e.target.value })} />}
+                {readOnly ? <span className="text-[var(--color-flame)] font-mono">×{g.quantity}</span> :
+                  <input aria-label="Quantity" type="number" min={0} className="j-num !w-14" value={g.quantity} onChange={(e) => updateGear(g, { quantity: Math.max(0, parseInt(e.target.value) || 0) })} />}
+                {!readOnly && <button className="text-[var(--color-blood)] text-xs j-tap" aria-label={`Remove ${g.name}`} onClick={() => removeGear(g.id)}>✕</button>}
+              </div>
+              {invCols && (
+                <div className="flex items-center gap-3 flex-wrap text-xs text-[var(--color-muted)]">
+                  <label className="flex items-center gap-1">Weight
+                    {readOnly ? <span>{g.weight ?? 0} lb</span> :
+                      <><input type="number" min={0} step="0.1" inputMode="decimal" className="j-num !w-16" value={g.weight ?? 0}
+                        onChange={(e) => updateGear(g, { weight: Math.min(10000, Math.max(0, parseFloat(e.target.value) || 0)) })} /> lb</>}
+                  </label>
+                  <label className="flex items-center gap-1">Rarity
+                    {readOnly ? <span className="capitalize">{g.rarity || "none"}</span> :
+                      <select className="j-input !w-auto capitalize" value={g.rarity ?? ""} onChange={(e) => updateGear(g, { rarity: e.target.value })}>
+                        {RARITIES.map((r) => <option key={r} value={r}>{r || "none"}</option>)}
+                      </select>}
+                  </label>
+                  {!readOnly && (
+                    <label className="flex items-center gap-1 j-tap">
+                      <input type="checkbox" checked={!!g.requires_attunement} onChange={(e) => updateGear(g, e.target.checked ? { requires_attunement: true } : { requires_attunement: false, attuned: false })} />
+                      Needs attunement
+                    </label>
+                  )}
+                  {g.requires_attunement && (
+                    readOnly ? <span>{g.attuned ? "Attuned" : "Not attuned"}</span> :
+                    <button type="button" className={`j-cond-pill j-tap ${g.attuned ? "j-glow-text" : ""}`} aria-pressed={!!g.attuned}
+                      onClick={() => updateGear(g, { attuned: !g.attuned })}>{g.attuned ? "✨ Attuned" : "Attune"}</button>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
