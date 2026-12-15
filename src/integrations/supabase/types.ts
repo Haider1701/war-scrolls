@@ -25,6 +25,7 @@ export type Database = {
           strength: number | null
           wisdom: number | null
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           charisma?: number | null
@@ -61,6 +62,7 @@ export type Database = {
           used: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           updated_at?: string
           used?: number
@@ -79,6 +81,7 @@ export type Database = {
           day: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           day?: string
@@ -100,6 +103,7 @@ export type Database = {
           id: string
           weapon_name: string | null
         }
+        ComputedFields: never
         Insert: {
           attack_bonus?: string | null
           character_id: string
@@ -126,6 +130,33 @@ export type Database = {
           },
         ]
       }
+      campaign_dm_notes: {
+        Row: {
+          campaign_id: string
+          notes: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          notes?: string
+          updated_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          notes?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_dm_notes_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: true
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaign_journal_entries: {
         Row: {
           author_user_id: string
@@ -136,6 +167,7 @@ export type Database = {
           id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           author_user_id: string
           campaign_id: string
@@ -177,6 +209,7 @@ export type Database = {
           updated_at: string
           width_px: number
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
@@ -211,32 +244,6 @@ export type Database = {
           },
         ]
       }
-      campaign_dm_notes: {
-        Row: {
-          campaign_id: string
-          notes: string
-          updated_at: string
-        }
-        Insert: {
-          campaign_id: string
-          notes?: string
-          updated_at?: string
-        }
-        Update: {
-          campaign_id?: string
-          notes?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "campaign_dm_notes_campaign_id_fkey"
-            columns: ["campaign_id"]
-            isOneToOne: true
-            referencedRelation: "campaigns"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       campaign_members: {
         Row: {
           campaign_id: string
@@ -246,6 +253,7 @@ export type Database = {
           player_user_id: string
           share_sheet_with_dm: boolean
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           character_id?: string | null
@@ -279,6 +287,138 @@ export type Database = {
           },
         ]
       }
+      campaign_party_pings: {
+        Row: {
+          campaign_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          updated_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_party_pings_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: true
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_prep_items: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          done: boolean
+          id: string
+          position: number
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          done?: boolean
+          id?: string
+          position?: number
+          text: string
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          done?: boolean
+          id?: string
+          position?: number
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_prep_items_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_random_tables: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          entries: string[]
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          entries?: string[]
+          id?: string
+          name: string
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          entries?: string[]
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_random_tables_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_whispers: {
+        Row: {
+          body: string
+          campaign_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          recipient_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          campaign_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          sender_id?: string
+        }
+        Update: {
+          body?: string
+          campaign_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_whispers_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaigns: {
         Row: {
           created_at: string
@@ -289,7 +429,9 @@ export type Database = {
           name: string
           show_party_hp: boolean
           updated_at: string
+          world_calendar: Json | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -299,6 +441,7 @@ export type Database = {
           name: string
           show_party_hp?: boolean
           updated_at?: string
+          world_calendar?: Json | null
         }
         Update: {
           created_at?: string
@@ -309,6 +452,7 @@ export type Database = {
           name?: string
           show_party_hp?: boolean
           updated_at?: string
+          world_calendar?: Json | null
         }
         Relationships: []
       }
@@ -325,6 +469,7 @@ export type Database = {
           linked_session_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           created_at?: string
@@ -382,6 +527,7 @@ export type Database = {
           is_primary: boolean
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           created_at?: string
@@ -424,6 +570,7 @@ export type Database = {
           character_type: string
           class_level: string | null
           class_level_2: string | null
+          class_resources: NonNullable<Json>
           combat_notes: string
           concentration_spell: string | null
           consumables: string
@@ -435,6 +582,7 @@ export type Database = {
           features: Json | null
           goals: string
           hit_dice: string
+          hit_dice_used: number
           hp_current: number | null
           hp_max: number | null
           id: string
@@ -464,6 +612,7 @@ export type Database = {
           user_id: string
           weapons_prof: string | null
         }
+        ComputedFields: never
         Insert: {
           affliction_note?: string | null
           ai_generated?: boolean
@@ -479,6 +628,7 @@ export type Database = {
           character_type?: string
           class_level?: string | null
           class_level_2?: string | null
+          class_resources?: NonNullable<Json>
           combat_notes?: string
           concentration_spell?: string | null
           consumables?: string
@@ -490,6 +640,7 @@ export type Database = {
           features?: Json | null
           goals?: string
           hit_dice?: string
+          hit_dice_used?: number
           hp_current?: number | null
           hp_max?: number | null
           id?: string
@@ -497,7 +648,7 @@ export type Database = {
           important_notes?: string
           in_game_age?: string | null
           initiative?: number
-          is_at_zero_hp?: boolean | null
+          is_at_zero_hp?: never
           languages?: string | null
           level_up_approved_by_dm?: boolean
           magic_items?: string
@@ -534,6 +685,7 @@ export type Database = {
           character_type?: string
           class_level?: string | null
           class_level_2?: string | null
+          class_resources?: NonNullable<Json>
           combat_notes?: string
           concentration_spell?: string | null
           consumables?: string
@@ -545,6 +697,7 @@ export type Database = {
           features?: Json | null
           goals?: string
           hit_dice?: string
+          hit_dice_used?: number
           hp_current?: number | null
           hp_max?: number | null
           id?: string
@@ -552,7 +705,7 @@ export type Database = {
           important_notes?: string
           in_game_age?: string | null
           initiative?: number
-          is_at_zero_hp?: boolean | null
+          is_at_zero_hp?: never
           languages?: string | null
           level_up_approved_by_dm?: boolean
           magic_items?: string
@@ -604,6 +757,7 @@ export type Database = {
           turn_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ac?: number
           campaign_id: string
@@ -691,8 +845,10 @@ export type Database = {
           is_active: boolean
           name: string
           round_number: number
+          show_monster_hp: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
@@ -701,6 +857,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           round_number?: number
+          show_monster_hp?: boolean
           updated_at?: string
         }
         Update: {
@@ -711,6 +868,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           round_number?: number
+          show_monster_hp?: boolean
           updated_at?: string
         }
         Relationships: [
@@ -733,6 +891,7 @@ export type Database = {
           pp: number | null
           sp: number | null
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           cp?: number | null
@@ -763,25 +922,38 @@ export type Database = {
       }
       equipment: {
         Row: {
+          attuned: boolean
           character_id: string
           emoji_icon: string | null
           id: string
           name: string | null
           quantity: number | null
+          rarity: string
+          requires_attunement: boolean
+          weight: number
         }
+        ComputedFields: never
         Insert: {
+          attuned?: boolean
           character_id: string
           emoji_icon?: string | null
           id?: string
           name?: string | null
           quantity?: number | null
+          rarity?: string
+          requires_attunement?: boolean
+          weight?: number
         }
         Update: {
+          attuned?: boolean
           character_id?: string
           emoji_icon?: string | null
           id?: string
           name?: string | null
           quantity?: number | null
+          rarity?: string
+          requires_attunement?: boolean
+          weight?: number
         }
         Relationships: [
           {
@@ -799,6 +971,7 @@ export type Database = {
           content: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           content?: string | null
@@ -830,6 +1003,7 @@ export type Database = {
           message: string
           spell_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_character_id?: string | null
@@ -879,6 +1053,7 @@ export type Database = {
           revealed_at: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           content?: string | null
@@ -923,6 +1098,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           category?: string
@@ -973,6 +1149,7 @@ export type Database = {
           x_percent: number
           y_percent: number
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           character_id?: string | null
@@ -1047,6 +1224,7 @@ export type Database = {
           npc_id: string
           relationship_type: string
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           created_at?: string
@@ -1091,6 +1269,7 @@ export type Database = {
           role: string | null
           session_id: string | null
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           description?: string | null
@@ -1139,6 +1318,8 @@ export type Database = {
           death_save_failures: number
           death_save_successes: number
           hit_dice: string
+          hit_dice_total: number
+          hit_dice_used: number
           hp_current: number
           hp_max: number
           image_url: string | null
@@ -1153,6 +1334,7 @@ export type Database = {
           temp_hp: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           armor_class?: number
           campaign_id: string
@@ -1163,6 +1345,8 @@ export type Database = {
           death_save_failures?: number
           death_save_successes?: number
           hit_dice?: string
+          hit_dice_total?: number
+          hit_dice_used?: number
           hp_current?: number
           hp_max?: number
           image_url?: string | null
@@ -1187,6 +1371,8 @@ export type Database = {
           death_save_failures?: number
           death_save_successes?: number
           hit_dice?: string
+          hit_dice_total?: number
+          hit_dice_used?: number
           hp_current?: number
           hp_max?: number
           image_url?: string | null
@@ -1240,6 +1426,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id?: string | null
           character_id?: string | null
@@ -1300,6 +1487,7 @@ export type Database = {
           sort_order: number
           text: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_done?: boolean
@@ -1336,6 +1524,7 @@ export type Database = {
           status: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
@@ -1373,21 +1562,22 @@ export type Database = {
           campaign_id: string
           created_at: string
           id: string
-          monsters: Json
+          monsters: NonNullable<Json>
           name: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
           id?: string
-          monsters?: Json
+          monsters?: NonNullable<Json>
           name: string
         }
         Update: {
           campaign_id?: string
           created_at?: string
           id?: string
-          monsters?: Json
+          monsters?: NonNullable<Json>
           name?: string
         }
         Relationships: [
@@ -1411,6 +1601,7 @@ export type Database = {
           session_number: number | null
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           created_at?: string
@@ -1450,6 +1641,7 @@ export type Database = {
           name: string
           proficient: boolean | null
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           id?: string
@@ -1486,6 +1678,7 @@ export type Database = {
           spell_save_dc: number | null
           spellcasting_ability: string | null
         }
+        ComputedFields: never
         Insert: {
           character_id: string
           id?: string
@@ -1531,6 +1724,7 @@ export type Database = {
           spell_level: number | null
           upcast_note: string | null
         }
+        ComputedFields: never
         Insert: {
           casting_time?: string | null
           character_id: string
@@ -1582,6 +1776,7 @@ export type Database = {
           ideal: string | null
           personality: string | null
         }
+        ComputedFields: never
         Insert: {
           bond?: string | null
           character_id: string
@@ -1613,15 +1808,16 @@ export type Database = {
           created_at: string
           id: string
           name: string
-          theme: Json
+          theme: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           name: string
-          theme: Json
+          theme: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
@@ -1629,7 +1825,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
-          theme?: Json
+          theme?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -1643,6 +1839,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           is_gm?: boolean
@@ -1666,6 +1863,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
@@ -1685,8 +1883,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      consume_backstory_generation: { Args: never; Returns: number }
-      consume_dm_ai_usage: { Args: never; Returns: number }
+      class_string_level: { Args: { _s: string }; Returns: number }
+      consume_backstory_generation: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      consume_dm_ai_usage:
+        | { Args: Record<PropertyKey, never>; Returns: number }
+        | { Args: { _campaign_id: string }; Returns: number }
       dm_long_rest: { Args: { _campaign_id: string }; Returns: undefined }
       dm_set_level_up: {
         Args: { _character_id: string; _pending: boolean }
@@ -1696,8 +1900,86 @@ export type Database = {
       is_campaign_member: { Args: { _campaign_id: string }; Returns: boolean }
       is_character_owner: { Args: { _character_id: string }; Returns: boolean }
       is_shared_with_dm: { Args: { _character_id: string }; Returns: boolean }
+      join_campaign: {
+        Args: { _character_id: string; _code: string }
+        Returns: string
+      }
+      mark_whispers_read: {
+        Args: { _campaign_id: string; _from?: string }
+        Returns: number
+      }
+      party_view: {
+        Args: { _campaign_id: string }
+        Returns: {
+          armor_class: number
+          campaign_id: string
+          character_id: string
+          class_level: string
+          con_mod: number
+          concentration_spell: string | null
+          death_save_failures: number
+          death_save_successes: number
+          hit_dice: string
+          hit_dice_total: number
+          hit_dice_used: number
+          hp_current: number
+          hp_max: number
+          image_url: string | null
+          membership_id: string
+          name: string
+          passive_insight: number
+          passive_investigation: number
+          passive_perception: number
+          player_user_id: string
+          speed: number
+          status_conditions: string[]
+          temp_hp: number
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "party_status"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      player_combat_view: {
+        Args: { _session_id: string }
+        Returns: {
+          ac: number
+          character_id: string
+          color: string
+          combatant_type: string
+          concentration_spell: string
+          health: string
+          hp_current: number
+          hp_max: number
+          hp_temp: number
+          id: string
+          initiative_roll: number
+          is_defeated: boolean
+          name: string
+          player_user_id: string
+          status_conditions: string[]
+          turn_order: number
+        }[]
+      }
+      preview_campaign: {
+        Args: { _code: string }
+        Returns: {
+          already_member: boolean
+          description: string
+          dm_display_name: string
+          is_own: boolean
+          name: string
+        }[]
+      }
       refresh_party_status: {
         Args: { _character_id: string }
+        Returns: undefined
+      }
+      review_homebrew: {
+        Args: { _approve: boolean; _spell_id: string }
         Returns: undefined
       }
     }
