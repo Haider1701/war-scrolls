@@ -53,6 +53,11 @@ export type Character = {
   consumables?: string;
   backpack?: string;
   important_notes?: string;
+  // Live play fields (party dashboard migration 0000 and hit dice migration 0005)
+  temp_hp?: number;
+  status_conditions?: string[];
+  concentration_spell?: string | null;
+  hit_dice_used?: number;
 };
 
 export type CharacterImage = {
