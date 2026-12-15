@@ -18,9 +18,14 @@ import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
 import { createCampaign, makeJoinCode, useIsDm } from "@/lib/dmAccess";
 import { PageTurn } from "@/components/PageTurn";
 import { turnDirection } from "@/lib/pageTurn";
+import { SearchPalette } from "@/components/SearchPalette";
+import { loadCampaignSearch } from "@/lib/searchData";
+import { isSearchShortcut } from "@/lib/search";
+import { revealSearchHit } from "@/lib/searchReveal";
 
 const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "quests", "handouts", "lore", "monsters", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
+const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts"], ["lore", "📚 Lore"], ["monsters", "🐉 Monsters"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 
 const db = supabase as any;
@@ -113,6 +118,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [view, setViewState] = useState<DmView>("roster");
   const [viewDir, setViewDir] = useState<"next" | "prev">("next");
+  const [searchOpen, setSearchOpen] = useState(false);
   const setView = (next: DmView) => {
     setViewDir(turnDirection(DM_VIEWS, view, next));
     setViewState(next);
@@ -225,6 +231,20 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
     () => rows.find((r) => r.campaign.id === selectedCampaignId) ?? null,
     [rows, selectedCampaignId],
   );
+
+  // Ctrl+K / Cmd+K searches the open campaign. Captured first, so the journal
+  // underneath doesn't open its own search too.
+  useEffect(() => {
+    if (!selectedCampaignId) return;
+    function onKey(e: KeyboardEvent) {
+      if (!isSearchShortcut(e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setSearchOpen(true);
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [selectedCampaignId]);
 
   // Load the DM's private notes when the campaign switches. They live in
   // campaign_dm_notes, which only the campaign's DM can read.
@@ -480,6 +500,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
                       {copiedCode === selected.campaign.join_code ? "✓ Copied" : "📋 Copy"}
                     </button>
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`)}>🔗 Invite Link</button>
+                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)">🔍 Search</button>
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={regenerateCode}>⟳ Regenerate</button>
                   </div>
                    </div>
@@ -487,7 +508,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
 
                 {/* Section tabs */}
                  <div className="flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]" role="tablist" aria-label="Campaign sections" onKeyDown={onTabListKeyDown}>
-                   {([["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts"], ["lore", "📚 Lore"], ["monsters", "🐉 Monsters"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]] as const).map(([id, label]) => (
+                   {DM_VIEW_TABS.map(([id, label]) => (
                     <button
                       key={id}
                       onClick={() => setView(id)}
@@ -501,7 +522,20 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
                   ))}
                 </div>
 
-                <PageTurn pageKey={view} direction={viewDir}><div className="space-y-5">
+                <SearchPalette
+                  open={searchOpen}
+                  onClose={() => setSearchOpen(false)}
+                  label="Search this campaign"
+                  placeholder="Search quests, lore, handouts…"
+                  emptyHint="Search this campaign's quests, lore and handouts, or jump to a section."
+                  load={() => loadCampaignSearch(selected.campaign.id, DM_VIEW_TABS)}
+                  onPick={(hit) => {
+                    if (!DM_VIEWS.includes(hit.target as DmView)) return;
+                    setView(hit.target as DmView);
+                    if (hit.kind !== "page") revealSearchHit(hit.title, "dm-view");
+                  }}
+                />
+                <PageTurn pageKey={view} direction={viewDir}><div className="space-y-5" id="dm-view">
                 {view === "party" && <PartyDashboard campaignId={selected.campaign.id} userId={userId} isDm
                   onGrantLevelUp={async (cid) => { await db.rpc("dm_set_level_up", { _character_id: cid, _pending: true }); load(); }}
                   onViewSheet={(cid) => { const m = selected.members.find((x) => x.character_id === cid); if (m?.character && m.share_sheet_with_dm) setSelectedSheet({ character: m.character, playerName: m.player_name, campaignName: selected.campaign.name }); else alert("This player hasn't shared their sheet with you yet. Request access from the Player Roster."); }} />}

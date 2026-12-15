@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { PageTurn } from "@/components/PageTurn";
 import { turnDirection } from "@/lib/pageTurn";
+import { SearchPalette } from "@/components/SearchPalette";
+import { loadJournalSearch } from "@/lib/searchData";
+import { isSearchShortcut, type SearchHit } from "@/lib/search";
+import { revealSearchHit } from "@/lib/searchReveal";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import { MAX_PLAYERS } from "@/lib/types";
@@ -61,6 +65,14 @@ export function Journal({
     if (peekPendingJoin()) setSettingsOpen(true);
   }, []);
   const [codexOpen, setCodexOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (isSearchShortcut(e)) { e.preventDefault(); setSearchOpen(true); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [hasMap, setHasMap] = useState(false);
   const [hasCombat, setHasCombat] = useState(false);
   const [mapSessionId, setMapSessionId] = useState<string | null>(null);
@@ -183,6 +195,13 @@ export function Journal({
     if (window.scrollY > 0) window.scrollTo({ top: 0 });
   }
 
+  function openSearchHit(hit: SearchHit) {
+    if (hit.target.startsWith("character:")) { onSwitch(hit.target.slice("character:".length)); return; }
+    if (!tabs.some((t) => t.id === hit.target)) return;
+    go(hit.target);
+    if (hit.kind !== "page") revealSearchHit(hit.title);
+  }
+
   function turnRelative(delta: number) {
     const i = tabs.findIndex((t) => t.id === tab);
     const next = tabs[Math.max(0, Math.min(tabs.length - 1, i + delta))];
@@ -243,6 +262,15 @@ export function Journal({
     <div className="min-h-screen relative">
       <Embers />
       <a href="#journal-page" className="j-skip">Skip to page</a>
+      <SearchPalette
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        label="Search this journal"
+        placeholder="Search spells, NPCs, sessions, notes…"
+        emptyHint="Search this character's spells, NPCs, gear, sessions, notes and campaign pages, or type another character's name."
+        load={() => loadJournalSearch({ character, characters, tabs, campaignIds })}
+        onPick={openSearchHit}
+      />
       {hasCampaign && <PlayerHandoutWatcher campaignIds={campaignIds} userId={userId} />}
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
@@ -304,6 +332,12 @@ export function Journal({
               ⬆️ Level Up Available!
             </button>
           )}
+          <button
+            className="j-btn j-btn-ghost shrink-0 !px-3"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search this journal (Ctrl+K)"
+            title="Search spells, NPCs, sessions, notes and more (Ctrl+K)"
+          >🔍<span className="hidden md:inline ml-1">Search</span></button>
           <button className="j-btn shrink-0 mr-1" onClick={() => setCodexOpen(true)}>Codex</button>
           <button
             ref={burgerRef}
