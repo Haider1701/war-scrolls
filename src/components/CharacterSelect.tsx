@@ -94,7 +94,7 @@ export function CharacterSelect({
 
       {confirming && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 j-fade" onClick={() => !deleting && setConfirming(null)}>
-          <div className="j-page p-8 max-w-md w-full relative" onClick={(e) => e.stopPropagation()}>
+          <div className="j-page p-8 max-w-md w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
             <div className="j-spine" />
             <div className="pl-4">
               <h3 className="j-h text-2xl mb-3">Delete {confirming.character_type === "npc" ? "NPC" : "Character"}?</h3>

@@ -291,7 +291,7 @@ export function CampaignsPanel({
 
       {sharePrompt && (
         <div className="fixed inset-0 z-[110] bg-black/70 flex items-center justify-center p-4 j-fade" onClick={() => resolveSharePrompt(false)}>
-          <div className="j-page p-6 pl-10 max-w-md w-full relative" onClick={(e) => e.stopPropagation()}>
+          <div className="j-page p-6 pl-10 max-w-md w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
             <div className="j-spine" />
             <h3 className="j-h text-xl">Share your character sheet?</h3>
             <p className="text-sm text-[var(--color-muted)] mt-2">

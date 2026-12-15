@@ -142,7 +142,7 @@ export function CharacterTimeline({ character, readOnly }: { character: Characte
 
       {sel && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setSel(null)}>
-          <div className="j-page p-5 max-w-md w-full rounded-2xl" onClick={(e) => e.stopPropagation()} style={{ borderColor: EVENT_META[sel.event_type].color }}>
+          <div className="j-page p-5 max-w-md w-full max-h-[90vh] overflow-y-auto rounded-2xl" onClick={(e) => e.stopPropagation()} style={{ borderColor: EVENT_META[sel.event_type].color }}>
             <div className="flex items-start gap-3">
               <span className="text-3xl">{EVENT_META[sel.event_type].icon}</span>
               <div className="flex-1">

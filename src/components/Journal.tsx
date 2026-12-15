@@ -251,7 +251,7 @@ export function Journal({
               <span className="text-xs opacity-70">▾</span>
             </button>
             {menuOpen && (
-              <div className="absolute left-0 top-full mt-2 w-72 j-page p-2 z-40 shadow-xl">
+              <div className="absolute left-0 top-full mt-2 w-72 max-h-[70vh] overflow-y-auto j-page p-2 z-40 shadow-xl">
                 {characters.map((c) => (
                   <button
                     key={c.id}

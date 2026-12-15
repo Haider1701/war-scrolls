@@ -59,7 +59,7 @@ export function ExportPdfModal({ character, exportNote, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
-      <div className="j-page w-full max-w-lg rounded-2xl p-5">
+      <div className="j-page w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="j-title text-xl">Export Journal</h3>
