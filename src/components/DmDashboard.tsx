@@ -22,6 +22,9 @@ import { SearchPalette } from "@/components/SearchPalette";
 import { loadCampaignSearch } from "@/lib/searchData";
 import { isSearchShortcut } from "@/lib/search";
 import { revealSearchHit } from "@/lib/searchReveal";
+import { createStarterCampaign } from "@/lib/starterCampaign";
+import { FirstRunTour } from "@/components/FirstRunTour";
+import { useToast } from "@/components/Toast";
 
 const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "quests", "handouts", "lore", "monsters", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
@@ -119,6 +122,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
   const [view, setViewState] = useState<DmView>("roster");
   const [viewDir, setViewDir] = useState<"next" | "prev">("next");
   const [searchOpen, setSearchOpen] = useState(false);
+  const toast = useToast();
   const setView = (next: DmView) => {
     setViewDir(turnDirection(DM_VIEWS, view, next));
     setViewState(next);
@@ -315,6 +319,22 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
     if (id) setSelectedCampaignId(id);
   }
 
+  async function startSampleCampaign() {
+    if (newCampaignBusy) return;
+    setNewCampaignBusy(true);
+    setNewCampaignError(null);
+    const { id, error } = await createStarterCampaign(userId);
+    setNewCampaignBusy(false);
+    if (id) {
+      setNewCampaignOpen(false);
+      await load();
+      setSelectedCampaignId(id);
+      setView("quests");
+    }
+    if (error && id) toast(error);
+    else if (error) { setNewCampaignOpen(true); setNewCampaignError(error); }
+  }
+
   async function regenerateCode() {
     if (!selected) return;
     await db.from("campaigns").update({ join_code: makeJoinCode() }).eq("id", selected.campaign.id);
@@ -334,6 +354,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
         aria-modal="true"
         aria-label="DM Dashboard"
       >
+        <FirstRunTour kind="dm" />
         {/* Top nav */}
         <header
           className="flex items-center justify-between px-4 md:px-6 py-3 border-b"
@@ -461,13 +482,26 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
                   </button>
                 </div>
                 <p className="text-xs text-[var(--color-muted)]">You'll get a join code to share with your players.</p>
+                <div className="border-t border-[rgba(255,106,0,0.2)] pt-3">
+                  <button type="button" className="j-btn j-btn-ghost w-full" onClick={startSampleCampaign} disabled={newCampaignBusy}>
+                    ✨ Or start with a sample adventure
+                  </button>
+                  <p className="text-xs text-[var(--color-muted)] mt-1">A small ready-to-run adventure with quests, lore and handouts you can change.</p>
+                </div>
               </form>
             )}
             {!selected && !loading && !newCampaignOpen && (
               <div className="p-6 text-center mt-20">
                 <div className="text-6xl mb-4">⚔️</div>
                 <h2 className="j-h text-2xl">Select a campaign or create your first one</h2>
-                <button className="j-btn mt-5" onClick={openNewCampaign}>Create Campaign</button>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  <button className="j-btn" onClick={openNewCampaign}>Create Campaign</button>
+                  <button className="j-btn j-btn-ghost" onClick={startSampleCampaign} disabled={newCampaignBusy}>
+                    {newCampaignBusy ? "Setting the table…" : "✨ Try a sample adventure"}
+                  </button>
+                </div>
+                <p className="text-sm text-[var(--color-muted)] mt-3 max-w-sm mx-auto">The sample is a short level 1 adventure with quests, lore and handouts ready to reveal to your players.</p>
+                {newCampaignError && <p className="text-sm text-[var(--color-blood)] mt-2" role="alert">{newCampaignError}</p>}
               </div>
             )}
             {selected && (

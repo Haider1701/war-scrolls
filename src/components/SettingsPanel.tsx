@@ -14,6 +14,7 @@ import { ExportPdfModal } from "./pdf/ExportPdfModal";
 import { backupFileName } from "@/lib/characterBackup";
 import { downloadJson, exportCharacter } from "@/lib/characterBackupIo";
 import { TEXT_SIZES, applyTextSize, readTextSize, type TextSize } from "@/lib/a11y";
+import { replayTours } from "@/lib/tour";
 import { TURN_STYLES, currentTurnStyle, readTurnStyle, saveTurnStyle, type TurnStyle } from "@/lib/pageTurn";
 
 const db = supabase as any;
@@ -269,6 +270,13 @@ export function SettingsPanel({
               {TURN_STYLES.find((t) => t.id === turnStyle)?.hint}
               {reducedMotion && turnStyle === "book" && " Your device asks for less motion, so a gentle fade plays instead."}
             </p>
+          </section>
+
+          {/* HELP */}
+          <section>
+            <button className="j-btn j-btn-ghost w-full" onClick={() => { requestClose(); replayTours(); }}>
+              ❔ Show the quick tour again
+            </button>
           </section>
 
           {/* JOURNAL THEME */}

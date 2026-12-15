@@ -5,6 +5,7 @@ import { SearchPalette } from "@/components/SearchPalette";
 import { loadJournalSearch } from "@/lib/searchData";
 import { isSearchShortcut, type SearchHit } from "@/lib/search";
 import { revealSearchHit } from "@/lib/searchReveal";
+import { FirstRunTour } from "@/components/FirstRunTour";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import { MAX_PLAYERS } from "@/lib/types";
@@ -262,6 +263,7 @@ export function Journal({
     <div className="min-h-screen relative">
       <Embers />
       <a href="#journal-page" className="j-skip">Skip to page</a>
+      <FirstRunTour kind="player" />
       <SearchPalette
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
