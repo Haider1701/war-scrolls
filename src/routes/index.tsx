@@ -78,7 +78,11 @@ function Index() {
         setReady(true);
         return;
       }
-      if (event === "PASSWORD_RECOVERY") setSettingPassword(true);
+      if (event === "PASSWORD_RECOVERY") {
+        // A reset code signs in with this event (not SIGNED_IN), so load the account here too.
+        setSettingPassword(true);
+        if (session?.user) reload();
+      }
       if (event === "SIGNED_IN" && session?.user) {
         if (hasResetFlag()) setSettingPassword(true);
         reload();
