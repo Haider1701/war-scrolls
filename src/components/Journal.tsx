@@ -72,7 +72,7 @@ export function Journal({
   useEffect(() => {
     (supabase as any).from("campaign_members").select("campaign_id").eq("player_user_id", userId).eq("character_id", character.id)
       .then(({ data }: any) => {
-        const ids = Array.from(new Set((data ?? []).map((row: { campaign_id: string }) => row.campaign_id)));
+        const ids: string[] = Array.from(new Set<string>((data ?? []).map((row: { campaign_id: string }) => row.campaign_id)));
         setCampaignIds(ids);
         setHasCampaign(ids.length > 0);
       });

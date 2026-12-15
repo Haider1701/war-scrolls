@@ -83,7 +83,7 @@ export function NpcGeneratorButton({ campaignId, onNpcSaved }: { campaignId: str
   </div></div>;
 }
 
-export function RecapGenerator({ campaignId, userId }: { campaignId: string; userId: string }) {
+export function RecapGenerator({ campaignId, userId, onSaved }: { campaignId: string; userId: string; onSaved?: () => void }) {
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [style, setStyle] = useState(styles[0]);
@@ -99,7 +99,7 @@ export function RecapGenerator({ campaignId, userId }: { campaignId: string; use
   async function save() {
     setLoading(true); setError("");
     const { error: e } = await db.from("campaign_journal_entries").insert({ campaign_id: campaignId, entry_type: "session_recap", content: text, status: "approved", author_user_id: userId });
-    if (e) setError(e.message); else { setText(""); setNotes(""); setOpen(false); }
+    if (e) setError("Couldn't save the recap. Check your connection and try again."); else { setText(""); setNotes(""); setOpen(false); onSaved?.(); }
     setLoading(false);
   }
   return <><div className="flex flex-wrap items-center gap-2"><DailyCount campaignId={campaignId}/><button className="j-btn j-btn-ghost !py-1.5" onClick={() => setOpen(true)}>✨ Generate Recap</button></div>
@@ -114,12 +114,26 @@ export function RecapGenerator({ campaignId, userId }: { campaignId: string; use
 export function CampaignJournal({ campaignId, userId, isDm }: { campaignId: string; userId?: string; isDm: boolean }) {
   const [entries, setEntries] = useState<{ id: string; content: string; created_at: string; entry_type: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     let alive = true;
-    void db.from("campaign_journal_entries").select("id,content,created_at,entry_type").eq("campaign_id", campaignId).eq("status", "approved").order("created_at", { ascending: false }).then(({ data }: any) => { if (alive) { setEntries(data ?? []); setLoading(false); } });
+    void db.from("campaign_journal_entries").select("id,content,created_at,entry_type").eq("campaign_id", campaignId).eq("status", "approved").order("created_at", { ascending: false }).then(({ data, error: e }: any) => {
+      if (!alive) return;
+      setError(e ? "Couldn't open the journal. Try again in a moment." : "");
+      setEntries(data ?? []); setLoading(false);
+    });
     return () => { alive = false; };
+  }, [campaignId, reloadKey]);
+  // New recaps show up without reopening the tab.
+  useEffect(() => {
+    const ch = supabase.channel(`campaign-journal-${campaignId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "campaign_journal_entries", filter: `campaign_id=eq.${campaignId}` }, () => setReloadKey((k) => k + 1))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
   }, [campaignId]);
-  return <section className="space-y-4"><div className="flex flex-wrap items-center gap-2"><div className="flex-1"><h3 className="j-h text-lg">Campaign Journal</h3><p className="text-sm text-[var(--color-muted)] mt-1">Shared chronicles from your table.</p></div>{isDm && userId && <RecapGenerator campaignId={campaignId} userId={userId}/>}</div>
-    {loading ? <div className="py-8 text-center text-[var(--color-muted)]">Opening the chronicle…</div> : entries.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No shared chronicles yet.</div> : entries.map((entry) => <article key={entry.id} className="j-card"><div className="text-[10px] uppercase text-[var(--color-muted)]">{entry.entry_type.replaceAll("_", " ")} · {new Date(entry.created_at).toLocaleDateString()}</div><p className="mt-2 whitespace-pre-wrap text-sm leading-7">{entry.content}</p></article>)}
+  return <section className="space-y-4"><div className="flex flex-wrap items-center gap-2"><div className="flex-1"><h3 className="j-h text-lg">Campaign Journal</h3><p className="text-sm text-[var(--color-muted)] mt-1">Shared chronicles from your table.</p></div>{isDm && userId && <RecapGenerator campaignId={campaignId} userId={userId} onSaved={() => setReloadKey((k) => k + 1)}/>}</div>
+    {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
+    {loading ? <div className="py-8 text-center text-[var(--color-muted)]">Opening the chronicle…</div> : entries.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No shared chronicles yet. Generate a session recap to start one.</div> : entries.map((entry) => <article key={entry.id} className="j-card"><div className="text-[10px] uppercase text-[var(--color-muted)]">{entry.entry_type.replaceAll("_", " ")} · {new Date(entry.created_at).toLocaleDateString()}</div><p className="mt-2 whitespace-pre-wrap text-sm leading-7">{entry.content}</p></article>)}
   </section>;
 }

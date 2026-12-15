@@ -57,6 +57,13 @@
       "when": 1797300000000,
       "tag": "0007_backstory_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797310000000,
+      "tag": "0008_server_side_dm_checks",
+      "breakpoints": true
     }
   ]
 }

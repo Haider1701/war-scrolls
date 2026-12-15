@@ -33,6 +33,18 @@ export function PlayerJournalPanel({ campaignIds }: { campaignIds: string[] }) {
   }, [key]);
 
   useEffect(() => { void load(); }, [load]);
+  // New recaps from the DM appear without reopening the tab.
+  useEffect(() => {
+    if (!campaignIds.length) return;
+    const ch = supabase.channel(`player-journal-${key}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "campaign_journal_entries" }, (payload: any) => {
+        const row = payload.new ?? payload.old;
+        if (!row?.campaign_id || campaignIds.includes(row.campaign_id)) void load();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, load]);
 
   const many = campaignIds.length > 1;
   return (
