@@ -10,13 +10,14 @@
   --color-flame: #ffb830;
   --color-flame-2: #ffd060;
   --color-ink: #f0d8a8;
-  --color-muted: #7a5a30;
+  --color-muted: #a8844f;
   --color-blood: #c43030;
   --color-ally: #5fa75f;
   --color-hostile: #c43030;
   --color-missing: #6a1f1f;
-  --font-uncial: "Uncial Antiqua", serif;
-  --font-fell: "IM Fell English", serif;
+  /* Names kept for compatibility; each theme sets its own pair (src/lib/themes.ts). */
+  --font-uncial: "Cinzel", serif;
+  --font-fell: "Alegreya", serif;
 }
 
 html, body, #root {
@@ -24,6 +25,10 @@ html, body, #root {
   color: var(--color-ink);
   font-family: var(--font-fell);
   min-height: 100vh;
+  line-height: 1.6;
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 * { border-color: rgba(255,106,0,0.18); }
@@ -477,7 +482,7 @@ html[data-theme="tome"] {
   --color-flame: #3a6b35;
   --color-flame-2: #4a8b45;
   --color-ink: #f4e6c8;
-  --color-muted: #8a6a3a;
+  --color-muted: #c9a46a;
   --color-blood: #8a2f1f;
 }
 html[data-theme="tome"] html, html[data-theme="tome"] body, html[data-theme="tome"] #root { background: #1a1208; }
@@ -509,7 +514,7 @@ html[data-theme="shadow"] {
   --color-flame: #c87dff;
   --color-flame-2: #d9a3ff;
   --color-ink: #e8d5ff;
-  --color-muted: #7a5a9a;
+  --color-muted: #a585c4;
   --color-blood: #ff4d8a;
 }
 html[data-theme="shadow"] * { border-color: rgba(155,48,255,0.25); }
