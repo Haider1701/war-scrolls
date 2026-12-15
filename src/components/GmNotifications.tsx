@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "./Toast";
+import { friendlyError } from "@/lib/friendlyError";
 
 const db = supabase as any;
 
@@ -60,14 +61,14 @@ export function GmNotifications({ userId }: { userId: string }) {
   async function approve(n: Notif) {
     if (!n.spell_id) return;
     const { error } = await db.rpc("review_homebrew", { _spell_id: n.spell_id, _approve: true });
-    if (error) { toast(error.message); return; }
+    if (error) { toast(friendlyError(error, "update that request")); return; }
     await db.from("gm_notifications").update({ is_read: true }).eq("id", n.id);
     loadNotifs();
   }
   async function deny(n: Notif) {
     if (!n.spell_id) return;
     const { error } = await db.rpc("review_homebrew", { _spell_id: n.spell_id, _approve: false });
-    if (error) { toast(error.message); return; }
+    if (error) { toast(friendlyError(error, "update that request")); return; }
     await db.from("gm_notifications").update({ is_read: true }).eq("id", n.id);
     loadNotifs();
   }
