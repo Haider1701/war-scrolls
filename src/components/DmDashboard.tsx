@@ -1,5 +1,5 @@
 import { PartyDashboard } from "./party/PartyDashboard";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   Abilities, Attack, Campaign, Character, Currency, Equipment,
@@ -32,6 +32,7 @@ const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "quests", "hand
 type DmView = (typeof DM_VIEWS)[number];
 const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts"], ["lore", "📚 Lore"], ["monsters", "🐉 Monsters"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
+import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
 const db = supabase as any;
 
@@ -107,6 +108,7 @@ export function DmDashboard({ userId }: { userId: string }) {
   const [view, setViewState] = useState<DmView>("roster");
   const [viewDir, setViewDir] = useState<"next" | "prev">("next");
   const [searchOpen, setSearchOpen] = useState(false);
+  const tabRowRef = useRef<HTMLDivElement>(null);
   const toast = useToast();
   const setView = (next: DmView) => {
     setViewDir(turnDirection(DM_VIEWS, view, next));
@@ -218,6 +220,7 @@ export function DmDashboard({ userId }: { userId: string }) {
     () => rows.find((r) => r.campaign.id === selectedCampaignId) ?? null,
     [rows, selectedCampaignId],
   );
+  useSelectedTabVisible(tabRowRef, `${selected?.campaign.id ?? ""}:${view}`);
 
   // Ctrl+K / Cmd+K searches the open campaign. Captured first, so the journal
   // underneath doesn't open its own search too.
@@ -522,7 +525,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                 </div>
 
                 {/* Section tabs */}
-                 <div className="flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]" role="tablist" aria-label="Campaign sections" onKeyDown={onTabListKeyDown}>
+                 <div ref={tabRowRef} className="flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]" role="tablist" aria-label="Campaign sections" onKeyDown={onTabListKeyDown}>
                    {DM_VIEW_TABS.map(([id, label]) => (
                     <button
                       key={id}
