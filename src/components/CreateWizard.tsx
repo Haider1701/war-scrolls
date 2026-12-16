@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BackstoryGeneratorModal } from "@/components/BackstoryGeneratorModal";
 import { supabase } from "@/integrations/supabase/client";
 import { abilityMod, fmtMod, MAX_IMAGES, MAX_NPCS, MAX_PLAYERS, type CharacterType } from "@/lib/types";
@@ -7,6 +7,8 @@ import { BackupError, parseBackup, type Backup } from "@/lib/characterBackup";
 import { restoreCharacter } from "@/lib/characterBackupIo";
 import { SAMPLE_CHARACTER } from "@/lib/sampleCharacter";
 import { openSide } from "@/lib/side";
+import { turnDirection } from "@/lib/pageTurn";
+import { PageTurn } from "./PageTurn";
 
 const db = supabase as any;
 
@@ -62,6 +64,14 @@ export function CreateWizard({
   // NPC has fewer steps: 1=basics, 2=portraits, 3=review
   const isNpc = type === "npc";
   const lastStep = isNpc ? 3 : 5;
+
+  // Each step of the wizard is its own page, so moving between them turns a
+  // page like the rest of the book.
+  const pageKey = type ? `${type}:${step}` : "type";
+  const pageRank = type ? String(step) : "type";
+  const lastRank = useRef(pageRank);
+  const pageDir = turnDirection(WIZARD_ORDER, lastRank.current, pageRank);
+  useEffect(() => { lastRank.current = pageRank; }, [pageRank]);
 
 
   async function save() {
@@ -151,6 +161,7 @@ export function CreateWizard({
   // Step 0: pick type
   if (!type) {
     return (
+      <PageTurn pageKey={pageKey} direction={pageDir} resetScroll>
       <div className="min-h-screen flex items-center justify-center p-6 relative">
         <Embers />
         <div className="j-page p-8 md:p-10 w-full max-w-2xl relative">
@@ -202,10 +213,12 @@ export function CreateWizard({
           </div>
         </div>
       </div>
+      </PageTurn>
     );
   }
 
   return (
+    <PageTurn pageKey={pageKey} direction={pageDir} resetScroll>
     <div className="min-h-screen flex items-center justify-center p-6 relative">
       <Embers />
       <div className="j-page p-6 md:p-10 w-full max-w-2xl relative">
@@ -358,8 +371,11 @@ export function CreateWizard({
         </div>
       </div>
     </div>
+    </PageTurn>
   );
 }
+
+const WIZARD_ORDER = ["type", "1", "2", "3", "4", "5"];
 
 function Field({ label, v, set, placeholder }: { label: string; v: string; set: (s: string) => void; placeholder?: string }) {
   return (

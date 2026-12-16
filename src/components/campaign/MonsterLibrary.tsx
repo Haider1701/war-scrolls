@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import { parseLevel } from "@/lib/types";
+import { capFirst } from "@/lib/monsterText";
 import { encounterDifficulty } from "@/lib/encounterMath";
 
 const db = supabase as any;
@@ -24,7 +25,7 @@ async function fetchMonsters() {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Monster library returned ${response.status}.`);
     const json = await response.json() as { results?: Monster[]; next?: string | null };
-    found.push(...(json.results ?? []).map((monster) => ({ ...monster, xp: monster.xp ?? xpFromCr(monster.challenge_rating) })));
+    found.push(...(json.results ?? []).map((monster) => ({ ...monster, type: capFirst(monster.type), size: capFirst(monster.size), xp: monster.xp ?? xpFromCr(monster.challenge_rating) })));
     url = json.next ?? null;
   }
   localCache.rows = found;

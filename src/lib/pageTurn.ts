@@ -70,3 +70,8 @@ export function leafSlice(m: { newTop: number; newHeight: number; oldHeight: num
   const tallest = Math.max(m.newHeight - top, m.oldHeight);
   return { top, height: Math.max(0, Math.min(onScreen, tallest)) };
 }
+
+/** Before a book turn, wait for the new page to stop changing for this long… */
+export const PAGE_SETTLE_QUIET_MS = 90;
+/** …but never longer than this, so a slow page still turns promptly. */
+export const PAGE_SETTLE_MAX_MS = 650;

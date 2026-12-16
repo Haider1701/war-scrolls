@@ -16,6 +16,7 @@ import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
 import { MonsterLibrary } from "./campaign/MonsterLibrary";
 import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
 import { createCampaign, makeJoinCode, useIsDm } from "@/lib/dmAccess";
+import { pickCampaignAfterLoad } from "@/lib/dmSelection";
 import { PageTurn } from "@/components/PageTurn";
 import { turnDirection } from "@/lib/pageTurn";
 import { SearchPalette } from "@/components/SearchPalette";
@@ -94,6 +95,9 @@ export function DmDashboard({ userId }: { userId: string }) {
   const [newCampaignError, setNewCampaignError] = useState<string | null>(null);
   const [rows, setRows] = useState<CampaignWithMembers[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
+  // True after the DM chose "no campaign" (New campaign form, phone list), so
+  // a reload from live updates doesn't jump them back into the first campaign.
+  const keepNoneRef = useRef(false);
   const [selectedSheet, setSelectedSheet] = useState<{ character: Character; playerName: string; campaignName: string } | null>(null);
   const [requesting, setRequesting] = useState<string | null>(null);
   const [requested, setRequested] = useState<Record<string, boolean>>({});
@@ -169,7 +173,8 @@ export function DmDashboard({ userId }: { userId: string }) {
 
     setRows(out);
     setActiveCombat(Object.fromEntries((combatRes.data ?? []).map((c: any) => [c.campaign_id, true])));
-    setSelectedCampaignId((prev) => prev && out.some((r) => r.campaign.id === prev) ? prev : out[0]?.campaign.id ?? null);
+    const ids = out.map((r) => r.campaign.id);
+    setSelectedCampaignId((prev) => pickCampaignAfterLoad(prev, ids, keepNoneRef.current));
     setLoading(false);
   }, [userId]);
 
@@ -285,10 +290,15 @@ export function DmDashboard({ userId }: { userId: string }) {
     } catch { /* noop */ }
   };
 
+  function openCampaign(id: string | null) {
+    keepNoneRef.current = id === null;
+    setSelectedCampaignId(id);
+  }
+
   function openNewCampaign() {
     setNewCampaignError(null);
     setNewCampaignOpen(true);
-    setSelectedCampaignId(null);
+    openCampaign(null);
   }
 
   async function submitNewCampaign(e?: React.FormEvent) {
@@ -302,7 +312,7 @@ export function DmDashboard({ userId }: { userId: string }) {
     setNewCampaignName("");
     setNewCampaignOpen(false);
     await load();
-    if (id) setSelectedCampaignId(id);
+    if (id) openCampaign(id);
   }
 
   async function startSampleCampaign() {
@@ -314,7 +324,7 @@ export function DmDashboard({ userId }: { userId: string }) {
     if (id) {
       setNewCampaignOpen(false);
       await load();
-      setSelectedCampaignId(id);
+      openCampaign(id);
       setView("quests");
     }
     if (error && id) toast(error);
@@ -363,7 +373,7 @@ export function DmDashboard({ userId }: { userId: string }) {
         <div className="flex-1 flex min-h-0">
           {/* Sidebar: campaign list */}
           <aside
-            className={`${selectedCampaignId ? "hidden md:block" : "block"} w-full md:w-72 lg:w-80 shrink-0 border-r overflow-y-auto`}
+            className={`${selectedCampaignId || newCampaignOpen ? "hidden md:block" : "block"} w-full md:w-72 lg:w-80 shrink-0 border-r overflow-y-auto`}
             style={{
               background: "rgba(8,6,4,0.6)",
               borderColor: "rgba(255,106,0,0.18)",
@@ -399,7 +409,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                     >
                       <button
                         type="button"
-                        onClick={() => { setNewCampaignOpen(false); setSelectedCampaignId(campaign.id); }}
+                        onClick={() => { setNewCampaignOpen(false); openCampaign(campaign.id); }}
                         aria-current={active ? "true" : undefined}
                         className="w-full text-left flex items-start justify-between gap-2"
                       >
@@ -493,7 +503,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                 {/* Mobile back */}
                 <button
                   className="md:hidden j-btn j-btn-ghost !py-1 !px-3 text-xs"
-                  onClick={() => setSelectedCampaignId(null)}
+                  onClick={() => openCampaign(null)}
                 >
                   ← Campaigns
                 </button>
