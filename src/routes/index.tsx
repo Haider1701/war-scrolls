@@ -13,8 +13,10 @@ import { DiceRollerProvider } from "@/components/DiceRoller";
 import { capturePendingJoin } from "@/lib/pendingJoin";
 import { PageTurn } from "@/components/PageTurn";
 import { turnDirection } from "@/lib/pageTurn";
+import { DmDashboard } from "@/components/DmDashboard";
+import { SIDE_EVENT, parseSide, readSide, type Side } from "@/lib/side";
 
-const SCREEN_ORDER = ["auth", "password", "select", "create", "book"];
+const SCREEN_ORDER = ["auth", "password", "select", "create", "book", "dm"];
 const screenRank = (screen: string) => (screen.startsWith("book:") ? "book" : screen);
 
 export const Route = createFileRoute("/")({
@@ -41,6 +43,15 @@ function Index() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [settingPassword, setSettingPassword] = useState(false);
+  // Player journal or DM table: two separate screens, remembered per device.
+  const [side, setSide] = useState<Side>("player");
+
+  useEffect(() => {
+    setSide(readSide());
+    const onSide = (e: Event) => setSide(parseSide((e as CustomEvent).detail));
+    window.addEventListener(SIDE_EVENT, onSide);
+    return () => window.removeEventListener(SIDE_EVENT, onSide);
+  }, []);
 
   async function reload(preferActive?: string | null) {
     const { data: u } = await supabase.auth.getUser();
@@ -70,6 +81,7 @@ function Index() {
       if (event === "SIGNED_OUT") {
         if (typeof window !== "undefined") {
           window.localStorage.removeItem(LS_KEY);
+          window.localStorage.removeItem("ember-codex.side");
           Object.keys(window.localStorage)
             .filter((k) => k.startsWith("sb-") && k.endsWith("-auth-token"))
             .forEach((k) => window.localStorage.removeItem(k));
@@ -78,6 +90,7 @@ function Index() {
         setCharacters([]);
         setActiveId(null);
         setCreating(false);
+        setSide("player");
         setSettingPassword(false);
         clearResetFlag();
         setReady(true);
@@ -112,6 +125,7 @@ function Index() {
   const activeForTurn = characters.find((c) => c.id === activeId) ?? null;
   const screen = !userId ? "auth"
     : settingPassword ? "password"
+    : side === "dm" ? "dm"
     : creating || characters.length === 0 ? "create"
     : !activeForTurn ? "select"
     : `book:${activeForTurn.id}`;
@@ -144,11 +158,13 @@ function Index() {
     <ThemeProvider character={active} onSaveCharacterTheme={saveCharacterTheme}>
       <ToastProvider>
         <DiceRollerProvider>
-          <PageTurn pageKey={screen} direction={screenDir}>
+          <PageTurn pageKey={screen} direction={screenDir} resetScroll>
           {!userId ? (
             <AuthScreen />
           ) : settingPassword ? (
             <NewPasswordScreen onDone={() => setSettingPassword(false)} />
+          ) : side === "dm" ? (
+            <DmDashboard userId={userId} />
           ) : creating || characters.length === 0 ? (
             <CreateWizard
               userId={userId}

@@ -58,3 +58,15 @@ export function turnDirection(order: readonly string[], from: string, to: string
   if (a === -1 || b === -1) return "next";
   return b >= a ? "next" : "prev";
 }
+
+/**
+ * Where the turning page goes, in the stage's own coordinates: from the top
+ * of the part that is on screen, as tall as the screen allows and no taller
+ * than the pages themselves.
+ */
+export function leafSlice(m: { newTop: number; newHeight: number; oldHeight: number; viewport: number }): { top: number; height: number } {
+  const top = Math.max(0, -m.newTop);
+  const onScreen = m.viewport - Math.max(0, m.newTop);
+  const tallest = Math.max(m.newHeight - top, m.oldHeight);
+  return { top, height: Math.max(0, Math.min(onScreen, tallest)) };
+}
