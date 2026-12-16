@@ -74,6 +74,7 @@ export function CoverTab({ character, onChange, readOnly }: {
           userId={character.user_id}
           readOnly={readOnly}
           onPrimaryChange={(url) => setField("image_url", url)}
+          allowAiPortrait
         />
       </div>
 

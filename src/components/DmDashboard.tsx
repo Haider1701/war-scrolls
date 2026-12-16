@@ -34,6 +34,7 @@ import { SideSwitch } from "@/components/SideSwitch";
 import { GmNotifications } from "@/components/GmNotifications";
 import { useToast } from "@/components/Toast";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
+import { DiscordSettings } from "@/components/campaign/DiscordSettings";
 
 const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "rolls", "schedule", "quests", "handouts", "lore", "loot", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
@@ -603,7 +604,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
                  {view === "monsters" && <MonsterLibrary campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "tools" && <DmToolsPanel campaignId={selected.campaign.id} userId={userId} members={selected.members} />}
-                 {view === "settings" && <section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your private DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Only you can read them.</p></section>}
+                 {view === "settings" && <div className="space-y-4"><section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your private DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Only you can read them.</p></section><DiscordSettings campaignId={selected.campaign.id} /></div>}
 
                 {view === "roster" && (<>
                 {/* Campaign Overview */}

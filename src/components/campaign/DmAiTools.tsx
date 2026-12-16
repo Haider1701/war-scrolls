@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/components/Toast";
+import { notifyDiscord } from "@/lib/discordClient";
 
 const db = supabase as any;
 type NpcDraft = { name: string; race: string; role: string; personality: string; quirk: string; secret: string; voice_tip: string; plot_hook: string };
@@ -84,6 +86,7 @@ export function NpcGeneratorButton({ campaignId, onNpcSaved }: { campaignId: str
 }
 
 export function RecapGenerator({ campaignId, userId, onSaved }: { campaignId: string; userId: string; onSaved?: () => void }) {
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [style, setStyle] = useState(styles[0]);
@@ -98,8 +101,12 @@ export function RecapGenerator({ campaignId, userId, onSaved }: { campaignId: st
   }
   async function save() {
     setLoading(true); setError("");
-    const { error: e } = await db.from("campaign_journal_entries").insert({ campaign_id: campaignId, entry_type: "session_recap", content: text, status: "approved", author_user_id: userId });
-    if (e) setError("Couldn't save the recap. Check your connection and try again."); else { setText(""); setNotes(""); setOpen(false); onSaved?.(); }
+    const { data: saved, error: e } = await db.from("campaign_journal_entries").insert({ campaign_id: campaignId, entry_type: "session_recap", content: text, status: "approved", author_user_id: userId }).select("id").maybeSingle();
+    if (e) setError("Couldn't save the recap. Check your connection and try again."); else {
+      setText(""); setNotes(""); setOpen(false); onSaved?.();
+      const savedId = (saved as { id?: string } | null)?.id;
+      if (savedId) notifyDiscord(campaignId, "recap", savedId, toast);
+    }
     setLoading(false);
   }
   return <><div className="flex flex-wrap items-center gap-2"><DailyCount campaignId={campaignId}/><button className="j-btn j-btn-ghost !py-1.5" onClick={() => setOpen(true)}>✨ Generate Recap</button></div>
