@@ -45,12 +45,14 @@ const STEP_TITLES: Record<Page, string> = {
 };
 
 export function CreateWizard({
-  userId, initialType, onDone, onCancel,
+  userId, initialType, onDone, onCancel, onSignOut,
 }: {
   userId: string;
   initialType?: CharacterType | null;
   onDone: (newId?: string) => void;
   onCancel?: () => void;
+  /** Shown when this is the account's first character, since no menu exists yet. */
+  onSignOut?: () => void;
 }) {
   const [type, setTypeRaw] = useState<CharacterType | null>(initialType ?? null);
   const [page, setPage] = useState<Page>(initialType === "npc" ? "basics" : "path");
@@ -339,6 +341,11 @@ export function CreateWizard({
               <button className="j-btn j-btn-ghost j-tap" onClick={() => openSide("dm")}>🏰 Go to the Dungeon Master side</button>
               <p className="text-[11px] italic text-[var(--color-muted)] mt-2">You don't need a character to run a campaign.</p>
             </div>
+            {onSignOut && !onCancel && (
+              <div className="text-center mt-6">
+                <button className="j-btn j-btn-ghost j-tap !py-1 text-sm" onClick={onSignOut}>🚪 Sign Out</button>
+              </div>
+            )}
           </div>
         </div>
       </div>

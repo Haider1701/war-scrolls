@@ -164,7 +164,7 @@ function Index() {
           ) : settingPassword ? (
             <NewPasswordScreen onDone={() => setSettingPassword(false)} />
           ) : side === "dm" ? (
-            <DmDashboard userId={userId} />
+            <DmDashboard userId={userId} onSignOut={signOut} />
           ) : creating || characters.length === 0 ? (
             <CreateWizard
               userId={userId}
@@ -173,6 +173,7 @@ function Index() {
                 if (newId) selectActive(newId);
               }}
               onCancel={characters.length > 0 ? () => setCreating(false) : undefined}
+              onSignOut={signOut}
             />
           ) : !active ? (
             <CharacterSelect
