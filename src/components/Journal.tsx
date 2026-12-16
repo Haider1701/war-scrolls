@@ -22,6 +22,7 @@ import { DiceTrayTab } from "./tabs/DiceTrayTab";
 import { SettingsPanel } from "./SettingsPanel";
 import { SideSwitch } from "./SideSwitch";
 import { useDmBadge } from "./DmDashboard";
+import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 import { useIsDm } from "@/lib/dmAccess";
 import { peekPendingJoin } from "@/lib/pendingJoin";
 import { Codex } from "./codex/Codex";
@@ -84,6 +85,8 @@ export function Journal({
   const [mapSessionId, setMapSessionId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
+  const tabRowRef = useRef<HTMLDivElement>(null);
+  useSelectedTabVisible(tabRowRef, tab);
 
 
 
@@ -281,18 +284,18 @@ export function Journal({
       {hasCampaign && <PlayerHandoutWatcher campaignIds={campaignIds} userId={userId} />}
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
-          <div className="j-h text-lg md:text-xl shrink-0 j-glow-text">Ember Codex</div>
+          <div className="j-h text-lg md:text-xl shrink-0 j-glow-text hidden sm:block">Ember Codex</div>
 
           <div className="relative min-w-0" ref={menuRef}>
             <button
-              className="j-btn j-btn-ghost flex items-center gap-2 !rounded-full"
+              className="j-btn j-btn-ghost flex items-center gap-2 !rounded-full max-w-full min-w-0 !px-3 md:!px-[18px]"
               onClick={() => setMenuOpen((o) => !o)}
               title="Switch character"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-label={`Switch character, current: ${character.name || "Unnamed"}`}
             >
-              <span className="j-glow-text truncate max-w-[120px] md:max-w-[200px]">{character.name || "Unnamed"}</span>
+              <span className="j-glow-text truncate min-w-0 max-w-[120px] md:max-w-[200px]">{character.name || "Unnamed"}</span>
               <span className="text-xs opacity-70">▾</span>
             </button>
             {menuOpen && (
@@ -346,7 +349,9 @@ export function Journal({
             title="Search spells, NPCs, sessions, notes and more (Ctrl+K)"
           >🔍<span className="hidden md:inline ml-1">Search</span></button>
           {isDm && <SideSwitch current="player" compact badge={dmBadge} />}
-          <button className="j-btn shrink-0 mr-1" onClick={() => setCodexOpen(true)}>Codex</button>
+          <button className="j-btn shrink-0 mr-1 !px-3 md:!px-[18px]" onClick={() => setCodexOpen(true)} aria-label="Codex" title="Open the Codex">
+            <span aria-hidden="true" className="md:hidden">📖</span><span className="hidden md:inline">Codex</span>
+          </button>
           <button
             ref={burgerRef}
             className="j-burger shrink-0"
@@ -371,6 +376,7 @@ export function Journal({
           />
         )}
         <div
+          ref={tabRowRef}
           className="max-w-6xl mx-auto px-3 md:px-4 flex gap-1 overflow-x-auto scrollbar-thin"
           role="tablist"
           aria-label="Journal pages"
