@@ -384,3 +384,29 @@ export const TOKEN_COLORS = [
   "#5a6a7a",
   "#e8e0d0",
 ];
+
+/** Snap a door drag to the grid lines: from one corner to another, straight across or down. */
+export function snapDoor(a: Pt, b: Pt, cols: number, rows: number): { a: Pt; b: Pt } | null {
+  const s = { x: clamp(Math.round(a.x), 0, cols), y: clamp(Math.round(a.y), 0, rows) };
+  const dx = b.x - s.x;
+  const dy = b.y - s.y;
+  const e =
+    Math.abs(dx) >= Math.abs(dy)
+      ? { x: clamp(Math.round(b.x), 0, cols), y: s.y }
+      : { x: s.x, y: clamp(Math.round(b.y), 0, rows) };
+  if (e.x === s.x && e.y === s.y) {
+    // A tap: make a one-square door along the nearest edge.
+    const fx = a.x - Math.floor(a.x);
+    const fy = a.y - Math.floor(a.y);
+    const nearV = Math.min(fx, 1 - fx) < Math.min(fy, 1 - fy);
+    if (nearV) {
+      const x = clamp(Math.round(a.x), 0, cols);
+      const y = clamp(Math.floor(a.y), 0, rows - 1);
+      return { a: { x, y }, b: { x, y: y + 1 } };
+    }
+    const y = clamp(Math.round(a.y), 0, rows);
+    const x = clamp(Math.floor(a.x), 0, cols - 1);
+    return { a: { x, y }, b: { x: x + 1, y } };
+  }
+  return { a: s, b: e };
+}

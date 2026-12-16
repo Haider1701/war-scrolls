@@ -1,8 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BattleBoard, type BoardTool } from "./BattleBoard";
+import { BattleBoard, type BoardPing, type BoardTool } from "./BattleBoard";
 import {
   activeCombat,
+  addFeature,
+  createBuiltMap,
+  deleteFeature,
+  getTiles,
+  listFeatures,
+  pingMap,
+  savePictureFromTiles,
+  saveTiles,
+  toggleDoor,
+  updateFeature,
+  type BattleFeature,
+  type BattlePing,
+  type DoorState,
+  type Lighting,
+  type Weather,
   addDmMark,
   addPin,
   addToken,
@@ -47,6 +62,7 @@ import {
   TOKEN_COLORS,
   type Pt,
 } from "@/lib/battleMap";
+import { fillTilesRect, MAX_BUILD_SIDE, paintTiles, TILE_TYPES, tileById } from "@/lib/battleTiles";
 
 type Props = { campaignId: string; userId?: string };
 
@@ -54,23 +70,55 @@ const TOOLS: {
   id: BoardTool;
   icon: string;
   label: string;
-  group: "play" | "fog" | "place" | "draw";
+  group: "play" | "fog" | "place" | "world" | "draw" | "build";
 }[] = [
   { id: "move", icon: "✋", label: "Move and pan", group: "play" },
   { id: "measure", icon: "📏", label: "Measure", group: "play" },
+  { id: "ping", icon: "❗", label: "Ping a spot", group: "play" },
   { id: "reveal", icon: "🔦", label: "Reveal (brush)", group: "fog" },
   { id: "hide", icon: "🌑", label: "Hide (brush)", group: "fog" },
   { id: "revealBox", icon: "⬚", label: "Reveal an area", group: "fog" },
   { id: "hideBox", icon: "⬛", label: "Hide an area", group: "fog" },
   { id: "token", icon: "🧍", label: "Place a token", group: "place" },
   { id: "pin", icon: "📍", label: "Place a pin", group: "place" },
+  { id: "door", icon: "🚪", label: "Add a door", group: "world" },
+  { id: "secretDoor", icon: "🕳️", label: "Add a secret door", group: "world" },
+  { id: "trap", icon: "⚠️", label: "Add a trap", group: "world" },
+  { id: "link", icon: "🪜", label: "Add stairs or a way to another map", group: "world" },
   { id: "free", icon: "✏️", label: "Draw", group: "draw" },
   { id: "line", icon: "╱", label: "Line", group: "draw" },
   { id: "circle", icon: "◯", label: "Circle area", group: "draw" },
   { id: "cone", icon: "◺", label: "Cone area", group: "draw" },
   { id: "square", icon: "◻", label: "Square area", group: "draw" },
   { id: "ray", icon: "━", label: "Line area", group: "draw" },
+  { id: "build", icon: "🧱", label: "Paint squares", group: "build" },
+  { id: "buildBox", icon: "▦", label: "Fill a box of squares", group: "build" },
 ];
+
+const LIGHTING_LABEL: Record<Lighting, string> = {
+  day: "☀️ Daylight",
+  dim: "🌗 Dim light",
+  dark: "🌑 Darkness",
+};
+
+const WEATHER_LABEL: Record<Weather, string> = {
+  none: "Clear",
+  rain: "🌧️ Rain",
+  storm: "⛈️ Storm",
+  snow: "❄️ Snow",
+  fog: "🌫️ Fog",
+  ash: "🌋 Falling ash",
+  leaves: "🍂 Falling leaves",
+};
+
+const FEATURE_LABEL: Record<BattleFeature["kind"], string> = {
+  door: "Door",
+  secret_door: "Secret door",
+  trap: "Trap",
+  link: "Stairs / way out",
+};
+
+const PING_DM = "#ffd27a";
 
 const KIND_LABEL: Record<TokenKind, string> = {
   pc: "Player",
@@ -107,7 +155,20 @@ export function DmBattleMapPanel({ campaignId }: Props) {
   const [saving, setSaving] = useState(false);
   const [newName, setNewName] = useState("");
   const [showUpload, setShowUpload] = useState(false);
-  const [side, setSide] = useState<"board" | "tokens" | "pins" | "grid">("board");
+  const [side, setSide] = useState<"board" | "tokens" | "pins" | "world" | "build" | "grid">(
+    "board",
+  );
+  const [features, setFeatures] = useState<BattleFeature[]>([]);
+  const [selFeatureId, setSelFeatureId] = useState<string | null>(null);
+  const [pings, setPings] = useState<BoardPing[]>([]);
+  const [tiles, setTiles] = useState<Uint8Array | null>(null);
+  const [tilesVersion, setTilesVersion] = useState(0);
+  const [tilesDirty, setTilesDirty] = useState(false);
+  const [buildType, setBuildType] = useState(2);
+  const [showBuild, setShowBuild] = useState(false);
+  const [build, setBuild] = useState({ name: "", cols: 20, rows: 15, fill: 1 });
+  const tilesRef = useRef<Uint8Array | null>(null);
+  tilesRef.current = tiles;
   const imgRef = useRef<HTMLImageElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const mapRef = useRef<BattleMap | null>(null);
@@ -145,11 +206,12 @@ export function DmBattleMapPanel({ campaignId }: Props) {
   }, [campaignId]);
 
   const loadLayers = useCallback(async (id: string) => {
-    const l = await listDmLayers(id);
+    const [l, f] = await Promise.all([listDmLayers(id), listFeatures(id)]);
     if (mapRef.current?.id !== id) return;
     setTokens(l.tokens);
     setPins(l.pins);
     setMarks(l.marks);
+    setFeatures(f);
   }, []);
 
   useEffect(() => {
@@ -163,6 +225,11 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     setSelTokenId(null);
     setSelPinId(null);
     setSelMarkId(null);
+    setFeatures([]);
+    setSelFeatureId(null);
+    setPings([]);
+    setTiles(null);
+    setTilesDirty(false);
     imgRef.current = null;
     if (!mapId) return;
     void (async () => {
@@ -173,6 +240,8 @@ export function DmBattleMapPanel({ campaignId }: Props) {
       setFog(mapFog(m));
       setImageUrl(await pictureUrl(m.image_path));
       await loadLayers(m.id);
+      const t = await getTiles(m);
+      if (alive && mapRef.current?.id === m.id) setTiles(t);
     })();
     return () => {
       alive = false;
@@ -219,6 +288,16 @@ export function DmBattleMapPanel({ campaignId }: Props) {
       )
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "battle_features", filter: `map_id=eq.${mapId}` },
+        later,
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "battle_pings", filter: `map_id=eq.${mapId}` },
+        (payload: { new: BattlePing }) => showPing(payload.new),
+      )
+      .on(
+        "postgres_changes",
         {
           event: "*",
           schema: "public",
@@ -244,6 +323,16 @@ export function DmBattleMapPanel({ campaignId }: Props) {
       void supabase.removeChannel(ch);
     };
   }, [mapId, campaignId, loadLayers, loadCombat]);
+
+  const pingTimers = useRef<number[]>([]);
+  useEffect(() => () => pingTimers.current.forEach((t) => window.clearTimeout(t)), []);
+  function showPing(p: BoardPing) {
+    if (!p?.id) return;
+    setPings((ps) => (ps.some((x) => x.id === p.id) ? ps : [...ps.slice(-9), p]));
+    pingTimers.current.push(
+      window.setTimeout(() => setPings((ps) => ps.filter((x) => x.id !== p.id)), 3000),
+    );
+  }
 
   const activeId = useMemo(
     () => (combat ? activeCombatantId(combat.combatants, combat.turnIndex) : null),
@@ -647,6 +736,160 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     setMarks((ms) => [...ms, mark]);
   }
 
+  // ------------------------------------------------------------ round 2: doors, traps, stairs, pings
+
+  const selFeature = features.find((f) => f.id === selFeatureId) ?? null;
+
+  async function onPlace(p: Pt) {
+    if (!map) return;
+    if (tool === "pin") return placePin(p);
+    if (tool === "token") return placeToken(p);
+    if (tool === "ping") {
+      showPing({ id: `local-${Date.now()}`, x: p.x, y: p.y, color: PING_DM });
+      const err = await pingMap(map.id, p, PING_DM);
+      if (err) say(err, true);
+      return;
+    }
+    if (tool === "trap" || tool === "link") {
+      const at = {
+        x: Math.floor(clamp(p.x, 0, map.cols - 0.01)) + 0.5,
+        y: Math.floor(clamp(p.y, 0, map.rows - 0.01)) + 0.5,
+      };
+      const { feature, error } = await addFeature(map, {
+        kind: tool,
+        ...at,
+        label: tool === "link" ? "Stairs" : "",
+        revealed: false,
+      });
+      if (error || !feature) {
+        say(error ?? "Couldn't add that.", true);
+        return;
+      }
+      setFeatures((fs) => [...fs, feature]);
+      setSelFeatureId(feature.id);
+      setSide("world");
+      setTool("move");
+      say(
+        tool === "trap"
+          ? 'Trap added. Players can\'t see it until you tick "Players can see it".'
+          : "Stairs added. Pick which map they lead to.",
+      );
+    }
+  }
+
+  async function placeDoor(a: Pt, b: Pt, secret: boolean) {
+    if (!map) return;
+    const { feature, error } = await addFeature(map, {
+      kind: secret ? "secret_door" : "door",
+      x: a.x,
+      y: a.y,
+      x2: b.x,
+      y2: b.y,
+      state: "closed",
+      revealed: false,
+    });
+    if (error || !feature) {
+      say(error ?? "Couldn't add the door.", true);
+      return;
+    }
+    setFeatures((fs) => [...fs, feature]);
+    say(secret ? "Secret door added. Players can't see it until it's found." : "Door added.");
+  }
+
+  async function saveFeature(id: string, patch: Partial<BattleFeature>) {
+    setFeatures((fs) => fs.map((f) => (f.id === id ? { ...f, ...patch } : f)));
+    const err = await updateFeature(id, patch);
+    if (err) {
+      say(err, true);
+      if (map) void loadLayers(map.id);
+    }
+  }
+
+  async function flipDoor(f: BattleFeature) {
+    const res = await toggleDoor(f.id);
+    if (res.error) {
+      say(res.error, true);
+      return;
+    }
+    setFeatures((fs) => fs.map((x) => (x.id === f.id ? { ...x, state: res.state! } : x)));
+  }
+
+  async function goToMap(id: string, show: boolean) {
+    if (show) {
+      const err = await shareBattleMap(id, true);
+      if (err) {
+        say(err, true);
+        return;
+      }
+    }
+    await loadMaps(id);
+    setMapId(id);
+    setSide("board");
+    if (show) say("Players now see this map.");
+  }
+
+  // ------------------------------------------------------------ round 2: maps built square by square
+
+  async function onBuild() {
+    setBusy(true);
+    const res = await createBuiltMap(campaignId, build.name, build.cols, build.rows, build.fill);
+    setBusy(false);
+    if (res.error && !res.map) {
+      say(res.error, true);
+      return;
+    }
+    setShowBuild(false);
+    setShowUpload(false);
+    await loadMaps(res.map!.id);
+    setSide("build");
+    setTool("build");
+    say("Map made. Pick a kind of ground and paint the squares, then press Save picture.");
+  }
+
+  const paintTile = (p: Pt) => {
+    const m = mapRef.current;
+    const t = tilesRef.current;
+    if (!m || !t) return;
+    if (paintTiles(t, m.cols, m.rows, p, Math.max(0.5, brush - 0.5), buildType)) {
+      setTilesVersion((v) => v + 1);
+      setTilesDirty(true);
+    }
+  };
+
+  const boxTile = (a: Pt, b: Pt) => {
+    const m = mapRef.current;
+    const t = tilesRef.current;
+    if (!m || !t) return;
+    setTiles(fillTilesRect(t, m.cols, m.rows, a, b, buildType));
+    setTilesVersion((v) => v + 1);
+    setTilesDirty(true);
+  };
+
+  async function saveBuilt() {
+    if (!map || !tiles) return;
+    setBusy(true);
+    const err = await saveTiles(map, tiles);
+    if (err) {
+      setBusy(false);
+      say(err, true);
+      return;
+    }
+    const res = await savePictureFromTiles(map, tiles);
+    setBusy(false);
+    if (res.map) {
+      setMap(res.map);
+      mapRef.current = res.map;
+      imgRef.current = null;
+      setImageUrl(await pictureUrl(res.map.image_path));
+    }
+    if (res.error) {
+      say(res.error, true);
+      return;
+    }
+    setTilesDirty(false);
+    say("Picture saved. Players see the new map, with the fog still on.");
+  }
+
   // ------------------------------------------------------------ render
 
   const fogTool =
@@ -668,7 +911,15 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     cone: "Drag from the caster in the direction of the cone.",
     square: "Drag corner to corner.",
     ray: "Drag from the caster to where the line ends.",
+    ping: "Tap a spot to make it flash for everyone.",
+    door: "Drag along a grid line to place a door. A tap puts a one-square door on the nearest edge.",
+    secretDoor: "Like a door, but players can't see it until you mark it found.",
+    trap: "Tap a square to hide a trap there.",
+    link: "Tap where the stairs or exit are, then pick the map it leads to.",
+    build: "Paint squares with the chosen ground.",
+    buildBox: "Drag a box to fill it with the chosen ground.",
   };
+  const visibleTools = TOOLS.filter((t) => t.group !== "build" || !!tiles);
 
   return (
     <div className="space-y-3">
@@ -692,7 +943,75 @@ export function DmBattleMapPanel({ campaignId }: Props) {
         <button className="j-btn !py-1 !px-3 text-sm" onClick={() => setShowUpload((v) => !v)}>
           ＋ New map
         </button>
+        <button
+          className="j-btn j-btn-ghost !py-1 !px-3 text-sm"
+          onClick={() => setShowBuild((v) => !v)}
+        >
+          🧱 Build a map
+        </button>
       </div>
+
+      {showBuild && (
+        <div className="j-card space-y-2">
+          <div className="text-sm">
+            Build a map square by square: walls, floors, water, grass and more. No picture needed.
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <label className="block text-xs text-[var(--color-muted)] col-span-2 sm:col-span-1">
+              Name
+              <input
+                className="j-input mt-1"
+                value={build.name}
+                maxLength={80}
+                placeholder="e.g. Goblin cave"
+                onChange={(e) => setBuild((b) => ({ ...b, name: e.target.value }))}
+              />
+            </label>
+            <label className="block text-xs text-[var(--color-muted)]">
+              Squares across
+              <input
+                type="number"
+                className="j-input mt-1"
+                min={4}
+                max={MAX_BUILD_SIDE}
+                value={build.cols}
+                onChange={(e) => setBuild((b) => ({ ...b, cols: Number(e.target.value) }))}
+              />
+            </label>
+            <label className="block text-xs text-[var(--color-muted)]">
+              Squares down
+              <input
+                type="number"
+                className="j-input mt-1"
+                min={4}
+                max={MAX_BUILD_SIDE}
+                value={build.rows}
+                onChange={(e) => setBuild((b) => ({ ...b, rows: Number(e.target.value) }))}
+              />
+            </label>
+            <label className="block text-xs text-[var(--color-muted)]">
+              Start as
+              <select
+                className="j-input mt-1"
+                value={build.fill}
+                onChange={(e) => setBuild((b) => ({ ...b, fill: Number(e.target.value) }))}
+              >
+                {TILE_TYPES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <button className="j-btn !py-1 text-sm" disabled={busy} onClick={() => void onBuild()}>
+            {busy ? "Making the map…" : "Make the map"}
+          </button>
+          <div className="text-xs text-[var(--color-muted)]">
+            Up to {MAX_BUILD_SIDE} × {MAX_BUILD_SIDE} squares.
+          </div>
+        </div>
+      )}
 
       {(showUpload || maps.length === 0) && (
         <div className="j-card space-y-2">
@@ -734,9 +1053,11 @@ export function DmBattleMapPanel({ campaignId }: Props) {
       {map && (
         <>
           <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Map tools">
-            {TOOLS.map((t, i) => (
+            {visibleTools.map((t, i) => (
               <span key={t.id} className="contents">
-                {i > 0 && TOOLS[i - 1].group !== t.group && <span className="w-2" aria-hidden />}
+                {i > 0 && visibleTools[i - 1].group !== t.group && (
+                  <span className="w-2" aria-hidden />
+                )}
                 <button
                   className={`j-map-tool ${tool === t.id ? "is-active" : ""}`}
                   onClick={() => setTool(t.id)}
@@ -749,13 +1070,13 @@ export function DmBattleMapPanel({ campaignId }: Props) {
               </span>
             ))}
             <span className="ml-auto text-xs text-[var(--color-muted)]">
-              {saving ? "Saving fog…" : ""}
+              {saving ? "Saving fog…" : tilesDirty ? "Squares not saved yet" : ""}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-muted)] min-h-[1.75rem]">
             <span>{toolHelp[tool]}</span>
-            {(tool === "reveal" || tool === "hide") && (
+            {(tool === "reveal" || tool === "hide" || tool === "build") && (
               <label className="flex items-center gap-2">
                 Brush
                 <input
@@ -835,7 +1156,24 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                 onFogPaint={paint}
                 onFogPaintEnd={() => queueFogSave()}
                 onFogBox={box}
-                onPlace={(p) => void (tool === "pin" ? placePin(p) : placeToken(p))}
+                onPlace={(p) => void onPlace(p)}
+                lighting={map.lighting ?? "day"}
+                weather={map.weather ?? "none"}
+                features={features}
+                pings={pings}
+                tiles={tilesDirty ? tiles : null}
+                tilesVersion={tilesVersion}
+                onFeatureTap={(f) => {
+                  setSelFeatureId(f.id);
+                  setSelTokenId(null);
+                  setSelPinId(null);
+                  setSelMarkId(null);
+                  setSide("world");
+                }}
+                onDoor={(a, b) => void placeDoor(a, b, tool === "secretDoor")}
+                onTilePaint={paintTile}
+                onTilePaintEnd={() => undefined}
+                onTileBox={boxTile}
                 onDraw={(k, pts) => void onDraw(k, pts)}
                 onImageLoad={(img) => {
                   imgRef.current = img;
@@ -888,6 +1226,8 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                     ["board", "Board"],
                     ["tokens", `Tokens (${tokens.length})`],
                     ["pins", `Pins (${pins.length})`],
+                    ["world", "Light & doors"],
+                    ...(tiles ? ([["build", "Build"]] as const) : []),
                     ["grid", "Grid"],
                   ] as const
                 ).map(([id, label]) => (
@@ -1123,6 +1463,137 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                 </div>
               )}
 
+              {side === "world" && (
+                <div className="j-card space-y-3 text-sm">
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block text-xs text-[var(--color-muted)]">
+                      Light
+                      <select
+                        className="j-input mt-1"
+                        value={map.lighting ?? "day"}
+                        onChange={(e) => void patchMap({ lighting: e.target.value as Lighting })}
+                      >
+                        {Object.entries(LIGHTING_LABEL).map(([k, l]) => (
+                          <option key={k} value={k}>
+                            {l}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-xs text-[var(--color-muted)]">
+                      Weather
+                      <select
+                        className="j-input mt-1"
+                        value={map.weather ?? "none"}
+                        onChange={(e) => void patchMap({ weather: e.target.value as Weather })}
+                      >
+                        {Object.entries(WEATHER_LABEL).map(([k, l]) => (
+                          <option key={k} value={k}>
+                            {l}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {(map.lighting ?? "day") === "dark" && (
+                    <div className="text-xs text-[var(--color-muted)]">
+                      In darkness players only see tokens near a light or within their own
+                      darkvision. Give torches and darkvision on each token.
+                    </div>
+                  )}
+                  {selFeature ? (
+                    <FeatureEditor
+                      key={selFeature.id}
+                      feature={selFeature}
+                      maps={maps.filter((m) => m.id !== map.id)}
+                      onSave={(p) => void saveFeature(selFeature.id, p)}
+                      onToggle={() => void flipDoor(selFeature)}
+                      onGo={(id, show) => void goToMap(id, show)}
+                      onDelete={async () => {
+                        await deleteFeature(selFeature.id);
+                        setFeatures((fs) => fs.filter((f) => f.id !== selFeature.id));
+                        setSelFeatureId(null);
+                      }}
+                      onClose={() => setSelFeatureId(null)}
+                    />
+                  ) : (
+                    <>
+                      <div className="text-xs text-[var(--color-muted)]">
+                        Use 🚪 🕳️ ⚠️ 🪜 on the toolbar to add doors, secret doors, traps and stairs.
+                        Tap one on the map to change it.
+                      </div>
+                      <ul className="space-y-1 max-h-[16rem] overflow-y-auto">
+                        {features.map((f) => (
+                          <li key={f.id}>
+                            <button
+                              className="w-full text-left flex items-center gap-2 py-1 px-1 rounded hover:bg-[rgba(255,255,255,0.05)]"
+                              onClick={() => setSelFeatureId(f.id)}
+                            >
+                              <span>
+                                {f.kind === "trap"
+                                  ? "⚠️"
+                                  : f.kind === "link"
+                                    ? "🪜"
+                                    : f.kind === "secret_door"
+                                      ? "🕳️"
+                                      : "🚪"}
+                              </span>
+                              <span className="flex-1 truncate">
+                                {f.label || FEATURE_LABEL[f.kind]}
+                              </span>
+                              <span className="text-[10px] text-[var(--color-muted)]">
+                                {f.state && f.kind !== "trap" && f.kind !== "link" ? f.state : ""}
+                                {(f.kind === "trap" || f.kind === "secret_door") && !f.revealed
+                                  ? " · hidden"
+                                  : ""}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {side === "build" && tiles && (
+                <div className="j-card space-y-2 text-sm">
+                  <div className="text-xs text-[var(--color-muted)]">
+                    Pick a kind of ground, then use 🧱 or ▦ on the map.
+                  </div>
+                  <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Ground">
+                    {TILE_TYPES.map((t) => (
+                      <button
+                        key={t.id}
+                        role="radio"
+                        aria-checked={buildType === t.id}
+                        className={`flex items-center gap-1 rounded px-1 py-1 text-xs border ${buildType === t.id ? "border-[var(--color-ember,#ff6a00)]" : "border-transparent"}`}
+                        onClick={() => {
+                          setBuildType(t.id);
+                          if (tool !== "build" && tool !== "buildBox") setTool("build");
+                        }}
+                      >
+                        <span
+                          className="inline-block w-4 h-4 rounded-sm shrink-0"
+                          style={{ background: t.color }}
+                        />
+                        <span className="truncate">{t.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-xs">
+                    Painting: <b>{tileById(buildType).name}</b>
+                  </div>
+                  <button
+                    className="j-btn !py-1 text-xs"
+                    disabled={busy || !tilesDirty}
+                    onClick={() => void saveBuilt()}
+                  >
+                    {busy ? "Saving…" : tilesDirty ? "Save picture" : "Saved"}
+                  </button>
+                </div>
+              )}
+
               {side === "grid" && gridPreview && (
                 <div className="j-card space-y-2 text-sm">
                   <div className="text-xs text-[var(--color-muted)]">
@@ -1337,6 +1808,38 @@ function TokenEditor({
           ))}
         </select>
       </label>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block text-xs text-[var(--color-muted)]">
+          Light it gives off
+          <select
+            className="j-input mt-1"
+            value={String(token.light_ft ?? 0)}
+            onChange={(e) => onSave({ light_ft: Number(e.target.value) })}
+          >
+            <option value="0">None</option>
+            <option value="5">Candle (5 ft)</option>
+            <option value="20">Light spell (20 ft)</option>
+            <option value="40">Torch (40 ft)</option>
+            <option value="60">Lantern (60 ft)</option>
+            <option value="120">Daylight spell (120 ft)</option>
+          </select>
+        </label>
+        <label className="block text-xs text-[var(--color-muted)]">
+          Sees in the dark
+          <select
+            className="j-input mt-1"
+            value={String(token.vision_ft ?? 0)}
+            onChange={(e) => onSave({ vision_ft: Number(e.target.value) })}
+          >
+            <option value="0">No</option>
+            <option value="30">30 ft</option>
+            <option value="60">Darkvision 60 ft</option>
+            <option value="90">90 ft</option>
+            <option value="120">120 ft</option>
+            <option value="300">300 ft</option>
+          </select>
+        </label>
+      </div>
       <label className="flex items-center gap-2 text-xs">
         <input
           type="checkbox"
@@ -1464,6 +1967,130 @@ function PinEditor({
       </div>
       <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={onDelete}>
         🗑 Remove pin
+      </button>
+    </div>
+  );
+}
+
+function FeatureEditor({
+  feature,
+  maps,
+  onSave,
+  onToggle,
+  onGo,
+  onDelete,
+  onClose,
+}: {
+  feature: BattleFeature;
+  maps: BattleMap[];
+  onSave: (p: Partial<BattleFeature>) => void;
+  onToggle: () => void;
+  onGo: (mapId: string, show: boolean) => void;
+  onDelete: () => void;
+  onClose: () => void;
+}) {
+  const [label, setLabel] = useState(feature.label ?? "");
+  const [note, setNote] = useState(feature.dm_note ?? "");
+  const isDoor = feature.kind === "door" || feature.kind === "secret_door";
+  const target = maps.find((m) => m.id === feature.target_map_id) ?? null;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <b className="flex-1 truncate">{FEATURE_LABEL[feature.kind]}</b>
+        <button
+          className="j-btn j-btn-ghost !py-0 !px-2 text-xs"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <label className="block text-xs text-[var(--color-muted)]">
+        Label players see
+        <input
+          className="j-input mt-1"
+          value={label}
+          maxLength={60}
+          onChange={(e) => setLabel(e.target.value)}
+          onBlur={() => {
+            if (label !== (feature.label ?? "")) onSave({ label: label.slice(0, 60) });
+          }}
+        />
+      </label>
+      {isDoor && (
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            className="j-input !w-auto !py-1"
+            aria-label="Door state"
+            value={feature.state ?? "closed"}
+            onChange={(e) => onSave({ state: e.target.value as DoorState })}
+          >
+            <option value="closed">Closed</option>
+            <option value="open">Open</option>
+            <option value="locked">Locked</option>
+          </select>
+          <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={onToggle}>
+            {feature.state === "open" ? "Close it" : "Open it"}
+          </button>
+        </div>
+      )}
+      {(feature.kind === "secret_door" || feature.kind === "trap") && (
+        <label className="flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={!!feature.revealed}
+            onChange={(e) => onSave({ revealed: e.target.checked })}
+          />{" "}
+          Players can see it (found)
+        </label>
+      )}
+      {feature.kind === "link" && (
+        <>
+          <label className="block text-xs text-[var(--color-muted)]">
+            Leads to
+            <select
+              className="j-input mt-1"
+              value={feature.target_map_id ?? ""}
+              onChange={(e) => onSave({ target_map_id: e.target.value || null })}
+            >
+              <option value="">Nowhere yet</option>
+              {maps.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {target && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="j-btn j-btn-ghost !py-1 text-xs"
+                onClick={() => onGo(target.id, false)}
+              >
+                Open {target.name}
+              </button>
+              <button className="j-btn !py-1 text-xs" onClick={() => onGo(target.id, true)}>
+                Go there with the players
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      <label className="block text-xs text-[var(--color-muted)]">
+        Note (only you)
+        <textarea
+          className="j-input mt-1"
+          rows={2}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          onBlur={() => {
+            if (note !== (feature.dm_note ?? "")) onSave({ dm_note: note.slice(0, 500) });
+          }}
+        />
+      </label>
+      <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={onDelete}>
+        🗑 Remove
       </button>
     </div>
   );

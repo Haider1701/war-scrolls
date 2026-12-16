@@ -1,5 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import { fitGrid, fogFromHex, fogToHex, guessCellPx, newFog, cellOpen, type Pt } from "./battleMap";
+import {
+  drawTiles,
+  MAX_BUILD_SIDE,
+  newTiles,
+  TILE_PX,
+  tilesFromHex,
+  tilesToHex,
+} from "./battleTiles";
 
 const db = supabase as any;
 const BUCKET = "battle-maps";
@@ -25,9 +33,14 @@ export type BattleMap = {
   shared: boolean;
   players_move: boolean;
   rev: number;
+  lighting?: Lighting;
+  weather?: Weather;
   created_at: string;
   updated_at: string;
 };
+
+export type Lighting = "day" | "dim" | "dark";
+export type Weather = "none" | "rain" | "storm" | "snow" | "fog" | "ash" | "leaves";
 
 export type TokenKind = "pc" | "npc" | "monster" | "object";
 
@@ -46,6 +59,10 @@ export type BattleToken = {
   owner_user_id?: string | null;
   hidden?: boolean;
   name_hidden?: boolean;
+  /** How far this token's torch or lantern lights, in feet. */
+  light_ft?: number;
+  /** How far this token sees in the dark (darkvision), in feet. Players only get their own. */
+  vision_ft?: number;
   /** Player view only: this token is yours. */
   mine?: boolean;
 };
@@ -78,6 +95,34 @@ export type BattleMark = {
   mine?: boolean;
 };
 
+export type FeatureKind = "door" | "secret_door" | "trap" | "link";
+export type DoorState = "open" | "closed" | "locked";
+
+export type BattleFeature = {
+  id: string;
+  map_id?: string;
+  kind: FeatureKind;
+  x: number;
+  y: number;
+  x2: number | null;
+  y2: number | null;
+  state: DoorState | null;
+  revealed?: boolean;
+  label: string;
+  target_map_id?: string | null;
+  dm_note?: string;
+};
+
+export type BattlePing = {
+  id: string;
+  map_id: string;
+  author_id: string;
+  x: number;
+  y: number;
+  color: string;
+  created_at: string;
+};
+
 export type PlayerBattleView = {
   map: Omit<BattleMap, "image_path" | "shared" | "created_at" | "updated_at" | "campaign_id"> & {
     campaign_id: string;
@@ -86,6 +131,7 @@ export type PlayerBattleView = {
   tokens: BattleToken[];
   pins: BattlePin[];
   marks: BattleMark[];
+  features?: BattleFeature[];
 };
 
 function friendly(err: { message?: string } | null | undefined, fallback: string) {
@@ -96,6 +142,10 @@ function friendly(err: { message?: string } | null | undefined, fallback: string
   if (/own token/i.test(m)) return "You can only move your own token while the DM allows it.";
   if (/200 drawings/i.test(m)) return "You have 200 drawings on this map. Remove some first.";
   if (/battle_maps_one_shared/i.test(m)) return "Another map is already showing. Try again.";
+  if (/door is locked/i.test(m)) return "That door is locked.";
+  if (/door not found/i.test(m)) return "That door isn't there any more.";
+  if (/slow down|too fast|1 second/i.test(m)) return "One ping a second, please.";
+  if (/squares don't match/i.test(m)) return "The map size changed. Reload and try again.";
   return m || fallback;
 }
 
@@ -518,4 +568,170 @@ export async function lorePages(
     .eq("campaign_id", campaignId)
     .order("title");
   return data ?? [];
+}
+
+// ---------------------------------------------------------------- round 2: doors, traps, stairs
+
+export async function listFeatures(mapId: string): Promise<BattleFeature[]> {
+  const { data } = await db
+    .from("battle_features")
+    .select("*")
+    .eq("map_id", mapId)
+    .order("created_at");
+  return (data ?? []) as BattleFeature[];
+}
+
+export async function addFeature(
+  map: BattleMap,
+  f: Partial<BattleFeature> & { kind: FeatureKind; x: number; y: number },
+) {
+  const { data, error } = await db
+    .from("battle_features")
+    .insert({ ...f, map_id: map.id, campaign_id: map.campaign_id })
+    .select("*")
+    .single();
+  return {
+    feature: data as BattleFeature | null,
+    error: error ? friendly(error, "Couldn't add that.") : null,
+  };
+}
+
+export async function updateFeature(id: string, patch: Partial<BattleFeature>) {
+  const { error } = await db.from("battle_features").update(patch).eq("id", id);
+  return error ? friendly(error, "Couldn't save.") : null;
+}
+
+export async function deleteFeature(id: string) {
+  await db.from("battle_features").delete().eq("id", id);
+}
+
+/** Open or close a door. Players can't open a locked one. */
+export async function toggleDoor(id: string): Promise<{ state?: DoorState; error?: string }> {
+  const { data, error } = await db.rpc("toggle_battle_door", { _feature_id: id });
+  if (error) return { error: friendly(error, "Couldn't move the door.") };
+  return { state: data as DoorState };
+}
+
+// ---------------------------------------------------------------- round 2: ping
+
+export async function pingMap(mapId: string, p: Pt, color: string) {
+  const { error } = await db.rpc("ping_battle_map", {
+    _map_id: mapId,
+    _x: p.x,
+    _y: p.y,
+    _color: color,
+  });
+  return error ? friendly(error, "Couldn't ping.") : null;
+}
+
+// ---------------------------------------------------------------- round 2: maps built square by square
+
+export async function getTiles(
+  map: Pick<BattleMap, "id" | "cols" | "rows">,
+): Promise<Uint8Array | null> {
+  const { data } = await db
+    .from("battle_map_tiles")
+    .select("tiles")
+    .eq("map_id", map.id)
+    .maybeSingle();
+  return tilesFromHex(data?.tiles ?? null, map.cols, map.rows);
+}
+
+export async function saveTiles(map: BattleMap, tiles: Uint8Array) {
+  const { error } = await db
+    .from("battle_map_tiles")
+    .upsert({ map_id: map.id, campaign_id: map.campaign_id, tiles: tilesToHex(tiles) });
+  return error ? friendly(error, "Couldn't save the squares.") : null;
+}
+
+/** Pixels a square for the picture of a built map, so it stays under 4096 px a side. */
+export function builtCellPx(cols: number, rows: number) {
+  return Math.max(16, Math.min(TILE_PX, Math.floor(4096 / Math.max(cols, rows))));
+}
+
+async function renderTiles(tiles: Uint8Array, cols: number, rows: number): Promise<Blob | null> {
+  const px = builtCellPx(cols, rows);
+  const canvas = document.createElement("canvas");
+  canvas.width = cols * px;
+  canvas.height = rows * px;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  drawTiles(ctx, tiles, cols, rows, px);
+  return (
+    (await canvasToBlob(canvas, "image/webp", 0.88)) ??
+    (await canvasToBlob(canvas, "image/jpeg", 0.88))
+  );
+}
+
+/** Make a new map built from squares instead of an uploaded picture. */
+export async function createBuiltMap(
+  campaignId: string,
+  name: string,
+  cols: number,
+  rows: number,
+  fill = 1,
+): Promise<{ error?: string; map?: BattleMap }> {
+  cols = Math.max(4, Math.min(MAX_BUILD_SIDE, Math.round(cols)));
+  rows = Math.max(4, Math.min(MAX_BUILD_SIDE, Math.round(rows)));
+  const px = builtCellPx(cols, rows);
+  const { data: row, error } = await db
+    .from("battle_maps")
+    .insert({
+      campaign_id: campaignId,
+      name: (name.trim() || "Built map").slice(0, 80),
+      width_px: cols * px,
+      height_px: rows * px,
+      cell_px: px,
+      cols,
+      rows,
+      fog: fogToHex(newFog(cols, rows, false)),
+    })
+    .select("*")
+    .single();
+  if (error || !row) return { error: friendly(error, "Couldn't make the map.") };
+  const tiles = newTiles(cols, rows, fill);
+  const err = await saveTiles(row as BattleMap, tiles);
+  if (err) {
+    await db.from("battle_maps").delete().eq("id", row.id);
+    return { error: err };
+  }
+  return savePictureFromTiles(row as BattleMap, tiles);
+}
+
+/** Draw the built map, store it as the map's picture, and rebuild the players' copy. */
+export async function savePictureFromTiles(
+  map: BattleMap,
+  tiles: Uint8Array,
+): Promise<{ error?: string; map?: BattleMap }> {
+  const blob = await renderTiles(tiles, map.cols, map.rows);
+  if (!blob) return { error: "Couldn't draw the map." };
+  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  const path = `${map.campaign_id}/${map.id}/built-${Date.now()}.${ext}`;
+  const up = await supabase.storage
+    .from(BUCKET)
+    .upload(path, blob, { contentType: blob.type, upsert: false });
+  if (up.error) return { error: friendly(up.error, "Upload failed.") };
+  const { data, error } = await db
+    .from("battle_maps")
+    .update({ image_path: path })
+    .eq("id", map.id)
+    .select("*")
+    .single();
+  if (error || !data) return { error: friendly(error, "Couldn't save the map.") };
+  if (map.image_path && map.image_path !== path)
+    await supabase.storage.from(BUCKET).remove([map.image_path]);
+  const pic = await createImageBitmapSafe(blob);
+  const res = await saveFog(data as BattleMap, mapFog(data as BattleMap), pic ?? undefined);
+  return res.error ? { error: res.error, map: data as BattleMap } : { map: res.map };
+}
+
+async function createImageBitmapSafe(blob: Blob): Promise<HTMLImageElement | null> {
+  try {
+    const url = URL.createObjectURL(blob);
+    const img = await loadImage(url);
+    URL.revokeObjectURL(url);
+    return img;
+  } catch {
+    return null;
+  }
 }

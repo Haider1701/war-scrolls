@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { BattleBoard, type BoardTool } from "./BattleBoard";
+import { BattleBoard, type BoardPing, type BoardTool } from "./BattleBoard";
 import { useSharedBattleMap } from "./useSharedBattleMap";
 import {
   addPlayerMark,
   moveToken,
   pictureUrl,
+  pingMap,
+  toggleDoor,
+  type BattleFeature,
+  type BattlePing,
   playerView,
   removeMark,
   type BattlePin,
@@ -19,6 +23,7 @@ type Props = { userId: string; campaignIds: string[] };
 const TOOLS: { id: BoardTool; icon: string; label: string }[] = [
   { id: "move", icon: "✋", label: "Move and look around" },
   { id: "measure", icon: "📏", label: "Measure" },
+  { id: "ping", icon: "❗", label: "Ping a spot" },
   { id: "free", icon: "✏️", label: "Draw" },
   { id: "line", icon: "╱", label: "Line" },
   { id: "circle", icon: "◯", label: "Circle area" },
@@ -41,6 +46,16 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
   const [pin, setPin] = useState<BattlePin | null>(null);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [pending, setPending] = useState<Record<string, Pt>>({});
+  const [pings, setPings] = useState<BoardPing[]>([]);
+  const pingTimers = useRef<number[]>([]);
+  useEffect(() => () => pingTimers.current.forEach((t) => window.clearTimeout(t)), []);
+  const showPing = useCallback((p: BoardPing) => {
+    if (!p?.id) return;
+    setPings((ps) => (ps.some((x) => x.id === p.id) ? ps : [...ps.slice(-9), p]));
+    pingTimers.current.push(
+      window.setTimeout(() => setPings((ps) => ps.filter((x) => x.id !== p.id)), 3000),
+    );
+  }, []);
   const revRef = useRef<number | null>(null);
   const picRef = useRef<string | null>(null);
 
@@ -96,6 +111,11 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
       )
       .on(
         "postgres_changes",
+        { event: "INSERT", schema: "public", table: "battle_pings", filter: `map_id=eq.${mapId}` },
+        (p: { new: BattlePing }) => showPing(p.new),
+      )
+      .on(
+        "postgres_changes",
         {
           event: "*",
           schema: "public",
@@ -116,7 +136,7 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
       window.removeEventListener("focus", onFocus);
       void supabase.removeChannel(ch);
     };
-  }, [mapId, shared, refresh]);
+  }, [mapId, shared, refresh, showPing]);
 
   if (loading)
     return (
@@ -171,12 +191,35 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
     void refresh();
   }
 
+  async function onFeatureTap(f: BattleFeature) {
+    if (f.kind === "door" || f.kind === "secret_door") {
+      if (f.state === "locked") {
+        say("That door is locked.");
+        return;
+      }
+      const res = await toggleDoor(f.id);
+      if (res.error) say(res.error, true);
+      else say(res.state === "open" ? "Door opened." : "Door closed.");
+      void refresh();
+      return;
+    }
+    if (f.kind === "trap") say(`⚠️ A trap${f.label ? `: ${f.label}` : ""}. Watch your step.`);
+    else say(`🪜 ${f.label || "A way out"}. Ask your DM if you want to go there.`);
+  }
+
+  async function onPing(p: Pt) {
+    showPing({ id: `local-${Date.now()}`, x: p.x, y: p.y, color: drawColor });
+    const err = await pingMap(m.id, p, drawColor);
+    if (err) say(err, true);
+  }
+
   const help: Partial<Record<BoardTool, string>> = {
     move:
       m.players_move && mine.length
-        ? "Drag your token to move it. Tap a pin to read it. Tap your own drawing to remove it."
-        : "Drag to look around, pinch or scroll to zoom. Tap a pin to read it.",
+        ? "Drag your token to move it. Tap a door to open or close it, or a pin to read it."
+        : "Drag to look around, pinch or scroll to zoom. Tap a door to open it, or a pin to read it.",
     measure: "Drag from one square to another to see the distance.",
+    ping: "Tap a spot to make it flash for everyone at the table.",
     free: "Draw with your finger or mouse. Everyone at the table sees it.",
     line: "Drag to draw a straight line.",
     circle: "Drag from the centre outwards.",
@@ -208,7 +251,7 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
             {t.icon}
           </button>
         ))}
-        {["free", "line", "circle", "cone", "square", "ray"].includes(tool) && (
+        {["free", "line", "circle", "cone", "square", "ray", "ping"].includes(tool) && (
           <input
             type="color"
             value={drawColor}
@@ -256,6 +299,15 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
             void refresh();
           }}
           onDraw={(k, pts) => void onDraw(k, pts)}
+          onPlace={(p) => {
+            if (tool === "ping") void onPing(p);
+          }}
+          lighting={m.lighting ?? "day"}
+          weather={m.weather ?? "none"}
+          features={view.features ?? []}
+          pings={pings}
+          ownVision
+          onFeatureTap={(f) => void onFeatureTap(f)}
           onRetry={() => {
             picRef.current = null;
             void refresh();
@@ -292,7 +344,8 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
         </div>
       )}
       <div className="text-[10px] text-[var(--color-muted)]">
-        You only see what the DM has revealed.
+        You only see what the DM has revealed
+        {m.lighting === "dark" ? ", and in the dark only what light or your own eyes reach" : ""}.
       </div>
     </div>
   );

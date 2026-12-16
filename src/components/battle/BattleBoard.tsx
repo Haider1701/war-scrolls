@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { BattleMark, BattlePin, BattleToken } from "@/lib/battleApi";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type {
+  BattleFeature,
+  BattleMark,
+  BattlePin,
+  BattleToken,
+  Lighting,
+  Weather,
+} from "@/lib/battleApi";
+import { drawTiles } from "@/lib/battleTiles";
+import { WeatherLayer } from "./WeatherLayer";
 import {
   areaCells,
   clamp,
@@ -9,6 +18,7 @@ import {
   formatFeet,
   fromStoredPoints,
   rayPoints,
+  snapDoor,
   type AreaKind,
   type DistanceRule,
   type Pt,
@@ -25,7 +35,19 @@ export type BoardTool =
   | "pin"
   | "free"
   | "line"
+  | "door"
+  | "secretDoor"
+  | "trap"
+  | "link"
+  | "ping"
+  | "build"
+  | "buildBox"
   | AreaKind;
+
+export type BoardPing = { id: string; x: number; y: number; color: string };
+
+/** Tools where a tap puts something on the map (handled by onPlace). */
+const PLACE_TOOLS = new Set<BoardTool>(["token", "pin", "trap", "link", "ping"]);
 
 export type BoardGeom = {
   width_px: number;
@@ -67,6 +89,21 @@ type Props = {
   onDraw?: (kind: "free" | "line" | AreaKind, points: Pt[]) => void;
   onImageLoad?: (img: HTMLImageElement) => void;
   onRetry?: () => void;
+  /** Round 2 */
+  lighting?: Lighting;
+  weather?: Weather;
+  features?: BattleFeature[];
+  pings?: BoardPing[];
+  /** A map being built: draw these squares over the picture. */
+  tiles?: Uint8Array | null;
+  tilesVersion?: number;
+  /** Players: light holes come from these tokens' vision too. */
+  ownVision?: boolean;
+  onFeatureTap?: (f: BattleFeature) => void;
+  onDoor?: (a: Pt, b: Pt) => void;
+  onTilePaint?: (p: Pt) => void;
+  onTilePaintEnd?: () => void;
+  onTileBox?: (a: Pt, b: Pt) => void;
 };
 
 const MIN_ZOOM = 0.05;
@@ -109,7 +146,21 @@ export function BattleBoard(props: Props) {
     onDraw,
     onImageLoad,
     onRetry,
+    lighting = "day",
+    weather = "none",
+    features = [],
+    pings = [],
+    tiles = null,
+    tilesVersion = 0,
+    ownVision = false,
+    onFeatureTap,
+    onDoor,
+    onTilePaint,
+    onTilePaintEnd,
+    onTileBox,
   } = props;
+  const uid = useId().replace(/:/g, "");
+  const tilesRef = useRef<HTMLCanvasElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const fogRef = useRef<HTMLCanvasElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -132,6 +183,7 @@ export function BattleBoard(props: Props) {
     | { kind: "pan"; id: number; x: number; y: number; moved: boolean }
     | { kind: "token"; id: number; token: BattleToken; start: Pt; moved: boolean }
     | { kind: "paint"; id: number; open: boolean }
+    | { kind: "tile"; id: number }
     | { kind: "shape"; id: number; start: Pt }
     | { kind: "free"; id: number }
     | null
@@ -250,6 +302,7 @@ export function BattleBoard(props: Props) {
     };
     // A second finger cancels whatever the first one was doing.
     if (gesture.current?.kind === "paint") onFogPaintEnd?.();
+    if (gesture.current?.kind === "tile") onTilePaintEnd?.();
     gesture.current = null;
     setDragPos(null);
     setShape(null);
@@ -273,11 +326,17 @@ export function BattleBoard(props: Props) {
         return;
       }
     }
-    if ((e.target as HTMLElement).closest("[data-pin-id],[data-mark-id],[data-ui]")) return;
+    if (
+      (e.target as HTMLElement).closest("[data-pin-id],[data-mark-id],[data-feature-id],[data-ui]")
+    )
+      return;
     switch (tool) {
       case "move":
       case "token":
       case "pin":
+      case "trap":
+      case "link":
+      case "ping":
         gesture.current = {
           kind: "pan",
           id: e.pointerId,
@@ -290,6 +349,10 @@ export function BattleBoard(props: Props) {
       case "hide":
         gesture.current = { kind: "paint", id: e.pointerId, open: tool === "reveal" };
         onFogPaint?.(p, tool === "reveal");
+        break;
+      case "build":
+        gesture.current = { kind: "tile", id: e.pointerId };
+        onTilePaint?.(p);
         break;
       case "free":
         gesture.current = { kind: "free", id: e.pointerId };
@@ -343,6 +406,9 @@ export function BattleBoard(props: Props) {
       case "paint":
         onFogPaint?.(p, g.open);
         break;
+      case "tile":
+        onTilePaint?.(p);
+        break;
       case "free":
         setFreePts((pts) => {
           const last = pts[pts.length - 1];
@@ -374,7 +440,7 @@ export function BattleBoard(props: Props) {
         if (
           !g.moved &&
           !cancelled &&
-          (tool === "token" || tool === "pin") &&
+          PLACE_TOOLS.has(tool) &&
           p.x >= 0 &&
           p.y >= 0 &&
           p.x <= cols &&
@@ -394,6 +460,9 @@ export function BattleBoard(props: Props) {
       case "paint":
         onFogPaintEnd?.();
         break;
+      case "tile":
+        onTilePaintEnd?.();
+        break;
       case "free": {
         const pts = freePts;
         setFreePts([]);
@@ -406,7 +475,11 @@ export function BattleBoard(props: Props) {
         if (cancelled || !s) break;
         const tiny = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) < 0.2;
         if (tool === "revealBox" || tool === "hideBox") onFogBox?.(s.a, s.b, tool === "revealBox");
-        else if (!tiny && (tool === "line" || AREA_TOOLS.has(tool)))
+        else if (tool === "buildBox") onTileBox?.(s.a, s.b);
+        else if (tool === "door" || tool === "secretDoor") {
+          const d = snapDoor(s.a, s.b, cols, rows);
+          if (d) onDoor?.(d.a, d.b);
+        } else if (!tiny && (tool === "line" || AREA_TOOLS.has(tool)))
           onDraw?.(tool as "line" | AreaKind, [s.a, s.b]);
         else if (tiny && tool === "measure") setShape(null);
         break;
@@ -515,11 +588,56 @@ export function BattleBoard(props: Props) {
     if (AREA_TOOLS.has(kind)) return describeArea(kind as AreaKind, a, b, geom.feet_per_cell);
     if (kind === "revealBox") return "Show this area";
     if (kind === "hideBox") return "Hide this area";
+    if (kind === "door" || kind === "secretDoor") {
+      const d = snapDoor(a, b, cols, rows);
+      const n = d ? Math.abs(d.b.x - d.a.x) + Math.abs(d.b.y - d.a.y) : 0;
+      return n > 1 ? `${n} squares wide` : null;
+    }
     return null;
   })();
 
-  const cursor =
-    tool === "move" ? "grab" : tool === "token" || tool === "pin" ? "copy" : "crosshair";
+  const cursor = tool === "move" ? "grab" : PLACE_TOOLS.has(tool) ? "copy" : "crosshair";
+
+  // Light: holes in the darkness around every light, and (for players) around their own eyes.
+  const lights = useMemo(() => {
+    if (lighting === "day") return [];
+    const out: { id: string; x: number; y: number; r: number; soft: boolean }[] = [];
+    for (const t of tokens) {
+      const lf = t.light_ft ?? 0;
+      const vf = ownVision && t.mine ? (t.vision_ft ?? 0) : 0;
+      const ft = Math.max(lf, vf);
+      if (ft <= 0) continue;
+      out.push({
+        id: t.id,
+        x: t.x,
+        y: t.y,
+        r: ft / Math.max(1, geom.feet_per_cell),
+        soft: lf < vf,
+      });
+    }
+    return out;
+  }, [tokens, lighting, ownVision, geom.feet_per_cell]);
+  const darkness =
+    lighting === "day"
+      ? 0
+      : fogStyle === "dm"
+        ? lighting === "dark"
+          ? 0.45
+          : 0.22
+        : lighting === "dark"
+          ? 0.9
+          : 0.5;
+
+  // A map being built: draw the squares over the picture.
+  useEffect(() => {
+    const c = tilesRef.current;
+    if (!c || !tiles) return;
+    const px = Math.max(8, Math.min(24, Math.floor(1600 / Math.max(cols, rows))));
+    c.width = cols * px;
+    c.height = rows * px;
+    const ctx = c.getContext("2d");
+    if (ctx) drawTiles(ctx, tiles, cols, rows, px);
+  }, [tiles, tilesVersion, cols, rows]);
   const gridW = cols * cell;
   const gridH = rows * cell;
   const counter = 1 / zoom;
@@ -592,6 +710,76 @@ export function BattleBoard(props: Props) {
               />
             ) : (
               <div className="absolute inset-0" style={{ background: "#120d08" }} />
+            )}
+
+            {tiles && (
+              <canvas
+                ref={tilesRef}
+                className="absolute pointer-events-none"
+                style={{ left: ox, top: oy, width: gridW, height: gridH }}
+                aria-hidden
+              />
+            )}
+
+            {darkness > 0 && (
+              <svg
+                className="absolute inset-0 pointer-events-none"
+                width={geom.width_px}
+                height={geom.height_px}
+                aria-hidden
+                data-testid="battle-darkness"
+              >
+                <defs>
+                  <radialGradient id={`bl-${uid}`}>
+                    <stop offset="0%" stopColor="#000" />
+                    <stop offset="55%" stopColor="#000" />
+                    <stop offset="100%" stopColor="#fff" />
+                  </radialGradient>
+                  <radialGradient id={`bs-${uid}`}>
+                    <stop offset="0%" stopColor="#555" />
+                    <stop offset="70%" stopColor="#666" />
+                    <stop offset="100%" stopColor="#fff" />
+                  </radialGradient>
+                  <mask id={`bm-${uid}`}>
+                    <rect width={geom.width_px} height={geom.height_px} fill="#fff" />
+                    {lights.map((l) => {
+                      const c = toPx(l);
+                      return (
+                        <circle
+                          key={l.id}
+                          cx={c.x}
+                          cy={c.y}
+                          r={l.r * cell}
+                          fill={`url(#${l.soft ? "bs" : "bl"}-${uid})`}
+                        />
+                      );
+                    })}
+                  </mask>
+                </defs>
+                <rect
+                  width={geom.width_px}
+                  height={geom.height_px}
+                  fill={lighting === "dark" ? "#02030a" : "#0b0d1c"}
+                  opacity={darkness}
+                  mask={`url(#bm-${uid})`}
+                />
+                {fogStyle === "dm" &&
+                  lights.map((l) => {
+                    const c = toPx(l);
+                    return (
+                      <circle
+                        key={l.id}
+                        cx={c.x}
+                        cy={c.y}
+                        r={l.r * cell}
+                        fill="none"
+                        stroke="rgba(255,200,90,0.55)"
+                        strokeWidth={Math.max(1, counter)}
+                        strokeDasharray={`${5 * counter} ${4 * counter}`}
+                      />
+                    );
+                  })}
+              </svg>
             )}
 
             {fogStyle === "player" && fogEnabled && (
@@ -669,7 +857,7 @@ export function BattleBoard(props: Props) {
                 />
               )}
 
-              {(tool === "reveal" || tool === "hide") && hoverCell && (
+              {(tool === "reveal" || tool === "hide" || tool === "build") && hoverCell && (
                 <circle
                   pointerEvents="none"
                   cx={ox + hoverCell.x * cell}
@@ -733,6 +921,114 @@ export function BattleBoard(props: Props) {
                 );
               })}
 
+              {features
+                .filter((f) => f.x2 != null && f.y2 != null)
+                .map((f) => {
+                  const a = toPx(f);
+                  const b = toPx({ x: f.x2!, y: f.y2! });
+                  const secret = f.kind === "secret_door";
+                  const color =
+                    f.state === "locked"
+                      ? "#b3261e"
+                      : secret
+                        ? "#b48cff"
+                        : f.state === "open"
+                          ? "#e8c07a"
+                          : "#7a4a1e";
+                  const tappable = !!onFeatureTap && tool === "move";
+                  const w = Math.max(3, cell * 0.16);
+                  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+                  return (
+                    <g
+                      key={f.id}
+                      data-feature-id={f.id}
+                      style={{
+                        cursor: tappable ? "pointer" : undefined,
+                        pointerEvents: tappable ? "auto" : "none",
+                      }}
+                      onClick={
+                        tappable
+                          ? (e) => {
+                              e.stopPropagation();
+                              onFeatureTap!(f);
+                            }
+                          : undefined
+                      }
+                      role={tappable ? "button" : undefined}
+                      aria-label={`${secret ? "Secret door" : "Door"}${f.label ? ` ${f.label}` : ""}, ${f.state ?? "closed"}${secret && !f.revealed ? ", players can't see it" : ""}`}
+                    >
+                      <line
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                        stroke="transparent"
+                        strokeWidth={cell * 0.6}
+                      />
+                      <line
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                        stroke="rgba(0,0,0,0.7)"
+                        strokeWidth={w + Math.max(2, cell * 0.05)}
+                        strokeLinecap="round"
+                      />
+                      <line
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                        stroke={color}
+                        strokeWidth={w}
+                        strokeLinecap="round"
+                        strokeDasharray={
+                          f.state === "open"
+                            ? `${cell * 0.12} ${cell * 0.5}`
+                            : secret && !f.revealed
+                              ? `${cell * 0.1} ${cell * 0.12}`
+                              : undefined
+                        }
+                      />
+                      {f.state === "locked" && (
+                        <text
+                          x={mid.x}
+                          y={mid.y + cell * 0.12}
+                          fontSize={cell * 0.35}
+                          textAnchor="middle"
+                        >
+                          🔒
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+
+              {pings.map((pg) => {
+                const c = toPx(pg);
+                return (
+                  <g key={pg.id} pointerEvents="none" className="bt-ping">
+                    <circle
+                      cx={c.x}
+                      cy={c.y}
+                      r={cell * 0.6}
+                      fill="none"
+                      stroke={pg.color}
+                      strokeWidth={Math.max(2, 3 * counter)}
+                    />
+                    <circle
+                      cx={c.x}
+                      cy={c.y}
+                      r={cell * 0.6}
+                      fill="none"
+                      stroke={pg.color}
+                      strokeWidth={Math.max(2, 3 * counter)}
+                    />
+                    <circle cx={c.x} cy={c.y} r={Math.max(3, cell * 0.12)} fill={pg.color} />
+                  </g>
+                );
+              })}
+
               {shapeCells.length > 0 && (
                 <g pointerEvents="none" fill="rgba(255,106,0,0.28)">
                   {shapeCells.map((n) => (
@@ -776,6 +1072,40 @@ export function BattleBoard(props: Props) {
                       strokeWidth={2 * counter}
                       strokeDasharray={`${6 * counter} ${4 * counter}`}
                     />
+                  ) : shape.kind === "buildBox" ? (
+                    <rect
+                      x={ox + Math.floor(Math.min(shape.a.x, shape.b.x)) * cell}
+                      y={oy + Math.floor(Math.min(shape.a.y, shape.b.y)) * cell}
+                      width={
+                        (Math.ceil(Math.max(shape.a.x, shape.b.x)) -
+                          Math.floor(Math.min(shape.a.x, shape.b.x))) *
+                        cell
+                      }
+                      height={
+                        (Math.ceil(Math.max(shape.a.y, shape.b.y)) -
+                          Math.floor(Math.min(shape.a.y, shape.b.y))) *
+                        cell
+                      }
+                      fill="rgba(255,210,122,0.15)"
+                      stroke="#ffd27a"
+                      strokeWidth={2 * counter}
+                    />
+                  ) : shape.kind === "door" || shape.kind === "secretDoor" ? (
+                    (() => {
+                      const d = snapDoor(shape.a, shape.b, cols, rows);
+                      if (!d) return null;
+                      return (
+                        <line
+                          x1={toPx(d.a).x}
+                          y1={toPx(d.a).y}
+                          x2={toPx(d.b).x}
+                          y2={toPx(d.b).y}
+                          stroke={shape.kind === "door" ? "#e8c07a" : "#b48cff"}
+                          strokeWidth={Math.max(3, cell * 0.16)}
+                          strokeLinecap="round"
+                        />
+                      );
+                    })()
                   ) : shape.kind === "measure" ? (
                     <line
                       x1={toPx(shape.a).x}
@@ -838,6 +1168,37 @@ export function BattleBoard(props: Props) {
               );
             })}
 
+            {features
+              .filter((f) => f.x2 == null || f.y2 == null)
+              .map((f) => {
+                const q = toPx(f);
+                const tappable = !!onFeatureTap && (tool === "move" || tool === "measure");
+                const hiddenTrap = f.kind === "trap" && f.revealed === false;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    data-feature-id={f.id}
+                    className={`bt-pin bt-feature ${hiddenTrap ? "is-secret" : ""}`}
+                    style={{
+                      left: q.x,
+                      top: q.y,
+                      transform: `translate(-50%, -50%) scale(${counter})`,
+                      pointerEvents: tappable ? "auto" : "none",
+                    }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onFeatureTap?.(f);
+                    }}
+                    aria-label={`${f.kind === "trap" ? "Trap" : "Stairs or way out"}${f.label ? `: ${f.label}` : ""}${hiddenTrap ? " (players can't see it)" : ""}`}
+                  >
+                    <span aria-hidden>{f.kind === "trap" ? "⚠️" : "🪜"}</span>
+                    {f.label && <span className="bt-feature-label">{f.label}</span>}
+                  </button>
+                );
+              })}
+
             {tokens.map((t) => {
               const pos = dragPos?.id === t.id ? dragPos.p : t;
               const q = toPx(pos);
@@ -888,6 +1249,8 @@ export function BattleBoard(props: Props) {
             })}
           </div>
         )}
+
+        {weather !== "none" && !failed && <WeatherLayer weather={weather} />}
 
         {!failed && imageUrl && !loaded && (
           <div className="absolute inset-0 flex items-center justify-center text-xs italic text-[var(--color-muted)] pointer-events-none">
