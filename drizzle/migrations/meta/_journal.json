@@ -141,6 +141,13 @@
       "when": 1797974400000,
       "tag": "0019_ability_score_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798060800000,
+      "tag": "0020_party_chat",
+      "breakpoints": true
     }
   ]
 }

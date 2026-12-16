@@ -43,7 +43,7 @@ import { PlayerPartyLoot } from "./campaign/PartyLootPanel";
 import { PlayerHomebrewPanel } from "./campaign/HomebrewPanel";
 import { PlayerTurnBanner } from "./combat/PlayerTurnBanner";
 import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
-import { PlayerWhispersPanel } from "@/components/campaign/PlayerWhispersPanel";
+import { ChatToastWatcher, PlayerChatTab } from "@/components/campaign/PartyChat";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
 import { useShareRollsTo } from "@/components/DiceRoller";
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
@@ -135,7 +135,7 @@ export function Journal({
     ...(hasBattle ? [{ id: "battle", label: "🧭 Battle Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
-    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "whispers", label: "🤫 Whispers" }, { id: "rolls", label: "🎲 Rolls" }] : []),
+    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "chat", label: "💬 Party Chat" }, { id: "rolls", label: "🎲 Rolls" }] : []),
   ];
 
   // Does this character's DM have an active campaign map?
@@ -311,7 +311,7 @@ export function Journal({
     if (id === "loot") return <PlayerPartyLoot campaignIds={campaignIds} userId={userId} />;
     if (id === "homebrew") return <PlayerHomebrewPanel campaignIds={campaignIds} characterId={readOnly ? null : character.id} />;
     if (id === "chronicle") return <PlayerJournalPanel campaignIds={campaignIds} />;
-    if (id === "whispers") return <PlayerWhispersPanel campaignIds={campaignIds} userId={userId} />;
+    if (id === "chat") return <PlayerChatTab campaignIds={campaignIds} userId={userId} />;
     if (id === "rolls") return campaignIds[0] ? <PartyRollsFeed campaignId={campaignIds[0]} userId={userId} isDm={false} /> : null;
     return null;
   }
@@ -338,6 +338,7 @@ export function Journal({
       />
       {hasCampaign && <PlayerHandoutWatcher campaignIds={campaignIds} userId={userId} />}
       {hasCampaign && <RollToastWatcher campaignIds={campaignIds.slice(0, 1)} userId={userId} paused={tab === "rolls"} />}
+      {hasCampaign && <ChatToastWatcher campaignIds={campaignIds} userId={userId} paused={tab === "chat"} />}
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
           <div className="j-h text-lg md:text-xl shrink-0 j-glow-text hidden sm:block">Ember Codex</div>
