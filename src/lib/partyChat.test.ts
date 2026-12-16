@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cleanMessage, mergeById, personLabel, threadWith, unreadParty, unreadWhispers, whisperKey, whisperTargets,
+  chatName, cleanMessage, mergeById, personLabel, threadWith, unreadParty, unreadWhispers, whisperKey, whisperTargets,
   type ChatPerson, type PartyMessage, type WhisperMessage,
 } from "./partyChat";
 
@@ -20,6 +20,14 @@ describe("party chat", () => {
     expect(personLabel(people[0], true)).toBe("Brak");
     expect(personLabel(people[3], true)).toBe("Zed");
     expect(personLabel(undefined)).toBe("Someone who left");
+  });
+  it("adds the username only when two people show the same name", () => {
+    expect(chatName(people[0], people)).toBe("Brak");
+    const twins: ChatPerson[] = [...people, { user_id: "p4", display_name: "Omar", character_name: "Brak", is_dm: false }];
+    expect(chatName(twins[0], twins)).toBe("Brak (Sara)");
+    expect(chatName(twins[4], twins)).toBe("Brak (Omar)");
+    expect(chatName(twins[1], twins)).toBe("DM");
+    expect(personLabel(twins[4])).toBe("Brak (Omar)");
   });
   it("lists everyone else, DM first", () => {
     expect(whisperTargets(people, "me").map((p) => p.user_id)).toEqual(["dm", "p2", "p3"]);

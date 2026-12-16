@@ -21,6 +21,18 @@ export function personLabel(p: ChatPerson | undefined, short = false): string {
   return p.display_name || "Adventurer";
 }
 
+/**
+ * A short name that still tells people apart: the character name alone, unless
+ * someone else in the campaign shows the same short name, then with the player's
+ * username too ("Brak (Sara)").
+ */
+export function chatName(p: ChatPerson | undefined, people: ChatPerson[]): string {
+  if (!p) return personLabel(p);
+  const short = personLabel(p, true);
+  const clash = people.some((o) => o.user_id !== p.user_id && personLabel(o, true) === short);
+  return clash ? personLabel(p) : short;
+}
+
 /** Everyone I can write to secretly: the other people in the campaign, the DM first. */
 export function whisperTargets(people: ChatPerson[], me: string): ChatPerson[] {
   return people

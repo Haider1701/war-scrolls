@@ -32,6 +32,9 @@ import { revealSearchHit } from "@/lib/searchReveal";
 import { createStarterCampaign } from "@/lib/starterCampaign";
 import { FirstRunTour } from "@/components/FirstRunTour";
 import { SideSwitch } from "@/components/SideSwitch";
+import { MenuDrawer } from "@/components/MenuDrawer";
+import { openSide } from "@/lib/side";
+import { replayTours } from "@/lib/tour";
 import { GmNotifications } from "@/components/GmNotifications";
 import { useToast } from "@/components/Toast";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
@@ -97,7 +100,7 @@ export function useDmBadge(userId: string, isDm: boolean): number {
 }
 
 /** The Dungeon Master side: its own full page, separate from the player journal. */
-export function DmDashboard({ userId }: { userId: string }) {
+export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: () => void }) {
   // Background sounds stop when the DM leaves the DM screen.
   useEffect(() => () => stopAllSounds(), []);
   const [newCampaignOpen, setNewCampaignOpen] = useState(false);
@@ -125,6 +128,8 @@ export function DmDashboard({ userId }: { userId: string }) {
   const [view, setViewState] = useState<DmView>("roster");
   const [viewDir, setViewDir] = useState<"next" | "prev">("next");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const burgerRef = useRef<HTMLButtonElement>(null);
   const tabRowRef = useRef<HTMLDivElement>(null);
   const toast = useToast();
   const setView = (next: DmView) => {
@@ -391,8 +396,83 @@ export function DmDashboard({ userId }: { userId: string }) {
               <h2 className="j-h text-lg md:text-xl truncate">DM Dashboard</h2>
             </div>
           </div>
-          <SideSwitch current="dm" compact />
+          <div className="flex items-center gap-2 shrink-0">
+            <SideSwitch current="dm" compact />
+            <button
+              ref={burgerRef}
+              className="j-burger shrink-0"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+              aria-controls="dm-menu-drawer"
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <span /><span /><span />
+            </button>
+          </div>
         </header>
+        {menuOpen && (
+          <MenuDrawer
+            id="dm-menu-drawer"
+            label="Dungeon Master menu"
+            onClose={() => { setMenuOpen(false); burgerRef.current?.focus(); }}
+          >
+            {(close) => (
+              <>
+                <nav className="j-nav-group" aria-label="Sides">
+                  <button className="j-menu-item" onClick={() => { close(); openSide("player"); }}>
+                    <span><span aria-hidden="true">🎭 </span>Player Journal</span>
+                  </button>
+                  <button className="j-menu-item" onClick={() => { close(); openNewCampaign(); }}>
+                    <span><span aria-hidden="true">＋ </span>New Campaign</span>
+                  </button>
+                </nav>
+                {selected ? (
+                  <>
+                    <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mt-4 mb-2 truncate">{selected.campaign.name}</div>
+                    <nav className="j-nav-group" aria-label="Campaign pages">
+                      {DM_VIEW_TABS.map(([id, label]) => (
+                        <button
+                          key={id}
+                          className="j-menu-item"
+                          aria-current={view === id ? "page" : undefined}
+                          onClick={() => { close(); setView(id); }}
+                        >
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                      <button className="j-menu-item" onClick={() => { close(); openCampaign(null); }}>
+                        <span><span aria-hidden="true">← </span>All campaigns</span>
+                      </button>
+                    </nav>
+                  </>
+                ) : rows.length > 0 && (
+                  <>
+                    <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mt-4 mb-2">Campaigns</div>
+                    <nav className="j-nav-group" aria-label="Campaigns">
+                      {rows.map(({ campaign }) => (
+                        <button key={campaign.id} className="j-menu-item" onClick={() => { close(); setNewCampaignOpen(false); openCampaign(campaign.id); }}>
+                          <span className="truncate"><span aria-hidden="true">🛡️ </span>{campaign.name}</span>
+                        </button>
+                      ))}
+                    </nav>
+                  </>
+                )}
+                <nav className="j-nav-group mt-4" aria-label="Help">
+                  <button className="j-menu-item" onClick={() => { close(); replayTours(); }}>
+                    <span><span aria-hidden="true">❔ </span>Quick Tour</span>
+                  </button>
+                </nav>
+                <div className="border-t border-[rgba(255,106,0,0.2)] my-4" />
+                <nav className="j-nav-group" aria-label="Account">
+                  <button className="j-menu-item" onClick={onSignOut}>
+                    <span><span aria-hidden="true">🚪 </span>Sign Out</span>
+                  </button>
+                </nav>
+              </>
+            )}
+          </MenuDrawer>
+        )}
 
         {/* Two-panel body */}
         <div className="flex-1 flex min-h-0">

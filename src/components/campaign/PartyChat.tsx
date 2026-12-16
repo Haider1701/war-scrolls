@@ -4,7 +4,7 @@ import { useToast } from "@/components/Toast";
 import { friendlyError } from "@/lib/friendlyError";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import {
-  MAX_MESSAGE, PARTY, cleanMessage, mergeById, personLabel, readLastSeen, threadWith, unreadParty, unreadWhispers,
+  MAX_MESSAGE, PARTY, chatName, cleanMessage, mergeById, personLabel, readLastSeen, threadWith, unreadParty, unreadWhispers,
   whisperTargets, writeLastSeen,
   type ChatPerson, type ConversationKey, type PartyMessage, type WhisperMessage,
 } from "@/lib/partyChat";
@@ -172,7 +172,7 @@ export function PartyChat({ campaignId, userId, isDm }: { campaignId: string; us
       <div className="chat-layout">
         <nav className="chat-convs" aria-label="Conversations">
           {convButton(PARTY, "Whole party", open === PARTY ? 0 : partyUnread, false)}
-          {targets.map((p) => convButton(p.user_id, personLabel(p, true), unread[p.user_id] ?? 0, true))}
+          {targets.map((p) => convButton(p.user_id, personLabel(p), unread[p.user_id] ?? 0, true))}
           {targets.length === 0 && <p className="text-xs italic text-[var(--color-muted)] px-1">No one else has joined yet.</p>}
         </nav>
 
@@ -183,12 +183,12 @@ export function PartyChat({ campaignId, userId, isDm }: { campaignId: string; us
           <div className="chat-messages" aria-live="polite">
             {shown.length === 0 && (
               <p className="text-sm italic text-[var(--color-muted)]">
-                {open === PARTY ? "No party messages yet. Say hello to the table." : `No secret messages with ${personLabel(other, true)} yet.`}
+                {open === PARTY ? "No party messages yet. Say hello to the table." : `No secret messages with ${chatName(other, people)} yet.`}
               </p>
             )}
             {shown.map((m) => {
               const mine = m.sender_id === userId;
-              const who = mine ? "You" : personLabel(byId.get(m.sender_id), true);
+              const who = mine ? "You" : chatName(byId.get(m.sender_id), people);
               const canDelete = mine || (isDm && open === PARTY);
               const read = mine && "read_at" in m && m.read_at;
               return (
@@ -207,9 +207,9 @@ export function PartyChat({ campaignId, userId, isDm }: { campaignId: string; us
             <div ref={endRef} />
           </div>
           <form className="flex gap-2 mt-3" onSubmit={send}>
-            <label className="sr-only" htmlFor={`chat-${campaignId}`}>{open === PARTY ? "Message the party" : `Secret message to ${personLabel(other, true)}`}</label>
+            <label className="sr-only" htmlFor={`chat-${campaignId}`}>{open === PARTY ? "Message the party" : `Secret message to ${chatName(other, people)}`}</label>
             <textarea id={`chat-${campaignId}`} className="j-input flex-1 min-h-[48px]" rows={2} maxLength={MAX_MESSAGE}
-              placeholder={open === PARTY ? "Message the party…" : `Secret message to ${personLabel(other, true)}…`}
+              placeholder={open === PARTY ? "Message the party…" : `Secret message to ${chatName(other, people)}…`}
               value={draft} onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
             <button type="submit" className="j-btn min-h-[48px]" disabled={!draft.trim() || sending}>{sending ? "Sending…" : "Send"}</button>
