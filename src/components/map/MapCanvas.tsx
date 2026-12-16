@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PIN_META, type MapPin } from "@/lib/mapTypes";
+import type { PartySpot } from "@/lib/partyMap";
 
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 6;
@@ -19,6 +20,10 @@ type Props = {
   highlightIds?: string[];
   attributionFor?: (pin: MapPin) => string | undefined;
   onRetry?: () => void;
+  /** Where the party is (shown as a token everyone can see). */
+  party?: PartySpot | null;
+  /** DM only: adds the 🧭 Party tool; a click on the map moves the party there. */
+  onPlaceParty?: (xPercent: number, yPercent: number) => void;
 };
 
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
@@ -26,14 +31,15 @@ const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 /** Pannable / zoomable battle-map surface with percentage-positioned pins. */
 export function MapCanvas({
   imageUrl, pins, dmView, allowPinTool, onPlace, onPinClick,
-  freshIds = [], highlightIds = [], attributionFor, onRetry,
+  freshIds = [], highlightIds = [], attributionFor, onRetry, party, onPlaceParty,
 }: Props) {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [hover, setHover] = useState<string | null>(null);
-  const [tool, setTool] = useState<"select" | "pin">("select");
+  const [tool, setTool] = useState<"select" | "pin" | "party">("select");
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const stateRef = useRef({ zoom, offset });
@@ -42,7 +48,8 @@ export function MapCanvas({
   const pinchRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStart = useRef<{ dist: number; zoom: number; cx: number; cy: number } | null>(null);
 
-  const placing = !!allowPinTool && tool === "pin";
+  const placing = (!!allowPinTool && tool === "pin") || (!!onPlaceParty && tool === "party");
+  const showTools = !!allowPinTool || !!onPlaceParty;
 
   const zoomAt = useCallback((next: number, px: number, py: number) => {
     const { zoom: z, offset: o } = stateRef.current;
@@ -116,12 +123,30 @@ export function MapCanvas({
   }
 
   function onSurfaceClick(e: React.MouseEvent) {
-    if (!placing || !onPlace) return;
+    if (!placing) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    onPlace(clamp(x, 0, 100), clamp(y, 0, 100));
+    const x = clamp(((e.clientX - rect.left) / rect.width) * 100, 0, 100);
+    const y = clamp(((e.clientY - rect.top) / rect.height) * 100, 0, 100);
+    if (tool === "party") {
+      onPlaceParty?.(x, y);
+      setTool("select");
+      return;
+    }
+    onPlace?.(x, y);
   }
+
+  /** Zoom in on the party token. */
+  const findParty = () => {
+    const el = containerRef.current;
+    const img = imgRef.current;
+    if (!el || !img || !party) return;
+    const z = Math.max(stateRef.current.zoom, 2.5);
+    setZoom(z);
+    setOffset({
+      x: el.clientWidth / 2 - (party.x / 100) * img.clientWidth * z,
+      y: el.clientHeight / 2 - (party.y / 100) * img.clientHeight * z,
+    });
+  };
 
   const step = (f: number) => {
     const el = containerRef.current;
@@ -142,22 +167,35 @@ export function MapCanvas({
     <div ref={frameRef} className="flex flex-col h-full gap-2">
       {/* Toolbar */}
       <div className="flex items-center gap-2 flex-wrap">
-        {allowPinTool && (
-          <div className="flex gap-1.5">
+        {showTools && (
+          <div className="flex gap-1.5 flex-wrap">
             <button
               className={`j-map-tool ${tool === "select" ? "is-active" : ""}`}
               onClick={() => setTool("select")}
               aria-pressed={tool === "select"}
             >🖱️ Select</button>
-            <button
-              className={`j-map-tool ${tool === "pin" ? "is-active" : ""}`}
-              onClick={() => setTool("pin")}
-              aria-pressed={tool === "pin"}
-            >📍 Pin</button>
+            {allowPinTool && (
+              <button
+                className={`j-map-tool ${tool === "pin" ? "is-active" : ""}`}
+                onClick={() => setTool("pin")}
+                aria-pressed={tool === "pin"}
+              >📍 Pin</button>
+            )}
+            {onPlaceParty && (
+              <button
+                className={`j-map-tool ${tool === "party" ? "is-active" : ""}`}
+                onClick={() => setTool("party")}
+                aria-pressed={tool === "party"}
+                title="Click the map to move the party marker"
+              >🧭 Move party</button>
+            )}
           </div>
         )}
         <div className="flex-1" />
-        <div className="flex gap-1.5">
+        <div className="flex gap-1.5 flex-wrap">
+          {party && (
+            <button className="j-map-tool" onClick={findParty}>🧭 Find party</button>
+          )}
           <button className="j-map-tool" onClick={() => step(1.3)} aria-label="Zoom in">＋ Zoom In</button>
           <button className="j-map-tool" onClick={() => step(1 / 1.3)} aria-label="Zoom out">－ Zoom Out</button>
           <button className="j-map-tool" onClick={reset}>⊙ Reset</button>
@@ -198,6 +236,7 @@ export function MapCanvas({
             >
               <div className="relative" onClick={onSurfaceClick}>
                 <img
+                  ref={imgRef}
                   src={imageUrl}
                   alt="Campaign map"
                   className="block w-full h-auto pointer-events-none rounded-lg"
@@ -241,6 +280,22 @@ export function MapCanvas({
                     </button>
                   );
                 })}
+                {party && (
+                  <div
+                    className="j-party-token"
+                    style={{
+                      left: `${party.x}%`,
+                      top: `${party.y}%`,
+                      transform: `translate(-50%, -50%) scale(${1 / zoom})`,
+                    }}
+                    role="img"
+                    aria-label={party.label ? `The party is here: ${party.label}` : "The party is here"}
+                  >
+                    <span className="j-party-ring" aria-hidden />
+                    <span className="j-party-dot" aria-hidden>🧭</span>
+                    {party.label && <span className="j-party-name">{party.label}</span>}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -259,7 +314,7 @@ export function MapCanvas({
         {placing && (
           <div className="absolute top-3 left-3 text-[10px] px-2 py-0.5 rounded-full z-10"
             style={{ background: "rgba(255,106,0,0.2)", border: "1px solid rgba(255,106,0,0.5)" }}>
-            📍 Click the map to place a pin
+            {tool === "party" ? "🧭 Click the map to move the party" : "📍 Click the map to place a pin"}
           </div>
         )}
       </div>

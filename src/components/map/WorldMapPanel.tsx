@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PIN_TYPES, type CampaignMap, type MapPin } from "@/lib/mapTypes";
-import { deleteMap, listMaps, listPins, renameMap, resolveMapUrl, setActiveMap, uploadMap } from "@/lib/mapApi";
+import {
+  clearPartySpot, deleteMap, listMaps, listPins, renameMap, resolveMapUrl, setActiveMap, setPartyLabel, setPartySpot, uploadMap,
+} from "@/lib/mapApi";
+import { cleanPartyLabel, movedAgo, partySpot, PARTY_LABEL_MAX } from "@/lib/partyMap";
+import { friendlyError } from "@/lib/friendlyError";
 import { MapCanvas } from "./MapCanvas";
 import { PinEditor, type SessionOption } from "./PinEditor";
 
@@ -25,6 +29,34 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const active = maps.find((m) => m.id === mapId) ?? null;
+  const party = partySpot(active);
+  const [placeDraft, setPlaceDraft] = useState("");
+  useEffect(() => { setPlaceDraft(active?.party_label ?? ""); }, [active?.id, active?.party_label]);
+
+  /** Apply a party change on screen right away, then save it. */
+  async function saveParty(patch: Partial<CampaignMap>, save: () => Promise<{ error?: unknown }>) {
+    if (!active) return;
+    const before = maps;
+    setMaps((list) => list.map((m) => (m.id === active.id ? { ...m, ...patch, party_moved_at: new Date().toISOString() } : m)));
+    setErr(null);
+    const { error } = await save();
+    if (error) {
+      setMaps(before);
+      setErr(friendlyError(error, "move the party marker"));
+      return;
+    }
+    // Read the saved row back (for the database's time stamp) without reloading the map images.
+    const { data } = await db.from("campaign_maps").select("*").eq("id", active.id).maybeSingle();
+    if (data) setMaps((list) => list.map((m) => (m.id === data.id ? (data as CampaignMap) : m)));
+  }
+
+  async function savePlaceName() {
+    if (!active) return;
+    const label = cleanPartyLabel(placeDraft);
+    setPlaceDraft(label);
+    if (label === (active.party_label ?? "")) return;
+    await saveParty({ party_label: label }, () => setPartyLabel(active.id, label));
+  }
 
   const loadMaps = useCallback(async () => {
     const list = await listMaps(campaignId);
@@ -211,6 +243,44 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
         </div>
       )}
 
+      {active && (
+        <div className="j-card !p-3 space-y-2" aria-label="Party marker">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="j-h text-base">🧭 Party marker</div>
+            <span className="text-xs text-[var(--color-muted)]">
+              {party
+                ? <>On this map{party.movedAt ? ` · moved ${movedAgo(party.movedAt)}` : ""}</>
+                : "Not placed. Press 🧭 Move party, then click the map."}
+            </span>
+            <div className="flex-1" />
+            {party && (
+              <button className="j-btn j-btn-ghost !py-1 !px-3 text-xs" onClick={() => saveParty({ party_x: null, party_y: null, party_label: "" }, () => clearPartySpot(active.id))}>
+                Remove marker
+              </button>
+            )}
+          </div>
+          {party && (
+            <label className="flex items-center gap-2 text-sm">
+              <span className="shrink-0">Place name</span>
+              <input
+                className="j-input flex-1 min-w-0"
+                value={placeDraft}
+                maxLength={PARTY_LABEL_MAX}
+                placeholder="e.g. Near Waterdeep, the Sword Coast"
+                onChange={(e) => setPlaceDraft(e.target.value)}
+                onBlur={savePlaceName}
+                onKeyDown={(e) => { if (e.key === "Enter") (e.currentTarget as HTMLInputElement).blur(); }}
+              />
+            </label>
+          )}
+          {!active.is_active && (
+            <div className="text-xs text-[var(--color-muted)] italic">
+              Players only see the Active map. Press Set Active on this map to show them the marker.
+            </div>
+          )}
+        </div>
+      )}
+
       {active && urls[active.id] && (
         <div className="h-[70vh] min-h-[520px]">
           <MapCanvas
@@ -220,6 +290,8 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
             allowPinTool
             freshIds={fresh}
             attributionFor={(p) => (p.placed_by === "player" && p.character_id ? names[p.character_id] : undefined)}
+            party={party}
+            onPlaceParty={(x, y) => saveParty({ party_x: x, party_y: y }, () => setPartySpot(active.id, x, y))}
             onRetry={loadMaps}
             onPlace={(x, y) => setEditing({ x_percent: x, y_percent: y, is_visible_to_players: true })}
             onPinClick={(p) => setEditing(p)}
