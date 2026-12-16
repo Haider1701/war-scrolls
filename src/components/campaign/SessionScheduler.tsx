@@ -4,6 +4,7 @@ import { ANSWER_LABELS, bestOption, calendarLink, cleanOptions, formatSessionTim
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";
 import { useToast } from "@/components/Toast";
+import { notifyDiscord } from "@/lib/discordClient";
 
 const db = supabase as any;
 
@@ -57,7 +58,11 @@ export function SessionScheduler({ campaignId, userId, isDm, myName, campaignNam
 
   async function pick(poll: Poll, iso: string | null) {
     const { error: e } = await db.from("campaign_session_polls").update({ chosen_at: iso, closed: iso !== null }).eq("id", poll.id);
-    if (e) setError(friendlyError(e, "pick that time")); else { toast(iso ? `🗓️ Next session set: ${formatSessionTime(iso)}` : "Poll opened again"); void load(); }
+    if (e) setError(friendlyError(e, "pick that time")); else {
+      toast(iso ? `🗓️ Next session set: ${formatSessionTime(iso)}` : "Poll opened again");
+      if (iso && isDm) notifyDiscord(campaignId, "picked", poll.id, toast);
+      void load();
+    }
   }
 
   async function remove(poll: Poll) {
@@ -81,7 +86,7 @@ export function SessionScheduler({ campaignId, userId, isDm, myName, campaignNam
     </div>}
     {loaded && !notReady && polls.length === 0 && <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">{isDm ? "No date polls yet. Suggest a few times to get started." : "No date poll yet. Your DM will suggest some times."}</div>}
     {polls.map((poll) => <PollCard key={poll.id} poll={poll} votes={votes.filter((v) => v.poll_id === poll.id)} userId={userId} isDm={isDm} onAnswer={answer} onPick={pick} onRemove={remove} />)}
-    {creating && <NewPollDialog campaignId={campaignId} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); void load(); toast("🗓️ Times sent to your group"); }} />}
+    {creating && <NewPollDialog campaignId={campaignId} onClose={() => setCreating(false)} onCreated={(pollId) => { setCreating(false); void load(); toast("🗓️ Times sent to your group"); if (pollId) notifyDiscord(campaignId, "poll", pollId, toast); }} />}
   </section>;
 }
 
@@ -122,7 +127,7 @@ function PollCard({ poll, votes, userId, isDm, onAnswer, onPick, onRemove }: {
   </article>;
 }
 
-function NewPollDialog({ campaignId, onClose, onCreated }: { campaignId: string; onClose: () => void; onCreated: () => void }) {
+function NewPollDialog({ campaignId, onClose, onCreated }: { campaignId: string; onClose: () => void; onCreated: (pollId: string | null) => void }) {
   const [title, setTitle] = useState("Next session");
   const [note, setNote] = useState("");
   const [rows, setRows] = useState<{ date: string; time: string }[]>([{ date: "", time: "19:00" }, { date: "", time: "19:00" }, { date: "", time: "19:00" }]);
@@ -132,9 +137,9 @@ function NewPollDialog({ campaignId, onClose, onCreated }: { campaignId: string;
   async function create() {
     if (!title.trim() || options.length === 0) return;
     setBusy(true); setError("");
-    const { error: e } = await db.from("campaign_session_polls").insert({ campaign_id: campaignId, title: title.trim().slice(0, 120), note: note.trim() || null, options });
+    const { data: created, error: e } = await db.from("campaign_session_polls").insert({ campaign_id: campaignId, title: title.trim().slice(0, 120), note: note.trim() || null, options }).select("id").maybeSingle();
     setBusy(false);
-    if (e) setError(isNotSetUp(e) ? NOT_SET_UP : friendlyError(e, "send the times")); else onCreated();
+    if (e) setError(isNotSetUp(e) ? NOT_SET_UP : friendlyError(e, "send the times")); else onCreated((created as { id?: string } | null)?.id ?? null);
   }
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label="Suggest session times">
     <div className="j-page w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-3">
