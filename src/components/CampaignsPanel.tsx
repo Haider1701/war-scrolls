@@ -1,3 +1,4 @@
+import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Campaign, CampaignMember, Character, MembershipView } from "@/lib/types";
@@ -201,6 +202,9 @@ export function CampaignsPanel({
           </div>
         )}
       </div>
+
+      {/* CO-DM OR WATCH */}
+      <JoinWithCodeCard userId={userId} />
 
       {/* MY MEMBERSHIPS */}
       {memberships.length > 0 && (

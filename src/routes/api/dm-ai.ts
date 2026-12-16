@@ -51,7 +51,7 @@ export const Route = createFileRoute("/api/dm-ai")({
         const style = typeof fields.style === "string" ? fields.style.slice(0, 80) : "";
         if (!campaignId || !description || (mode === "recap" && !style)) return json({ error: "Fill in the required details before generating." }, 400);
         const { data: campaign } = await client.from("campaigns").select("id").eq("id", campaignId).eq("dm_user_id", auth.user.id).maybeSingle();
-        if (!campaign) return json({ error: "Choose a campaign you manage to use these tools." }, 403);
+        if (!campaign) return json({ error: "Only the campaign's main DM can use these AI tools." }, 403);
 
         let usage = await client.rpc("consume_dm_ai_usage", { _campaign_id: campaignId });
         // PGRST202: the database hasn't been updated with the campaign-checked

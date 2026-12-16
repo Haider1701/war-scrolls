@@ -1,3 +1,4 @@
+import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { type Character, MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
@@ -21,6 +22,7 @@ export function CharacterSelect({
   const [confirming, setConfirming] = useState<Character | null>(null);
   const [deleting, setDeleting] = useState(false);
   const isDm = useIsDm(userId);
+  const [codeOpen, setCodeOpen] = useState(false);
   const dmBadge = useDmBadge(userId, isDm);
 
   const players = characters.filter((c) => c.character_type === "player");
@@ -116,6 +118,11 @@ export function CharacterSelect({
             All slots full. Delete a character to make room.
           </div>
         )}
+        <div className="max-w-md mx-auto mt-8">
+          {codeOpen
+            ? <div className="j-card"><JoinWithCodeCard userId={userId} /></div>
+            : <div className="text-center"><button className="j-btn j-btn-ghost text-xs" onClick={() => setCodeOpen(true)}>🔑 Have a co-DM or watch code?</button></div>}
+        </div>
       </div>
 
 

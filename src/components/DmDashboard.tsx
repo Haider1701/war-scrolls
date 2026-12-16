@@ -42,6 +42,9 @@ import { useToast } from "@/components/Toast";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
 import { ChatToastWatcher, PartyChat } from "@/components/campaign/PartyChat";
 import { DiscordSettings } from "@/components/campaign/DiscordSettings";
+import { CampaignHelpersCard } from "@/components/codm/CampaignHelpersCard";
+import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
+import { loadCoDmCampaignIds, removeHelper } from "@/lib/coDm";
 
 const DM_VIEWS = ["roster", "party", "map", "battle", "journal", "combat", "chat", "rolls", "schedule", "quests", "handouts", "lore", "loot", "shops", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
@@ -65,6 +68,8 @@ type CampaignWithMembers = {
   members: Member[];
   sessionCount: number;
   pendingHomebrew: number;
+  /** False when this user helps run the campaign as a co-DM. */
+  isOwner: boolean;
 };
 
 type SheetBundle = {
@@ -131,6 +136,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
   const [viewDir, setViewDir] = useState<"next" | "prev">("next");
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const tabRowRef = useRef<HTMLDivElement>(null);
   const toast = useToast();
@@ -142,8 +148,12 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data: camps } = await db.from("campaigns").select("*").eq("dm_user_id", userId).order("created_at", { ascending: false });
-    const campaigns = (camps ?? []) as Campaign[];
+    const coDmIds = await loadCoDmCampaignIds(userId);
+    const [{ data: camps }, { data: helped }] = await Promise.all([
+      db.from("campaigns").select("*").eq("dm_user_id", userId).order("created_at", { ascending: false }),
+      coDmIds.length ? db.from("campaigns").select("*").in("id", coDmIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
+    ]);
+    const campaigns = [...((camps ?? []) as Campaign[]), ...((helped ?? []) as Campaign[]).filter((c) => c.dm_user_id !== userId)];
     if (campaigns.length === 0) { setRows([]); setLoading(false); return; }
     const campaignIds = campaigns.map((c) => c.id);
     const { data: mems } = await db.from("campaign_members").select("*").in("campaign_id", campaignIds);
@@ -188,7 +198,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
           pendingHomebrew += pendingByChar.get(m.character_id) ?? 0;
         }
       }
-      return { campaign: c, members, sessionCount, pendingHomebrew };
+      return { campaign: c, members, sessionCount, pendingHomebrew, isOwner: c.dm_user_id === userId };
     });
 
     setRows(out);
@@ -234,6 +244,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
       .channel("dm-dash-members-" + userId)
       .on("postgres_changes", { event: "*", schema: "public", table: "campaign_members" }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "campaigns", filter: `dm_user_id=eq.${userId}` }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "campaign_co_dms", filter: `user_id=eq.${userId}` }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "player_notifications", filter: `from_user_id=eq.${userId}` }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "combat_sessions" }, () => load())
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "characters" }, () => load())
@@ -428,6 +439,9 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                   <button className="j-menu-item" onClick={() => { close(); openNewCampaign(); }}>
                     <span><span aria-hidden="true">＋ </span>New Campaign</span>
                   </button>
+                  <button className="j-menu-item" onClick={() => { close(); openCampaign(null); setNewCampaignOpen(false); setCodeOpen(true); }}>
+                    <span><span aria-hidden="true">🔑 </span>Co-DM or watch code</span>
+                  </button>
                 </nav>
                 {selected ? (
                   <>
@@ -561,6 +575,13 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
 
           {/* Main area */}
           <main className="flex-1 overflow-y-auto">
+            {codeOpen && !selected && (
+              <section className="p-6 max-w-md mx-auto mt-10 j-card space-y-3" aria-label="Use a co-DM or watch code">
+                <div className="flex items-center gap-2"><h2 className="j-h text-xl flex-1">🔑 Co-DM or watch a game</h2><button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => setCodeOpen(false)}>Close</button></div>
+                <p className="text-xs text-[var(--color-muted)]">A DM can give you a code from their campaign's Settings page. A co-DM code lets you help run their game. A watch code lets you follow it without playing.</p>
+                <JoinWithCodeCard userId={userId} onJoinedCoDm={(id) => { setCodeOpen(false); void load().then(() => openCampaign(id)); }} />
+              </section>
+            )}
             {newCampaignOpen && !selected && (
               <form className="p-6 max-w-md mx-auto mt-10 j-card space-y-3" onSubmit={submitNewCampaign}>
                 <h2 className="j-h text-xl">New campaign</h2>
@@ -591,7 +612,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                 </div>
               </form>
             )}
-            {!selected && !loading && !newCampaignOpen && (
+            {!selected && !loading && !newCampaignOpen && !codeOpen && (
               <div className="p-6 text-center mt-20">
                 <div className="text-6xl mb-4">⚔️</div>
                 <h2 className="j-h text-2xl">Select a campaign or create your first one</h2>
@@ -619,7 +640,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                  <div className="flex items-start gap-3 flex-wrap">
                    <div className="min-w-0 flex-1">
                    <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Campaign</div>
-                   <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1><span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]">● Active</span></div>
+                   <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1>{!selected.isOwner && <span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(120,170,255,.4)] text-[rgb(150,190,255)]" title="You help run this campaign">🤝 Co-DM</span>}<span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]">● Active</span></div>
                   {selected.campaign.description && (
                     <p className="text-sm text-[var(--color-muted)] italic mt-1">{selected.campaign.description}</p>
                   )}
@@ -636,7 +657,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                     </button>
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`)}>🔗 Invite Link</button>
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)">🔍 Search</button>
-                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={regenerateCode}>⟳ Regenerate</button>
+                     {selected.isOwner && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={regenerateCode}>⟳ Regenerate</button>}
                   </div>
                    </div>
                 </div>
@@ -693,7 +714,9 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
                  {view === "monsters" && <MonsterLibrary campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "tools" && <DmToolsPanel campaignId={selected.campaign.id} userId={userId} members={selected.members} />}
-                 {view === "settings" && <div className="space-y-4"><section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your private DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Only you can read them.</p></section><DiscordSettings campaignId={selected.campaign.id} /></div>}
+                 {view === "settings" && (selected.isOwner
+                   ? <div className="space-y-4"><section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Players can't read them; your co-DMs can.</p></section><CampaignHelpersCard campaignId={selected.campaign.id} /><DiscordSettings campaignId={selected.campaign.id} /></div>
+                   : <CoDmSettings campaignId={selected.campaign.id} userId={userId} onLeft={() => { openCampaign(null); void load(); }} />)}
 
                 {view === "roster" && (<>
                 {/* Campaign Overview */}
@@ -762,6 +785,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                         requesting={requesting === m.membership_id}
                         requested={!!requested[m.membership_id]}
                         review={reviews ? (m.character_id ? reviews.get(m.character_id) ?? null : null) : undefined}
+                        coDm={!selected.isOwner}
                         onRequest={() => requestAccess(m, selected.campaign)}
                         onToggleLevelUp={async (v) => {
                           if (!m.character_id) return;
@@ -823,8 +847,10 @@ function StatBubble({ label, value, icon, accent }: { label: string; value: numb
   );
 }
 
-function RosterCard({ member, onView, onRequest, requesting, requested, onToggleLevelUp, review }: {
+function RosterCard({ member, onView, onRequest, requesting, requested, onToggleLevelUp, review, coDm }: {
   member: Member; onView: () => void; onRequest: () => void; requesting: boolean; requested: boolean;
+  /** Co-DMs can't read players' sheets; those stay with the main DM. */
+  coDm?: boolean;
   onToggleLevelUp: (pending: boolean) => void;
   /** Undefined while reviews can't be read; null when this sheet has no review yet. */
   review?: CampaignReview | null;
@@ -924,7 +950,7 @@ function RosterCard({ member, onView, onRequest, requesting, requested, onToggle
             </div>
           </>
         ) : (
-          <div className="text-[11px] italic text-[var(--color-muted)] mt-2">No character linked yet.</div>
+          <div className="text-[11px] italic text-[var(--color-muted)] mt-2">{coDm && member.character_id ? "Character sheets stay with the main DM. The Party tab shows everyone's health." : "No character linked yet."}</div>
         )}
       </div>
     </div>
@@ -1165,5 +1191,24 @@ function ReviewBadgeChip({ review }: { review: CampaignReview | null }) {
         {b.tone === "good" ? "✅ " : b.tone === "warn" ? "✏️ " : ""}{b.label}
       </span>
     </div>
+  );
+}
+
+/** What a co-DM sees on the Settings page: what they can do, and a way to step down. */
+function CoDmSettings({ campaignId, userId, onLeft }: { campaignId: string; userId: string; onLeft: () => void }) {
+  const [error, setError] = useState("");
+  async function leave() {
+    if (!window.confirm("Stop being a co-DM of this campaign?")) return;
+    const e = await removeHelper(campaignId, { user_id: userId, role: "co_dm" });
+    if (e) { setError(e); return; }
+    onLeft();
+  }
+  return (
+    <section className="j-card space-y-2">
+      <h3 className="j-h text-lg">🤝 You're a co-DM here</h3>
+      <p className="text-sm text-[var(--color-muted)]">You can run maps, combat, quests, handouts, lore, loot, shops, sounds and chat. The main DM keeps the campaign settings, invites, Discord, AI tools and players' private sheets.</p>
+      {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
+      <button className="j-btn j-btn-ghost" onClick={() => void leave()}>Stop being co-DM</button>
+    </section>
   );
 }
