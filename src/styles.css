@@ -288,7 +288,10 @@ input:focus, textarea:focus { outline: none; }
 }
 .j-turn-overlay[hidden] { display: none; }
 .j-curl-face { position: absolute; left: 0; top: 0; }
-.j-curl-flat { position: absolute; inset: 0; overflow: hidden; }
+/* Both pages are opaque, painted on the app's own background, so the page
+   underneath only shows where the fold has already uncovered it, never
+   through the gaps around the cards or below a shorter page. */
+.j-curl-flat, .j-curl-under { position: absolute; inset: 0; overflow: hidden; background: var(--color-coal); }
 /* The shadow the lifted page casts on the page it uncovers, along the fold. */
 .j-curl-reveal-shade {
   position: absolute; height: 70px; pointer-events: none;

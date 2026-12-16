@@ -126,7 +126,8 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
     let under: HTMLElement | null = null;
     let flatFace: HTMLElement;
     if (back) {
-      under = makeFace(snap.clone, snap.hiddenAbove, w);
+      under = div("j-curl-under");
+      under.append(makeFace(snap.clone, snap.hiddenAbove, w));
       const newHidden = Math.max(0, -now.top);
       flatFace = makeFace(copyPage(content), newHidden, w);
     } else {
