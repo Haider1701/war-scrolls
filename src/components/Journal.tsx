@@ -36,6 +36,10 @@ import { PlayerCombatTab } from "./combat/PlayerCombatTab";
 import { PlayerQuestPanel } from "./campaign/QuestPanels";
 import { PlayerHandoutPanel, PlayerHandoutWatcher } from "./campaign/HandoutPanels";
 import { PlayerLorePanel } from "./campaign/LorePanels";
+import { PlayerScheduler } from "./campaign/SessionScheduler";
+import { PlayerPartyLoot } from "./campaign/PartyLootPanel";
+import { PlayerHomebrewPanel } from "./campaign/HomebrewPanel";
+import { PlayerTurnBanner } from "./combat/PlayerTurnBanner";
 import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
 import { PlayerWhispersPanel } from "@/components/campaign/PlayerWhispersPanel";
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
@@ -122,7 +126,7 @@ export function Journal({
     ...(hasMap ? [{ id: "map", label: "Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
-    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "handouts", label: "📨 Handouts" }, { id: "lore", label: "📚 Lore" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "whispers", label: "🤫 Whispers" }] : []),
+    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "whispers", label: "🤫 Whispers" }] : []),
   ];
 
   // Does this character's DM have an active campaign map?
@@ -175,8 +179,8 @@ export function Journal({
   useEffect(() => {
     if (tab === "map" && !hasMap) setTab("cover");
     if (tab === "combat" && !hasCombat) setTab("cover");
-    if (tab === "party" && !hasCampaign) setTab("cover");
-  }, [hasMap, hasCombat, tab]);
+    if (["party", "schedule", "loot", "homebrew"].includes(tab) && !hasCampaign) setTab("cover");
+  }, [hasMap, hasCombat, hasCampaign, tab]);
 
   // "View on Map" from the Sessions tab
   useEffect(() => {
@@ -282,6 +286,9 @@ export function Journal({
     if (id === "quests") return <PlayerQuestPanel campaignIds={campaignIds} />;
     if (id === "handouts") return <PlayerHandoutPanel campaignIds={campaignIds} userId={userId} />;
     if (id === "lore") return <PlayerLorePanel campaignIds={campaignIds} />;
+    if (id === "schedule") return <PlayerScheduler campaignIds={campaignIds} userId={userId} myName={character.name || "Player"} />;
+    if (id === "loot") return <PlayerPartyLoot campaignIds={campaignIds} userId={userId} />;
+    if (id === "homebrew") return <PlayerHomebrewPanel campaignIds={campaignIds} characterId={readOnly ? null : character.id} />;
     if (id === "chronicle") return <PlayerJournalPanel campaignIds={campaignIds} />;
     if (id === "whispers") return <PlayerWhispersPanel campaignIds={campaignIds} userId={userId} />;
     return null;
@@ -429,6 +436,7 @@ export function Journal({
 
       <main className="max-w-6xl mx-auto p-3 md:p-8">
         <div className="relative">
+          {hasCombat && !readOnly && (menuPage || tab !== "combat") && <PlayerTurnBanner userId={userId} characterId={character.id} onOpen={() => go("combat")} />}
           <PageTurn pageKey={menuPage ? `menu:${menuPage}` : tab} direction={turnDir}>
             <div
               id="journal-page"
