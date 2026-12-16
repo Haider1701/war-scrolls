@@ -41,6 +41,7 @@ import { PlayerHandoutPanel, PlayerHandoutWatcher } from "./campaign/HandoutPane
 import { PlayerLorePanel } from "./campaign/LorePanels";
 import { PlayerScheduler } from "./campaign/SessionScheduler";
 import { PlayerPartyLoot } from "./campaign/PartyLootPanel";
+import { PlayerShopsPanel } from "./campaign/ShopsPanel";
 import { PlayerHomebrewPanel } from "./campaign/HomebrewPanel";
 import { PlayerTurnBanner } from "./combat/PlayerTurnBanner";
 import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
@@ -136,7 +137,7 @@ export function Journal({
     ...(hasBattle ? [{ id: "battle", label: "🧭 Battle Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
-    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "chat", label: "💬 Party Chat" }, { id: "rolls", label: "🎲 Rolls" }] : []),
+    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "shops", label: "🛒 Shops" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "chat", label: "💬 Party Chat" }, { id: "rolls", label: "🎲 Rolls" }] : []),
   ];
 
   // Does this character's DM have an active campaign map?
@@ -190,7 +191,7 @@ export function Journal({
     if (tab === "map" && !hasMap) setTab("cover");
     if (tab === "battle" && !hasBattle) setTab("cover");
     if (tab === "combat" && !hasCombat) setTab("cover");
-    if (["party", "schedule", "loot", "homebrew"].includes(tab) && !hasCampaign) setTab("cover");
+    if (["party", "schedule", "loot", "shops", "homebrew"].includes(tab) && !hasCampaign) setTab("cover");
   }, [hasMap, hasBattle, hasCombat, hasCampaign, tab]);
 
   // A battle map pin opens its Lore page.
@@ -310,6 +311,7 @@ export function Journal({
     if (id === "lore") return <PlayerLorePanel campaignIds={campaignIds} openId={lorePageId} />;
     if (id === "schedule") return <PlayerScheduler campaignIds={campaignIds} userId={userId} myName={character.name || "Player"} />;
     if (id === "loot") return <PlayerPartyLoot campaignIds={campaignIds} userId={userId} />;
+    if (id === "shops") return <PlayerShopsPanel campaignIds={campaignIds} characterId={character.id} readOnly={readOnly} />;
     if (id === "homebrew") return <PlayerHomebrewPanel campaignIds={campaignIds} characterId={readOnly ? null : character.id} />;
     if (id === "chronicle") return <PlayerJournalPanel campaignIds={campaignIds} />;
     if (id === "chat") return <PlayerChatTab campaignIds={campaignIds} userId={userId} />;

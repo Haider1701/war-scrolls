@@ -125,14 +125,14 @@ BEGIN
   IF me IS NULL THEN RAISE EXCEPTION 'Sign in first' USING ERRCODE = '42501'; END IF;
   IF NOT public.can_see_handout(_handout_id) THEN RAISE EXCEPTION 'That handout is not yours to solve' USING ERRCODE = '42501'; END IF;
   SELECT * INTO lk FROM public.handout_locks WHERE handout_id = _handout_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'That handout has no puzzle' USING ERRCODE = 'P0002'; END IF;
+  IF NOT FOUND THEN RAISE EXCEPTION 'That handout has no puzzle'; END IF;
   IF lk.solved_at IS NOT NULL THEN
     RETURN jsonb_build_object('correct', true, 'already', true, 'solved_by', lk.solved_by_name);
   END IF;
-  IF g = '' THEN RAISE EXCEPTION 'Type an answer first' USING ERRCODE = '22023'; END IF;
+  IF g = '' THEN RAISE EXCEPTION 'Type an answer first'; END IF;
   SELECT count(*) INTO recent FROM public.handout_guesses
     WHERE handout_id = _handout_id AND user_id = me AND created_at > now() - interval '10 minutes';
-  IF recent >= 15 THEN RAISE EXCEPTION 'Too many guesses. Wait a few minutes and try again.' USING ERRCODE = '54000'; END IF;
+  IF recent >= 15 THEN RAISE EXCEPTION 'Too many guesses. Wait a few minutes and try again.'; END IF;
 
   SELECT coalesce(nullif(btrim(c.name), ''), nullif(btrim(p.display_name), '')) INTO who
     FROM public.campaign_members m
