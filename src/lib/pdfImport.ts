@@ -6,6 +6,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "./types";
 import { SKILL_LIST, SAVE_LIST, profBonusForLevel, parseLevel } from "./types";
+import { PLAYER_SCORE_CAP, SCORE_CEILING, limitScores } from "./abilityScores";
 
 const db = supabase as any;
 
@@ -186,6 +187,9 @@ export async function importCharacterPdf(file: File, character: Character): Prom
   }
   track("Ability scores", anyScore);
   if (anyScore) {
+    // Same limits as the sheet and the database: players stop at 20 below level 20.
+    const cap = character.character_type === "npc" || level >= 20 ? SCORE_CEILING : PLAYER_SCORE_CAP;
+    Object.assign(scores, limitScores(scores, cap));
     const existing = (await db.from("ability_scores").select("id").eq("character_id", id).maybeSingle()).data;
     if (existing) await db.from("ability_scores").update(scores).eq("character_id", id);
     else await db.from("ability_scores").insert({ character_id: id, ...scores });

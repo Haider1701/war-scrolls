@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
 import { BackupError, buildBackup, withoutOptional, type Backup, type BackupTable } from "./characterBackup";
+import { limitScores, sheetScoreCap } from "./abilityScores";
 
 const db = supabase as any;
 type Row = Record<string, unknown>;
@@ -60,7 +61,13 @@ export async function restoreCharacter(userId: string, b: Backup): Promise<strin
 
   // The sheet's one-row tables. The create wizard always makes these, so make empty ones when missing.
   await Promise.all([
-    insert("ability_scores", own(b.ability_scores ?? {})),
+    // Scores outside the limits (1 to 20 for players below level 20) are brought inside them,
+    // the same check the database makes.
+    insert("ability_scores", own(limitScores(b.ability_scores ?? {}, sheetScoreCap({
+      isNpc: type === "npc",
+      classLevel: typeof b.character.class_level === "string" ? b.character.class_level : "",
+      classLevel2: typeof b.character.class_level_2 === "string" ? b.character.class_level_2 : "",
+    })))),
     insert("spell_meta", own(b.spell_meta ?? {})),
     insert("currency", own(b.currency ?? {})),
     insert("traits", own(b.traits ?? {})),

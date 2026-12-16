@@ -5,6 +5,8 @@ import { abilityMod, fmtMod } from "@/lib/types";
 import { Embers } from "./Embers";
 import { CharacterGallery } from "./CharacterGallery";
 import { useToast } from "./Toast";
+import { ScoreInput } from "./ScoreInput";
+import { SCORE_CEILING, SCORE_FLOOR, clampInt } from "@/lib/abilityScores";
 import { SideSwitch } from "./SideSwitch";
 
 const db = supabase as any;
@@ -45,6 +47,7 @@ export function NpcPage({
     await db.from("characters").update(p).eq("id", n.id);
   }
   async function patchScore(k: keyof typeof scores, v: number) {
+    v = clampInt(v, SCORE_FLOOR, SCORE_CEILING, scores[k]);
     const s = { ...scores, [k]: v };
     setScores(s);
     await db.from("ability_scores").update({ [k]: v }).eq("character_id", n.id);
@@ -168,7 +171,7 @@ export function NpcPage({
                     {readOnly ? (
                       <div className="text-xl">{scores[k]}</div>
                     ) : (
-                      <input type="number" className="j-num text-lg my-1" value={scores[k]} onChange={(e) => patchScore(k, parseInt(e.target.value) || 0)} />
+                      <ScoreInput className="j-num text-lg my-1" value={scores[k]} min={SCORE_FLOOR} max={SCORE_CEILING} onCommit={(v) => void patchScore(k, v)} />
                     )}
                     <div className="j-glow-text text-xs">{fmtMod(abilityMod(scores[k]))}</div>
                   </div>

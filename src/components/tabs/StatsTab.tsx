@@ -10,6 +10,10 @@ import { LevelUpButton } from "@/components/LevelUpModal";
 import { ClassResourcesPanel } from "@/components/ClassResourcesPanel";
 import { HelpTip } from "@/components/HelpTip";
 import { SKILL_HELP, type HelpKey } from "@/lib/fieldHelp";
+import { ScoreInput } from "@/components/ScoreInput";
+import { useToast } from "@/components/Toast";
+import { friendlyError } from "@/lib/friendlyError";
+import { SCORE_CEILING, SCORE_FLOOR, sheetScoreCap } from "@/lib/abilityScores";
 
 const db = supabase as any;
 
@@ -29,6 +33,11 @@ export function StatsTab({ character, onChange, readOnly }: {
   const [attacks, setAttacks] = useState<Attack[]>([]);
   const [skillProf, setSkillProf] = useState<Record<string, Skill>>({});
   const openRoll = useDiceRoller();
+  const toast = useToast();
+  // Players stop at 20 until level 20; higher scores (magic items) are set by the DM.
+  const scoreCap = sheetScoreCap({
+    isNpc: character.character_type === "npc", classLevel: character.class_level, classLevel2: character.class_level_2,
+  });
 
   useEffect(() => {
     (async () => {
@@ -47,9 +56,11 @@ export function StatsTab({ character, onChange, readOnly }: {
 
   async function setAbility(k: keyof Abilities, val: number) {
     if (!abilities) return;
+    const before = abilities;
     const next = { ...abilities, [k]: val };
     setAbilities(next);
-    await db.from("ability_scores").update({ [k]: val }).eq("character_id", character.id);
+    const { error } = await db.from("ability_scores").update({ [k]: val }).eq("character_id", character.id);
+    if (error) { setAbilities(before); toast(friendlyError(error, "change that score")); }
   }
 
   async function setHP(field: "hp_current" | "hp_max" | "armor_class" | "speed", val: number) {
@@ -181,7 +192,9 @@ export function StatsTab({ character, onChange, readOnly }: {
                 onClick={() => void openRoll({ kind: "skill", label: key.charAt(0).toUpperCase() + key.slice(1), modifier: abilityMod(score) })}
                 aria-label={`Roll a ${label} check (${fmtMod(abilityMod(score))})`} title={`Roll a ${label} check`}>{fmtMod(abilityMod(score))}</button>
               {readOnly ? <div className="text-[var(--color-muted)]">{score}</div> :
-                <input type="number" className="j-num" value={score} onChange={(e) => setAbility(key, parseInt(e.target.value) || 0)} />}
+                <ScoreInput className="j-num" ariaLabel={`${label} score`} value={score ?? 10} min={SCORE_FLOOR}
+                  max={Math.min(SCORE_CEILING, Math.max(scoreCap, score ?? 0))}
+                  onCommit={(v) => void setAbility(key, v)} />}
             </div>
           );
         })}
