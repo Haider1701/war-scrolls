@@ -14,6 +14,7 @@ import { ExportPdfModal } from "./pdf/ExportPdfModal";
 import { backupFileName } from "@/lib/characterBackup";
 import { downloadJson, exportCharacter } from "@/lib/characterBackupIo";
 import { TEXT_SIZES, applyTextSize, readTextSize, type TextSize } from "@/lib/a11y";
+import { TURN_STYLES, currentTurnStyle, readTurnStyle, saveTurnStyle, type TurnStyle } from "@/lib/pageTurn";
 
 const db = supabase as any;
 
@@ -48,6 +49,8 @@ export function SettingsPanel({
 
   const activeChar = characters.find((c) => c.id === activeCharacterId) ?? null;
   const [textSize, setTextSize] = useState<TextSize>(() => readTextSize());
+  const [turnStyle, setTurnStyle] = useState<TurnStyle>(() => readTurnStyle() ?? currentTurnStyle());
+  const reducedMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 
   useEffect(() => {
@@ -243,6 +246,29 @@ export function SettingsPanel({
                 </button>
               ))}
             </div>
+          </section>
+
+          {/* PAGE TURN */}
+          <section>
+            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2" id="page-turn-label">Page turn (this device)</div>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="page-turn-label">
+              {TURN_STYLES.map((t) => (
+                <button
+                  key={t.id}
+                  role="radio"
+                  aria-checked={turnStyle === t.id}
+                  title={t.hint}
+                  className={`j-btn ${turnStyle === t.id ? "" : "j-btn-ghost"}`}
+                  onClick={() => { setTurnStyle(t.id); saveTurnStyle(t.id); }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-[var(--color-muted)] mt-2">
+              {TURN_STYLES.find((t) => t.id === turnStyle)?.hint}
+              {reducedMotion && turnStyle === "book" && " Your device asks for less motion, so a gentle fade plays instead."}
+            </p>
           </section>
 
           {/* JOURNAL THEME */}
