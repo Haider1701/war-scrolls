@@ -31,6 +31,8 @@ import { useIsDm } from "@/lib/dmAccess";
 import { peekPendingJoin } from "@/lib/pendingJoin";
 import { Codex } from "./codex/Codex";
 import { PlayerMapTab } from "./map/PlayerMapTab";
+import { PlayerBattleMapTab } from "./battle/PlayerBattleMapTab";
+import { useSharedBattleMap } from "./battle/useSharedBattleMap";
 import { PlayerPartyTab } from "./party/PlayerPartyTab";
 import { PlayerCombatTab } from "./combat/PlayerCombatTab";
 import { PlayerQuestPanel } from "./campaign/QuestPanels";
@@ -109,6 +111,8 @@ export function Journal({
   const [hasCampaign, setHasCampaign] = useState(false);
   const [campaignIds, setCampaignIds] = useState<string[]>([]);
   const [unreadHandouts, setUnreadHandouts] = useState(0);
+  const hasBattle = !!useSharedBattleMap(campaignIds);
+  const [lorePageId, setLorePageId] = useState<string | null>(null);
   useEffect(() => {
     (supabase as any).from("campaign_members").select("campaign_id").eq("player_user_id", userId).eq("character_id", character.id)
       .then(({ data }: any) => {
@@ -128,6 +132,7 @@ export function Journal({
   const tabs = [
     ...TABS,
     ...(hasMap ? [{ id: "map", label: "Map" }] : []),
+    ...(hasBattle ? [{ id: "battle", label: "🧭 Battle Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
     ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "whispers", label: "🤫 Whispers" }, { id: "rolls", label: "🎲 Rolls" }] : []),
@@ -182,9 +187,20 @@ export function Journal({
 
   useEffect(() => {
     if (tab === "map" && !hasMap) setTab("cover");
+    if (tab === "battle" && !hasBattle) setTab("cover");
     if (tab === "combat" && !hasCombat) setTab("cover");
     if (["party", "schedule", "loot", "homebrew"].includes(tab) && !hasCampaign) setTab("cover");
-  }, [hasMap, hasCombat, hasCampaign, tab]);
+  }, [hasMap, hasBattle, hasCombat, hasCampaign, tab]);
+
+  // A battle map pin opens its Lore page.
+  useEffect(() => {
+    function onLore(e: Event) {
+      setLorePageId((e as CustomEvent<string>).detail);
+      setTab("lore");
+    }
+    window.addEventListener("ember:open-lore", onLore as EventListener);
+    return () => window.removeEventListener("ember:open-lore", onLore as EventListener);
+  }, []);
 
   // "View on Map" from the Sessions tab
   useEffect(() => {
@@ -289,7 +305,8 @@ export function Journal({
     if (id === "combat") return <PlayerCombatTab userId={userId} characterId={character.id} />;
     if (id === "quests") return <PlayerQuestPanel campaignIds={campaignIds} />;
     if (id === "handouts") return <PlayerHandoutPanel campaignIds={campaignIds} userId={userId} />;
-    if (id === "lore") return <PlayerLorePanel campaignIds={campaignIds} />;
+    if (id === "battle") return <PlayerBattleMapTab userId={userId} campaignIds={campaignIds} />;
+    if (id === "lore") return <PlayerLorePanel campaignIds={campaignIds} openId={lorePageId} />;
     if (id === "schedule") return <PlayerScheduler campaignIds={campaignIds} userId={userId} myName={character.name || "Player"} />;
     if (id === "loot") return <PlayerPartyLoot campaignIds={campaignIds} userId={userId} />;
     if (id === "homebrew") return <PlayerHomebrewPanel campaignIds={campaignIds} characterId={readOnly ? null : character.id} />;

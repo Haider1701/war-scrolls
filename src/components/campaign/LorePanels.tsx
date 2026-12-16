@@ -113,9 +113,11 @@ function LoreEditor({ page, pages, onClose, onSave }: { page: LorePage | null; p
   </div></div>;
 }
 
-export function PlayerLorePanel({ campaignIds }: { campaignIds: string[] }) {
+export function PlayerLorePanel({ campaignIds, openId = null }: { campaignIds: string[]; openId?: string | null }) {
   const [pages, setPages] = useState<LorePage[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(openId);
+  // A battle map pin can open a page here.
+  useEffect(() => { if (openId) setSelectedId(openId); }, [openId]);
   const [search, setSearch] = useState("");
   const load = useCallback(async () => {
     if (!campaignIds.length) { setPages([]); return; }
