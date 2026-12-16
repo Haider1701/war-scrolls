@@ -307,6 +307,7 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
           features={view.features ?? []}
           pings={pings}
           ownVision
+          unit={m.unit ?? "ft"}
           onFeatureTap={(f) => void onFeatureTap(f)}
           onRetry={() => {
             picRef.current = null;

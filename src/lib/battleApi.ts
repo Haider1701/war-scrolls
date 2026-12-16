@@ -8,6 +8,14 @@ import {
   tilesFromHex,
   tilesToHex,
 } from "./battleTiles";
+import {
+  snapshotChanges,
+  snapshotFeatures,
+  snapshotTokens,
+  type Move,
+  type SnapFeature,
+  type SnapToken,
+} from "./battleStory";
 
 const db = supabase as any;
 const BUCKET = "battle-maps";
@@ -35,6 +43,9 @@ export type BattleMap = {
   rev: number;
   lighting?: Lighting;
   weather?: Weather;
+  /** Round 3: "mi" makes it a travel map (feet_per_cell then means miles a square). */
+  unit?: "ft" | "mi";
+  auto_reveal?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -63,6 +74,11 @@ export type BattleToken = {
   light_ft?: number;
   /** How far this token sees in the dark (darkvision), in feet. Players only get their own. */
   vision_ft?: number;
+  /** Round 3 */
+  elevation_ft?: number;
+  conditions?: string[];
+  aura_ft?: number;
+  aura_color?: string;
   /** Player view only: this token is yours. */
   mine?: boolean;
 };
@@ -95,7 +111,7 @@ export type BattleMark = {
   mine?: boolean;
 };
 
-export type FeatureKind = "door" | "secret_door" | "trap" | "link";
+export type FeatureKind = "door" | "secret_door" | "trap" | "link" | "wall";
 export type DoorState = "open" | "closed" | "locked";
 
 export type BattleFeature = {
@@ -146,6 +162,8 @@ function friendly(err: { message?: string } | null | undefined, fallback: string
   if (/door not found/i.test(m)) return "That door isn't there any more.";
   if (/slow down|too fast|1 second/i.test(m)) return "One ping a second, please.";
   if (/squares don't match/i.test(m)) return "The map size changed. Reload and try again.";
+  if (/50 saved moments/i.test(m)) return "This map has 50 saved moments. Delete one first.";
+  if (/battle_conditions_ok|conditions_ok/i.test(m)) return "A token can have up to 8 conditions.";
   return m || fallback;
 }
 
@@ -734,4 +752,182 @@ async function createImageBitmapSafe(blob: Blob): Promise<HTMLImageElement | nul
   } catch {
     return null;
   }
+}
+
+// ---------------------------------------------------------------- round 3: replay
+
+export async function listMoves(mapId: string): Promise<Move[]> {
+  const { data } = await db
+    .from("battle_moves")
+    .select("id,token_id,x0,y0,x1,y1,round,at")
+    .eq("map_id", mapId)
+    .order("id", { ascending: true })
+    .limit(3000);
+  return ((data ?? []) as Move[]).map((m) => ({ ...m, id: Number(m.id) }));
+}
+
+export async function clearMoves(mapId: string) {
+  const { error } = await db.from("battle_moves").delete().eq("map_id", mapId);
+  return error ? friendly(error, "Couldn't clear the replay.") : null;
+}
+
+// ---------------------------------------------------------------- round 3: saved moments
+
+export type BattleSnapshot = {
+  id: string;
+  map_id: string;
+  name: string;
+  fog: string;
+  cols: number;
+  rows: number;
+  tokens: SnapToken[];
+  features: SnapFeature[];
+  lighting: Lighting;
+  weather: Weather;
+  created_at: string;
+};
+
+export async function listSnapshots(mapId: string): Promise<BattleSnapshot[]> {
+  const { data } = await db
+    .from("battle_snapshots")
+    .select("*")
+    .eq("map_id", mapId)
+    .order("created_at", { ascending: false });
+  return (data ?? []) as BattleSnapshot[];
+}
+
+export async function saveSnapshot(
+  map: BattleMap,
+  name: string,
+  fog: Uint8Array,
+  tokens: BattleToken[],
+  features: BattleFeature[],
+) {
+  const { data, error } = await db
+    .from("battle_snapshots")
+    .insert({
+      map_id: map.id,
+      campaign_id: map.campaign_id,
+      name: (name.trim() || "Saved moment").slice(0, 80),
+      fog: fogToHex(fog),
+      cols: map.cols,
+      rows: map.rows,
+      tokens: snapshotTokens(tokens),
+      features: snapshotFeatures(features),
+      lighting: map.lighting ?? "day",
+      weather: map.weather ?? "none",
+    })
+    .select("*")
+    .single();
+  return {
+    snapshot: data as BattleSnapshot | null,
+    error: error ? friendly(error, "Couldn't save this moment.") : null,
+  };
+}
+
+export async function deleteSnapshot(id: string) {
+  await db.from("battle_snapshots").delete().eq("id", id);
+}
+
+/** Put the map back the way it was: fog, token spots, doors, light and weather. */
+export async function restoreSnapshot(
+  map: BattleMap,
+  snap: BattleSnapshot,
+  now: { tokens: BattleToken[]; features: BattleFeature[] },
+  img?: HTMLImageElement,
+): Promise<{ error?: string; map?: BattleMap }> {
+  if (snap.cols !== map.cols || snap.rows !== map.rows)
+    return { error: "The map's grid changed since this moment was saved, so it can't go back." };
+  const ch = snapshotChanges(snap, now);
+  for (const t of ch.tokens) {
+    const err = await updateToken(t.id, { x: t.x, y: t.y, hidden: t.hidden });
+    if (err) return { error: err };
+  }
+  for (const f of ch.features) {
+    const err = await updateFeature(f.id, {
+      state: f.state as DoorState | null,
+      revealed: f.revealed,
+    });
+    if (err) return { error: err };
+  }
+  const { data, error } = await db
+    .from("battle_maps")
+    .update({ lighting: snap.lighting, weather: snap.weather })
+    .eq("id", map.id)
+    .select("*")
+    .single();
+  if (error || !data) return { error: friendly(error, "Couldn't restore.") };
+  return saveFog(data as BattleMap, fogFromHex(snap.fog, map.cols, map.rows), img);
+}
+
+// ---------------------------------------------------------------- round 3: cut a handout from the map
+
+export type CutMode = "players" | "all";
+
+/**
+ * Cut a box out of the map and file it as a map handout. "players" uses what the
+ * players can see now (hidden squares black); "all" uses the DM's full picture.
+ */
+export async function cutHandout(
+  map: BattleMap,
+  a: Pt,
+  b: Pt,
+  opts: { title: string; mode: CutMode; show: boolean; fog: Uint8Array; img?: HTMLImageElement },
+): Promise<{ error?: string; id?: string }> {
+  const x0 = Math.max(0, Math.min(a.x, b.x));
+  const y0 = Math.max(0, Math.min(a.y, b.y));
+  const x1 = Math.min(map.cols, Math.max(a.x, b.x));
+  const y1 = Math.min(map.rows, Math.max(a.y, b.y));
+  if (x1 - x0 < 0.5 || y1 - y0 < 0.5) return { error: "Drag a bigger box." };
+  let source: CanvasImageSource | null = null;
+  let scale = 1;
+  if (opts.mode === "players") {
+    const blob = map.image_path ? await buildPlayerPicture(map, opts.fog, opts.img) : null;
+    if (!blob) return { error: "Couldn't draw the map." };
+    source = await createImageBitmapSafe(blob);
+    scale = Math.min(1, 2048 / Math.max(map.width_px, map.height_px));
+  } else {
+    const url = opts.img ? null : await pictureUrl(map.image_path);
+    source = opts.img ?? (url ? await loadImage(url).catch(() => null) : null);
+  }
+  if (!source) return { error: "Couldn't draw the map." };
+  const sx = (map.offset_x + x0 * map.cell_px) * scale;
+  const sy = (map.offset_y + y0 * map.cell_px) * scale;
+  const sw = (x1 - x0) * map.cell_px * scale;
+  const sh = (y1 - y0) * map.cell_px * scale;
+  const k = Math.min(1, 1600 / Math.max(sw, sh));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(sw * k));
+  canvas.height = Math.max(1, Math.round(sh * k));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return { error: "Couldn't draw the map." };
+  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  const blob =
+    (await canvasToBlob(canvas, "image/webp", 0.86)) ??
+    (await canvasToBlob(canvas, "image/jpeg", 0.86));
+  if (!blob) return { error: "Couldn't draw the map." };
+  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  const path = `${map.campaign_id}/${Date.now()}_map-cut.${ext}`;
+  const up = await supabase.storage
+    .from("handouts")
+    .upload(path, blob, { contentType: blob.type, upsert: false });
+  if (up.error) return { error: friendly(up.error, "Upload failed.") };
+  const { data, error } = await db
+    .from("handouts")
+    .insert({
+      campaign_id: map.campaign_id,
+      title: (opts.title.trim() || `Part of ${map.name}`).slice(0, 120),
+      handout_type: "map",
+      content: null,
+      image_url: path,
+      is_revealed: opts.show,
+      revealed_at: opts.show ? new Date().toISOString() : null,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
+    await supabase.storage.from("handouts").remove([path]);
+    return { error: friendly(error, "Couldn't save the handout.") };
+  }
+  return { id: data.id as string };
 }
