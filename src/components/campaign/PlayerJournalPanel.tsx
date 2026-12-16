@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CampaignDateLine } from "./DmToolsPanel";
+import { RecapVotes } from "./RecapVotes";
 
 const db = supabase as any;
 
@@ -11,7 +12,7 @@ type Entry = { id: string; campaign_id: string; content: string; created_at: str
  * so on) from every campaign this character is in. Database rules already let
  * members read approved entries, so no extra permissions are needed.
  */
-export function PlayerJournalPanel({ campaignIds }: { campaignIds: string[] }) {
+export function PlayerJournalPanel({ campaignIds, userId }: { campaignIds: string[]; userId?: string }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -68,6 +69,7 @@ export function PlayerJournalPanel({ campaignIds }: { campaignIds: string[] }) {
               {entry.entry_type.replaceAll("_", " ")} · {new Date(entry.created_at).toLocaleDateString()}
             </div>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-7">{entry.content}</p>
+            {userId && <RecapVotes entryId={entry.id} campaignId={entry.campaign_id} userId={userId} />}
           </article>
         ))
       )}
