@@ -29,6 +29,26 @@ export function clearResetFlag(): void {
 }
 
 type Mode = "in" | "up" | "forgot" | "verify-signup" | "reset-code";
+/** Who sent the current code: our own code email, or the built-in email (which may only have a link). */
+type Source = "own" | "builtin";
+type ApiAnswer = { status: number; data: { error?: string; retryAfter?: number; fallback?: boolean } };
+
+/** Calls our code server. A 503 with fallback (or a missing route) means "use the built-in emails". */
+async function codeApi(body: Record<string, unknown>): Promise<ApiAnswer | "fallback"> {
+  try {
+    const res = await fetch("/api/auth-code", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    let data: ApiAnswer["data"] = {};
+    try { data = await res.json(); } catch { /* not JSON */ }
+    if ((res.status === 503 && data.fallback) || res.status === 404) return "fallback";
+    return { status: res.status, data };
+  } catch (e) {
+    return { status: 0, data: { error: codeErrorMessage(e, "send") } };
+  }
+}
 
 export function AuthScreen() {
   const [mode, setMode] = useState<Mode>("in");
@@ -41,6 +61,9 @@ export function AuthScreen() {
   const [pwErr, setPwErr] = useState("");
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [source, setSource] = useState<Source>("own");
+  const [newPw, setNewPw] = useState("");
+  const [newPw2, setNewPw2] = useState("");
 
   // Count down the wait before another code can be sent.
   useEffect(() => {
@@ -52,7 +75,7 @@ export function AuthScreen() {
   const isCodeStep = mode === "verify-signup" || mode === "reset-code";
 
   function go(next: Mode) {
-    setMode(next); setErr(""); setInfo(""); setPwErr(""); setCode("");
+    setMode(next); setErr(""); setInfo(""); setPwErr(""); setCode(""); setNewPw(""); setNewPw2("");
   }
 
   function validEmail(): boolean {
@@ -68,9 +91,18 @@ export function AuthScreen() {
     return ok;
   }
 
-  /** Sends (or re-sends) the email for the current code step. */
+  /** Sends (or re-sends) the email for the current code step: our own code email first, the built-in one if ours isn't set up. */
   async function sendCode(kind: "signup" | "recovery"): Promise<boolean> {
     const addr = email.trim();
+    const own = await codeApi({ action: "send", email: addr, purpose: kind });
+    if (own !== "fallback") {
+      setSource("own");
+      if (own.status === 200) { setCooldown(own.data.retryAfter ?? RESEND_COOLDOWN); return true; }
+      if (own.status === 429) setCooldown(own.data.retryAfter ?? RESEND_COOLDOWN);
+      setErr(own.data.error ?? "Couldn't send the email. Try again in a moment.");
+      return false;
+    }
+    setSource("builtin");
     const { error } = kind === "signup"
       ? await supabase.auth.resend({ type: "signup", email: addr, options: { emailRedirectTo: window.location.origin } })
       : await supabase.auth.resetPasswordForEmail(addr, { redirectTo: `${window.location.origin}/?reset=1` });
@@ -95,8 +127,9 @@ export function AuthScreen() {
 
   async function verify() {
     if (!isCompleteCode(code)) { setErr(`Enter the ${CODE_MIN}-digit code from the email.`); return; }
-    setLoading(true);
     const reset = mode === "reset-code";
+    if (source === "own") { await verifyOwn(reset); return; }
+    setLoading(true);
     // The reset screen needs this flag once the code signs the player in.
     if (reset) window.sessionStorage.setItem(RESET_KEY, "1");
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: reset ? "recovery" : "signup" });
@@ -107,6 +140,30 @@ export function AuthScreen() {
       return;
     }
     // Signed in: the page switches to the app (or to "choose a new password").
+  }
+
+  /** Checks a code from our own email, then signs the player in. */
+  async function verifyOwn(reset: boolean) {
+    if (reset) {
+      if (newPw.length < 6) { setErr("Password must be at least 6 characters."); return; }
+      if (newPw !== newPw2) { setErr("The two passwords don't match."); return; }
+    }
+    setLoading(true);
+    const addr = email.trim();
+    const res = await codeApi({ action: "verify", email: addr, purpose: reset ? "recovery" : "signup", code, ...(reset ? { password: newPw } : {}) });
+    if (res === "fallback" || res.status !== 200) {
+      setLoading(false);
+      setErr(res === "fallback" ? "Couldn't check that code. Try again in a moment." : (res.data.error ?? "Couldn't check that code. Try again in a moment."));
+      return;
+    }
+    const pw = reset ? newPw : password;
+    const { error } = pw ? await supabase.auth.signInWithPassword({ email: addr, password: pw }) : { error: new Error("no password") };
+    setLoading(false);
+    if (error) {
+      go("in");
+      setInfo(reset ? "Password changed. Sign in with your new password." : "Email verified. Sign in to continue.");
+    }
+    // Otherwise signed in: the page switches to the app.
   }
 
   async function submit(e: React.FormEvent) {
@@ -139,6 +196,20 @@ export function AuthScreen() {
           throw error;
         }
       } else {
+        const own = await codeApi({ action: "signup", email: email.trim(), password });
+        if (own !== "fallback") {
+          if (own.status === 200 || own.status === 429) {
+            setSource("own");
+            go("verify-signup");
+            setCooldown(own.data.retryAfter ?? RESEND_COOLDOWN);
+            if (own.status === 200) setInfo("Account created. We've sent a code to your email.");
+            else setErr(own.data.error ?? "Wait a minute before asking for another code.");
+          } else {
+            setErr(own.data.error ?? "Something went wrong. Try again in a moment.");
+          }
+          return;
+        }
+        setSource("builtin");
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(), password,
           options: { emailRedirectTo: window.location.origin },
@@ -177,7 +248,8 @@ export function AuthScreen() {
     : mode === "in" ? "Sign In"
     : mode === "up" ? "Create Account"
     : mode === "forgot" ? "Send Code"
-    : mode === "verify-signup" ? "Verify Email" : "Check Code";
+    : mode === "verify-signup" ? "Verify Email"
+    : source === "own" ? "Save New Password" : "Check Code";
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 relative">
@@ -204,8 +276,25 @@ export function AuthScreen() {
                   onChange={(e) => { setCode(normalizeCode(e.target.value)); if (err) setErr(""); }} />
               </label>
               <div id="code-help" className="text-[10px] text-[var(--color-muted)] italic">
-                Check your spam folder too. If the email has a link instead of a code, opening the link works as well.
+                {source === "own"
+                  ? "It works for 10 minutes. Check your spam folder too."
+                  : "Check your spam folder too. If the email has a link instead of a code, opening the link works as well."}
               </div>
+              {mode === "reset-code" && source === "own" && (
+                <>
+                  <label className="block mt-4 mb-3">
+                    <span className="text-sm text-[var(--color-muted)] block mb-1">New password</span>
+                    <input className="j-input" type="password" autoComplete="new-password" minLength={6} maxLength={72}
+                      value={newPw} onChange={(e) => { setNewPw(e.target.value); if (err) setErr(""); }} />
+                    <div className="text-[10px] text-[var(--color-muted)] mt-1 italic">At least 6 characters.</div>
+                  </label>
+                  <label className="block mb-2">
+                    <span className="text-sm text-[var(--color-muted)] block mb-1">Type it again</span>
+                    <input className="j-input" type="password" autoComplete="new-password" minLength={6} maxLength={72}
+                      value={newPw2} onChange={(e) => { setNewPw2(e.target.value); if (err) setErr(""); }} />
+                  </label>
+                </>
+              )}
             </>
           ) : (
             <>

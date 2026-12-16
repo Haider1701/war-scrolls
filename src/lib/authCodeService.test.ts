@@ -1,0 +1,201 @@
+import { describe, expect, it } from "vitest";
+import { createAuthCodeService, hashCode, makeCode, normalizeEmail, type AuthCodeDeps, type CodeRow, type Purpose } from "./authCodeService";
+import { buildCodeEmail, mailConfigFromEnv, sendWithBrevo } from "./authCodeEmail";
+
+type User = { id: string; email: string; password: string; confirmed: boolean };
+
+function fakeWorld(nextCodes: number[] = [123456]) {
+  let clock = Date.parse("2026-12-16T05:00:00Z");
+  let seq = 0;
+  const users: User[] = [];
+  const rows: (CodeRow & { ip: string | null })[] = [];
+  const sent: { to: string; code: string; purpose: Purpose }[] = [];
+  const queue = [...nextCodes];
+  const deps: AuthCodeDeps = {
+    async findUser(email) {
+      const u = users.find((x) => x.email === email);
+      return u ? { id: u.id, confirmed: u.confirmed } : null;
+    },
+    async createUser(email, password) {
+      const u = { id: `u${++seq}`, email, password, confirmed: false };
+      users.push(u);
+      return { id: u.id };
+    },
+    async updateUser(id, attrs) {
+      const u = users.find((x) => x.id === id)!;
+      if (attrs.password) u.password = attrs.password;
+      if (attrs.confirm) u.confirmed = true;
+    },
+    async insertCode(row) {
+      rows.push({ ...row, id: `c${++seq}`, attempts: 0, consumed_at: null, created_at: new Date(clock).toISOString() });
+    },
+    async latestCode(email, purpose) {
+      const list = rows.filter((r) => r.email === email && r.purpose === purpose);
+      return list[list.length - 1] ?? null;
+    },
+    async setAttempts(id, attempts) { rows.find((r) => r.id === id)!.attempts = attempts; },
+    async consumeCodes(email, purpose) {
+      rows.filter((r) => r.email === email && r.purpose === purpose && !r.consumed_at).forEach((r) => { r.consumed_at = new Date(clock).toISOString(); });
+    },
+    async countSince(field, value, since) {
+      return rows.filter((r) => r[field] === value && r.created_at >= since).length;
+    },
+    async lastSentAt(email, purpose) {
+      const list = rows.filter((r) => r.email === email && r.purpose === purpose);
+      return list[list.length - 1]?.created_at ?? null;
+    },
+    async sendEmail(to, code, purpose) { sent.push({ to, code, purpose }); },
+    secret: "test-secret",
+    now: () => clock,
+    randomInt: () => queue.shift() ?? 111111,
+  };
+  return { deps, users, rows, sent, svc: createAuthCodeService(deps), tick: (ms: number) => { clock += ms; } };
+}
+
+describe("helpers", () => {
+  it("normalizes emails and makes 6-digit codes", () => {
+    expect(normalizeEmail("  Hero@Example.COM ")).toBe("hero@example.com");
+    expect(normalizeEmail("nope")).toBeNull();
+    expect(normalizeEmail(42)).toBeNull();
+    expect(makeCode(() => 42)).toBe("000042");
+    expect(makeCode(() => 999999)).toBe("999999");
+  });
+  it("ties the hash to email and purpose", async () => {
+    const a = await hashCode("s", "a@b.co", "signup", "123456");
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(await hashCode("s", "a@b.co", "recovery", "123456")).not.toBe(a);
+    expect(await hashCode("s", "c@b.co", "signup", "123456")).not.toBe(a);
+    expect(await hashCode("s", "a@b.co", "signup", "123456")).toBe(a);
+  });
+});
+
+describe("sign-up", () => {
+  it("creates an unverified account, emails a code, and verifies it", async () => {
+    const w = fakeWorld([654321]);
+    const r = await w.svc.signup("New@Player.com", "secret1", "1.1.1.1");
+    expect(r.status).toBe(200);
+    expect(w.users[0]).toMatchObject({ email: "new@player.com", confirmed: false });
+    expect(w.sent).toEqual([{ to: "new@player.com", code: "654321", purpose: "signup" }]);
+    expect(w.rows[0].code_hash).not.toContain("654321");
+    expect((await w.svc.verify("new@player.com", "signup", "654 321", undefined)).status).toBe(200);
+    expect(w.users[0].confirmed).toBe(true);
+    // The same code can't be used twice.
+    expect((await w.svc.verify("new@player.com", "signup", "654321", undefined)).status).toBe(400);
+  });
+  it("refuses an email that already has a verified account", async () => {
+    const w = fakeWorld();
+    w.users.push({ id: "x", email: "hero@a.co", password: "p", confirmed: true });
+    const r = await w.svc.signup("hero@a.co", "secret1", null);
+    expect(r.status).toBe(409);
+    expect(w.sent).toHaveLength(0);
+  });
+  it("checks email and password", async () => {
+    const w = fakeWorld();
+    expect((await w.svc.signup("bad", "secret1", null)).status).toBe(400);
+    expect((await w.svc.signup("a@b.co", "123", null)).status).toBe(400);
+    expect(w.users).toHaveLength(0);
+  });
+});
+
+describe("password reset", () => {
+  it("sends a code and sets the new password", async () => {
+    const w = fakeWorld([222333]);
+    w.users.push({ id: "x", email: "hero@a.co", password: "old", confirmed: true });
+    expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(200);
+    expect(w.sent[0]).toEqual({ to: "hero@a.co", code: "222333", purpose: "recovery" });
+    expect((await w.svc.verify("hero@a.co", "recovery", "222333", "123")).status).toBe(400); // password too short
+    expect(w.users[0].password).toBe("old");
+    expect((await w.svc.verify("hero@a.co", "recovery", "222333", "newpass1")).status).toBe(200);
+    expect(w.users[0].password).toBe("newpass1");
+  });
+  it("answers the same for an unknown email and sends nothing", async () => {
+    const w = fakeWorld();
+    const r = await w.svc.send("ghost@a.co", "recovery", null);
+    expect(r.status).toBe(200);
+    expect(w.sent).toHaveLength(0);
+  });
+  it("verifies the email too when an unverified player resets", async () => {
+    const w = fakeWorld([777777]);
+    w.users.push({ id: "x", email: "new@a.co", password: "old", confirmed: false });
+    await w.svc.send("new@a.co", "recovery", null);
+    expect((await w.svc.verify("new@a.co", "recovery", "777777", "newpass1")).status).toBe(200);
+    expect(w.users[0]).toMatchObject({ password: "newpass1", confirmed: true });
+  });
+  it("won't use a sign-up code for a reset", async () => {
+    const w = fakeWorld([555555]);
+    await w.svc.signup("p@a.co", "secret1", null);
+    expect((await w.svc.verify("p@a.co", "recovery", "555555", "newpass1")).status).toBe(400);
+  });
+});
+
+describe("limits", () => {
+  it("makes players wait a minute between emails", async () => {
+    const w = fakeWorld([100000, 200000]);
+    w.users.push({ id: "x", email: "hero@a.co", password: "old", confirmed: true });
+    await w.svc.send("hero@a.co", "recovery", null);
+    const again = await w.svc.send("hero@a.co", "recovery", null);
+    expect(again.status).toBe(429);
+    expect(again.body["retryAfter"]).toBe(60);
+    w.tick(61_000);
+    expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(200);
+    // Only the newest code works.
+    expect((await w.svc.verify("hero@a.co", "recovery", "100000", "newpass1")).status).toBe(400);
+    expect((await w.svc.verify("hero@a.co", "recovery", "200000", "newpass1")).status).toBe(200);
+  });
+  it("stops after 5 emails an hour to one address", async () => {
+    const w = fakeWorld();
+    w.users.push({ id: "x", email: "hero@a.co", password: "old", confirmed: true });
+    for (let i = 0; i < 5; i++) { expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(200); w.tick(61_000); }
+    expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(429);
+    w.tick(60 * 60 * 1000);
+    expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(200);
+  });
+  it("stops after 20 emails an hour from one network", async () => {
+    const w = fakeWorld();
+    for (let i = 0; i < 20; i++) w.users.push({ id: `x${i}`, email: `p${i}@a.co`, password: "old", confirmed: true });
+    w.users.push({ id: "y", email: "last@a.co", password: "old", confirmed: true });
+    for (let i = 0; i < 20; i++) expect((await w.svc.send(`p${i}@a.co`, "recovery", "9.9.9.9")).status).toBe(200);
+    expect((await w.svc.send("last@a.co", "recovery", "9.9.9.9")).status).toBe(429);
+    expect((await w.svc.send("last@a.co", "recovery", "8.8.8.8")).status).toBe(200);
+  });
+  it("kills a code after 5 wrong guesses", async () => {
+    const w = fakeWorld([424242]);
+    w.users.push({ id: "x", email: "hero@a.co", password: "old", confirmed: true });
+    await w.svc.send("hero@a.co", "recovery", null);
+    for (let i = 0; i < 4; i++) expect((await w.svc.verify("hero@a.co", "recovery", "000000", "newpass1")).body["error"]).toMatch(/wrong/);
+    expect((await w.svc.verify("hero@a.co", "recovery", "000000", "newpass1")).body["error"]).toMatch(/Too many wrong tries/);
+    expect((await w.svc.verify("hero@a.co", "recovery", "424242", "newpass1")).status).toBe(400);
+    expect(w.users[0].password).toBe("old");
+  });
+  it("expires codes after 10 minutes", async () => {
+    const w = fakeWorld([313131]);
+    w.users.push({ id: "x", email: "hero@a.co", password: "old", confirmed: true });
+    await w.svc.send("hero@a.co", "recovery", null);
+    w.tick(10 * 60 * 1000 + 1);
+    expect((await w.svc.verify("hero@a.co", "recovery", "313131", "newpass1")).status).toBe(400);
+  });
+});
+
+describe("email", () => {
+  it("puts the code in the subject and body", () => {
+    const m = buildCodeEmail("123456", "recovery");
+    expect(m.subject).toBe("123456 is your Ember Codex code");
+    expect(m.text).toContain("123456");
+    expect(m.html).toContain("123456");
+    expect(m.text).toMatch(/reset your password/);
+    expect(buildCodeEmail("<b>1</b>", "signup").html).not.toContain("<b>1</b>");
+  });
+  it("reads the settings and calls Brevo", async () => {
+    expect(mailConfigFromEnv({})).toBeNull();
+    const cfg = mailConfigFromEnv({ BREVO_API_KEY: "k", EMAIL_FROM: "me@x.co" })!;
+    expect(cfg.fromName).toBe("Ember Codex");
+    let seen: { url: string; init: RequestInit } | null = null;
+    const fakeFetch = (async (url: string, init: RequestInit) => { seen = { url, init }; return new Response("{}", { status: 201 }); }) as unknown as typeof fetch;
+    await sendWithBrevo(cfg, "p@a.co", buildCodeEmail("123456", "signup"), fakeFetch);
+    expect(seen!.url).toBe("https://api.brevo.com/v3/smtp/email");
+    expect((seen!.init.headers as Record<string, string>)["api-key"]).toBe("k");
+    expect(JSON.parse(seen!.init.body as string).to).toEqual([{ email: "p@a.co" }]);
+    const failing = (async () => new Response("bad key", { status: 401 })) as unknown as typeof fetch;
+    await expect(sendWithBrevo(cfg, "p@a.co", buildCodeEmail("1", "signup"), failing)).rejects.toThrow(/Brevo returned 401/);
+  });
+});
