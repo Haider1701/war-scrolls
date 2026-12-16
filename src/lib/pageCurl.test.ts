@@ -39,7 +39,7 @@ describe("easeTurn", () => {
   it("runs from 0 to 1", () => {
     expect(easeTurn(0)).toBe(0);
     expect(easeTurn(1)).toBe(1);
-    expect(easeTurn(0.5)).toBeCloseTo(0.5);
+    expect(easeTurn(0.5)).toBeGreaterThan(0.5);
     expect(easeTurn(2)).toBe(1);
   });
 });
@@ -71,5 +71,12 @@ describe("clipPolygon", () => {
   it("keeps the half that is asked for", () => {
     const sq = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
     expect(area(clipPolygon(sq, (p) => 5 - p.x))).toBeCloseTo(50);
+  });
+});
+
+describe("easeTurn start", () => {
+  it("is already moving in the first frames, so the old page never just sits there", () => {
+    expect(easeTurn(0.05)).toBeGreaterThan(0.05);
+    for (let i = 0; i < 10; i++) expect(easeTurn((i + 1) / 10)).toBeGreaterThan(easeTurn(i / 10));
   });
 });

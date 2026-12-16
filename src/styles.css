@@ -287,6 +287,15 @@ input:focus, textarea:focus { outline: none; }
   overflow: hidden; contain: paint;
 }
 .j-turn-overlay[hidden] { display: none; }
+/* The turning copy is a picture of the old page: nothing in it may animate
+   again (the tabs fade in when they first appear, which made the old page
+   look like it reloaded before the turn started). */
+.j-turn-overlay *, .j-turn-overlay *::before, .j-turn-overlay *::after {
+  animation: none !important; transition: none !important;
+}
+/* With the book turn, the turn itself shows the new page arriving, so the
+   page's own fade-in is not played on top of it. */
+.j-turn-stage[data-turn="book"] .j-fade { animation: none; }
 .j-curl-face { position: absolute; left: 0; top: 0; }
 /* Both pages are opaque, painted on the app's own background, so the page
    underneath only shows where the fold has already uncovered it, never

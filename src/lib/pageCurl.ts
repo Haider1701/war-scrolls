@@ -23,10 +23,14 @@ export type Fold = {
   angle: number;
 };
 
-/** Smooth start and finish with an even pace between, like a turned page. */
+/**
+ * The page starts moving at once (no slow start that would look like the old
+ * page sitting there again), keeps an even pace and settles gently.
+ */
 export function easeTurn(t: number): number {
   const x = Math.min(1, Math.max(0, t));
-  return 0.5 - Math.cos(Math.PI * x) / 2;
+  const settle = 1 - Math.pow(1 - x, 2);
+  return 0.35 * x + 0.65 * settle;
 }
 
 /**

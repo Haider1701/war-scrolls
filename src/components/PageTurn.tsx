@@ -141,7 +141,7 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
     const h = slice.height;
     const back = this.props.direction === "prev";
     const phone = window.innerWidth <= 720;
-    const duration = phone ? 820 : 1050;
+    const duration = phone ? 700 : 900;
 
     host.hidden = false;
     host.style.top = `${slice.top}px`;
@@ -211,7 +211,7 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
   render() {
     const { children, className = "", pageKey } = this.props;
     return (
-      <div ref={this.stage} className={`j-turn-stage ${className}`}>
+      <div ref={this.stage} className={`j-turn-stage ${className}`} data-turn={this.props.turnStyle}>
         <div ref={this.content} key={pageKey} className="j-turn-page">
           {children}
         </div>
@@ -272,6 +272,8 @@ function copyPage(el: HTMLElement): HTMLElement {
   clone.removeAttribute("id");
   clone.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
   clone.querySelectorAll("[autofocus]").forEach((n) => n.removeAttribute("autofocus"));
+  // Pictures already on screen are drawn straight away, not loaded again.
+  clone.querySelectorAll("img").forEach((img) => { img.loading = "eager"; img.decoding = "sync"; });
   return clone;
 }
 
