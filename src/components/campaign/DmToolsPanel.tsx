@@ -7,6 +7,9 @@ import {
 import { PREP_TEMPLATES } from "@/lib/dmToolkit";
 import { SessionTimer } from "./SessionTimer";
 import { QuickNpcCard, HiddenRollsCard } from "./DmQuickTools";
+import { DmRollRequestCard } from "./RollRequests";
+import { SafetyAlert } from "./SafetyTools";
+import { SpotlightTracker } from "./SpotlightTracker";
 
 const db = supabase as any;
 
@@ -20,7 +23,10 @@ const NEEDS_UPDATE = "This tool needs a small database update before it can save
 export function DmToolsPanel({ campaignId, userId, members }: { campaignId: string; userId: string; members: MemberLite[] }) {
   return (
     <div className="space-y-6">
+      <SafetyAlert campaignId={campaignId} isDm />
       <SessionTimer storageKey={`ember:session-timer:${campaignId}`} />
+      <DmRollRequestCard campaignId={campaignId} />
+      <SpotlightTracker campaignId={campaignId} />
       <WorldCalendarCard campaignId={campaignId} />
       <HiddenRollsCard campaignId={campaignId} userId={userId} />
       <QuickNpcCard campaignId={campaignId} />

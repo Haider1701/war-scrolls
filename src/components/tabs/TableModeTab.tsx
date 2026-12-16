@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Character, SpellMeta } from "@/lib/types";
 import { abilityMod, fmtMod, totalLevel } from "@/lib/types";
 import { TablePlayExtras } from "@/components/tabs/TablePlayExtras";
+import { TableCampaignBar } from "@/components/campaign/TableCampaignBar";
 import { CONDITIONS } from "@/components/party/PartyDashboard";
 import { useDiceRoller } from "@/components/DiceRoller";
 import { TableSpellsPanel } from "@/components/tabs/TableSpellsPanel";
@@ -173,6 +174,7 @@ export function TableModeTab({ character, onChange, readOnly }: {
 
   return (
     <div className="j-fade space-y-4 max-w-xl mx-auto" aria-label="Table Mode">
+      <TableCampaignBar character={character} readOnly={readOnly} />
       <div className="flex items-center justify-between gap-2">
         <h2 className="j-h text-2xl">⚔ Table Mode</h2>
         <div className="flex gap-3 text-center">
