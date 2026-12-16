@@ -19,7 +19,9 @@ import { SessionsTab } from "./tabs/SessionsTab";
 import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { DiceTrayTab } from "./tabs/DiceTrayTab";
-import { SettingsPanel } from "./SettingsPanel";
+import { JournalMenu } from "./JournalMenu";
+import { MenuPage } from "./menu/MenuPages";
+import type { MenuPageId } from "@/lib/menuPages";
 import { SideSwitch } from "./SideSwitch";
 import { useDmBadge } from "./DmDashboard";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
@@ -65,11 +67,14 @@ export function Journal({
   const [readOnly, setReadOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // A page opened from the ☰ menu (Themes, Settings…), shown in place of the tab.
+  const [menuPage, setMenuPage] = useState<MenuPageId | null>(null);
+  const [highlightGm, setHighlightGm] = useState(false);
   const isDm = useIsDm(userId);
   const dmBadge = useDmBadge(userId, isDm);
-  // Opened from an invite link: show the menu, where the Campaigns panel offers the join.
+  // Opened from an invite link: open the Campaigns page, which offers the join.
   useEffect(() => {
-    if (peekPendingJoin()) setSettingsOpen(true);
+    if (peekPendingJoin()) setMenuPage("campaigns");
   }, []);
   const [codexOpen, setCodexOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -196,7 +201,23 @@ export function Journal({
     };
   }, []);
 
+  function openMenuPage(page: MenuPageId, opts?: { highlightGm?: boolean }) {
+    setHighlightGm(!!opts?.highlightGm);
+    if (page === menuPage) return;
+    setTurnDir("next");
+    setMenuPage(page);
+    if (window.scrollY > 0) window.scrollTo({ top: 0 });
+  }
+
   function go(id: string) {
+    if (menuPage) {
+      // Leaving a menu page turns back to the journal.
+      setTurnDir("prev");
+      setMenuPage(null);
+      setTab(id);
+      if (window.scrollY > 0) window.scrollTo({ top: 0 });
+      return;
+    }
     if (id === tab) return;
     setTurnDir(turnDirection(tabs.map((t) => t.id), tab, id));
     setTab(id);
@@ -219,7 +240,7 @@ export function Journal({
 
   // Keyboard arrows in preview mode
   useEffect(() => {
-    if (!readOnly) return;
+    if (!readOnly || menuPage) return;
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
@@ -365,14 +386,16 @@ export function Journal({
           </button>
         </div>
         {settingsOpen && (
-          <SettingsPanel
+          <JournalMenu
             userId={userId}
             characters={characters}
             activeCharacterId={character.id}
+            currentPage={menuPage}
+            isDm={isDm}
+            dmBadge={dmBadge}
+            onOpenPage={openMenuPage}
             onClose={() => { setSettingsOpen(false); burgerRef.current?.focus(); }}
             onSignOut={onSignOut}
-            readOnly={readOnly}
-            onToggleReadOnly={() => setReadOnly((r) => !r)}
           />
         )}
         <div
@@ -387,10 +410,10 @@ export function Journal({
               key={t.id}
               id={`journal-tab-${t.id}`}
               role="tab"
-              aria-selected={tab === t.id}
+              aria-selected={!menuPage && tab === t.id}
               aria-controls="journal-page"
               tabIndex={tab === t.id ? 0 : -1}
-              className={`j-tab ${tab === t.id ? "active" : ""}`}
+              className={`j-tab ${!menuPage && tab === t.id ? "active" : ""}`}
               onClick={() => go(t.id)}
             >
               {t.label}{t.id === "handouts" && unreadHandouts > 0 && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[var(--color-blood)]" aria-label={`${unreadHandouts} unread handouts`} />}
@@ -401,21 +424,33 @@ export function Journal({
 
       <main className="max-w-6xl mx-auto p-3 md:p-8">
         <div className="relative">
-          <PageTurn pageKey={tab} direction={turnDir}>
+          <PageTurn pageKey={menuPage ? `menu:${menuPage}` : tab} direction={turnDir}>
             <div
               id="journal-page"
-              role="tabpanel"
+              role={menuPage ? "region" : "tabpanel"}
               tabIndex={-1}
-              aria-labelledby={`journal-tab-${tab}`}
+              aria-labelledby={menuPage ? undefined : `journal-tab-${tab}`}
+              aria-label={menuPage ? "Menu page" : undefined}
               className="j-page relative p-5 md:p-10 pl-12 md:pl-16 focus:outline-none"
             >
               <div className="j-spine" />
-              {tabContent(tab)}
+              {menuPage ? (
+                <MenuPage
+                  page={menuPage}
+                  userId={userId}
+                  characters={characters}
+                  activeCharacterId={character.id}
+                  readOnly={readOnly}
+                  onToggleReadOnly={() => setReadOnly((r) => !r)}
+                  highlightGm={highlightGm}
+                  onBack={() => go(tab)}
+                />
+              ) : tabContent(tab)}
             </div>
           </PageTurn>
 
           {/* Preview-mode navigation arrows */}
-          {readOnly && (
+          {readOnly && !menuPage && (
             <>
               <button
                 aria-label="Previous page"
@@ -433,7 +468,7 @@ export function Journal({
           )}
         </div>
         <p className="text-center text-[var(--color-muted)] italic text-xs mt-4">
-          {readOnly ? "Reading mode — use arrows or ← → to turn pages." : "All inscriptions are bound to fire as you write."}
+          {readOnly && !menuPage ? "Reading mode — use arrows or ← → to turn pages." : "All inscriptions are bound to fire as you write."}
         </p>
       </main>
     </div>
