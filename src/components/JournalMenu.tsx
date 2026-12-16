@@ -151,10 +151,7 @@ export function JournalMenu({
           <nav className="j-nav-group" aria-label="Journal pages">
             <button
               className="j-menu-item"
-              onClick={() => {
-                if (isDm) { requestClose(); openSide("dm"); }
-                else go("settings", { highlightGm: true });
-              }}
+              onClick={() => { requestClose(); openSide("dm"); }}
             >
               <span><span aria-hidden="true">🏰 </span>Dungeon Master Dashboard</span>
               {isDm && !!dmBadge && <span className="j-menu-count">{dmBadge}</span>}
