@@ -2,12 +2,15 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { type Character, MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
 import { Embers } from "./Embers";
+import { DmDashboard } from "./DmDashboard";
+import { useIsDm } from "@/lib/dmAccess";
 
 const db = supabase as any;
 
 export function CharacterSelect({
-  characters, onPlay, onCreate, onDeleted, onSignOut,
+  userId, characters, onPlay, onCreate, onDeleted, onSignOut,
 }: {
+  userId: string;
   characters: Character[];
   onPlay: (id: string) => void;
   onCreate: () => void;
@@ -16,6 +19,8 @@ export function CharacterSelect({
 }) {
   const [confirming, setConfirming] = useState<Character | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const isDm = useIsDm(userId);
+  const [dmOpen, setDmOpen] = useState(false);
 
   const players = characters.filter((c) => c.character_type === "player");
   const npcs = characters.filter((c) => c.character_type === "npc");
@@ -42,6 +47,7 @@ export function CharacterSelect({
       <header className="max-w-6xl mx-auto flex items-center mb-6 gap-3">
         <div className="j-h text-2xl">🔥 Ember Codex</div>
         <div className="flex-1" />
+        {isDm && <button className="j-btn" onClick={() => setDmOpen(true)}>🏰 DM Dashboard</button>}
         <button className="j-btn j-btn-ghost" onClick={onSignOut}>Sign Out</button>
       </header>
       <div className="max-w-6xl mx-auto">
@@ -91,6 +97,8 @@ export function CharacterSelect({
           </div>
         )}
       </div>
+
+      {dmOpen && <DmDashboard userId={userId} onClose={() => setDmOpen(false)} closeLabel="← Back to characters" />}
 
       {confirming && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 j-fade" onClick={() => !deleting && setConfirming(null)}>

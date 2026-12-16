@@ -8,6 +8,7 @@ import { CampaignsPanel } from "./CampaignsPanel";
 import { CampaignBadge } from "./CampaignBadge";
 import { GmNotifications } from "./GmNotifications";
 import { DmDashboardButton } from "./DmDashboard";
+import { notifyDmChanged } from "@/lib/dmAccess";
 import { PlayerNotifications } from "./PlayerNotifications";
 import { ExportPdfModal } from "./pdf/ExportPdfModal";
 import { backupFileName } from "@/lib/characterBackup";
@@ -78,6 +79,7 @@ export function SettingsPanel({
     const next = !isGm;
     setIsGm(next);
     await db.from("user_preferences").upsert({ user_id: userId, is_gm: next }, { onConflict: "user_id" });
+    notifyDmChanged();
   }
 
   async function pickPreset(id: ThemeId) {
@@ -314,9 +316,9 @@ export function SettingsPanel({
             <div className="j-card flex items-center justify-between">
               <div>
                 <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>Game Master mode</div>
-                <div className="text-xs text-[var(--color-muted)] italic">Receive homebrew spell approvals.</div>
+                <div className="text-xs text-[var(--color-muted)] italic">Shows the DM Dashboard at the top of this menu and lets you approve players' homebrew spells.</div>
               </div>
-              <button onClick={toggleGm} className={`j-btn ${isGm ? "" : "j-btn-ghost"}`}>{isGm ? "On" : "Off"}</button>
+              <button onClick={toggleGm} role="switch" aria-checked={isGm} aria-label="Game Master mode" className={`j-btn ${isGm ? "" : "j-btn-ghost"}`}>{isGm ? "On" : "Off"}</button>
             </div>
             <button className="j-menu-item mt-2" onClick={onSignOut}><span>Sign Out</span></button>
           </section>

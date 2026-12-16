@@ -15,6 +15,7 @@ import { DmLorePanel } from "./campaign/LorePanels";
 import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
 import { MonsterLibrary } from "./campaign/MonsterLibrary";
 import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
+import { createCampaign, makeJoinCode, useIsDm } from "@/lib/dmAccess";
 
 const db = supabase as any;
 
@@ -47,19 +48,12 @@ type SheetBundle = {
 };
 
 export function DmDashboardButton({ userId }: { userId: string }) {
-  const [isGm, setIsGm] = useState(false);
+  const isDm = useIsDm(userId);
   const [open, setOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
-    (async () => {
-      const { data } = await db.from("user_preferences").select("is_gm").eq("user_id", userId).maybeSingle();
-      setIsGm(!!data?.is_gm);
-    })();
-  }, [userId]);
-
-  useEffect(() => {
-    if (!isGm) return;
+    if (!isDm) return;
     let alive = true;
     async function loadCount() {
       const { data } = await db.from("gm_notifications").select("id").eq("gm_user_id", userId).eq("is_read", false);
@@ -71,9 +65,9 @@ export function DmDashboardButton({ userId }: { userId: string }) {
       .on("postgres_changes", { event: "*", schema: "public", table: "gm_notifications", filter: `gm_user_id=eq.${userId}` }, loadCount)
       .subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };
-  }, [isGm, userId]);
+  }, [isDm, userId]);
 
-  if (!isGm) return null;
+  if (!isDm) return null;
 
   return (
     <>
@@ -85,7 +79,7 @@ export function DmDashboardButton({ userId }: { userId: string }) {
         aria-expanded={open}
         title="DM Dashboard"
       >
-        <span>DM Dashboard</span>
+        <span>🏰 DM Dashboard</span>
         {pendingCount > 0 && <span className="j-menu-count">{pendingCount}</span>}
       </button>
       {open && <DmDashboard userId={userId} onClose={() => setOpen(false)} />}
@@ -93,7 +87,11 @@ export function DmDashboardButton({ userId }: { userId: string }) {
   );
 }
 
-function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void }) {
+export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal" }: { userId: string; onClose: () => void; closeLabel?: string }) {
+  const [newCampaignOpen, setNewCampaignOpen] = useState(false);
+  const [newCampaignName, setNewCampaignName] = useState("");
+  const [newCampaignBusy, setNewCampaignBusy] = useState(false);
+  const [newCampaignError, setNewCampaignError] = useState<string | null>(null);
   const [rows, setRows] = useState<CampaignWithMembers[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
   const [selectedSheet, setSelectedSheet] = useState<{ character: Character; playerName: string; campaignName: string } | null>(null);
@@ -252,20 +250,29 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
     } catch { /* noop */ }
   };
 
-  async function createCampaign() {
-    const name = window.prompt("Name your new campaign");
-    if (!name?.trim()) return;
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const code = Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
-    await db.from("campaigns").insert({ dm_user_id: userId, name: name.trim(), join_code: code });
-    load();
+  function openNewCampaign() {
+    setNewCampaignError(null);
+    setNewCampaignOpen(true);
+    setSelectedCampaignId(null);
+  }
+
+  async function submitNewCampaign(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (newCampaignBusy) return;
+    setNewCampaignBusy(true);
+    setNewCampaignError(null);
+    const { id, error } = await createCampaign(userId, newCampaignName);
+    setNewCampaignBusy(false);
+    if (error) { setNewCampaignError(error); return; }
+    setNewCampaignName("");
+    setNewCampaignOpen(false);
+    await load();
+    if (id) setSelectedCampaignId(id);
   }
 
   async function regenerateCode() {
     if (!selected) return;
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const code = Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
-    await db.from("campaigns").update({ join_code: code }).eq("id", selected.campaign.id);
+    await db.from("campaigns").update({ join_code: makeJoinCode() }).eq("id", selected.campaign.id);
     load();
   }
 
@@ -297,8 +304,8 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
               <h2 className="j-h text-lg md:text-xl truncate">DM Dashboard</h2>
             </div>
           </div>
-          <button onClick={onClose} className="j-btn j-btn-ghost !py-1.5 !px-3 text-sm" aria-label="Close">
-            ← Back to Journal
+          <button onClick={onClose} className="j-btn j-btn-ghost !py-1.5 !px-3 text-sm">
+            {closeLabel}
           </button>
         </header>
 
@@ -314,7 +321,7 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
           >
             <div className="p-3">
               <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] px-2 mb-2">Campaigns</div>
-              <button className="j-btn w-full mb-3" onClick={createCampaign}>＋ New Campaign</button>
+              <button className="j-btn w-full mb-3" onClick={openNewCampaign}>＋ New Campaign</button>
               {loading && <div className="text-[var(--color-muted)] italic text-sm px-2">Gathering scrolls…</div>}
               {!loading && rows.length === 0 && (
                 <div className="text-xs italic text-[var(--color-muted)] px-2 py-4 leading-relaxed">
@@ -326,9 +333,8 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
                   const active = campaign.id === selectedCampaignId;
                   const playerCount = members.length;
                   return (
-                    <button
+                    <div
                       key={campaign.id}
-                      onClick={() => setSelectedCampaignId(campaign.id)}
                       className="w-full text-left p-3 rounded-xl transition-all"
                       style={{
                         background: active
@@ -340,7 +346,12 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
                           : "inset 0 1px 0 rgba(255,255,255,0.03)",
                       }}
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setNewCampaignOpen(false); setSelectedCampaignId(campaign.id); }}
+                        aria-current={active ? "true" : undefined}
+                        className="w-full text-left flex items-start justify-between gap-2"
+                      >
                         <div className="min-w-0 flex-1">
                           <div className="j-glow-text text-sm truncate" style={{ fontFamily: "var(--font-uncial)" }}>
                             {campaign.name}
@@ -361,19 +372,19 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
                             </span>
                           </div>
                         </div>
-                      </div>
-                      <div
+                      </button>
+                      <button
+                        type="button"
                         className="flex items-center gap-1 mt-2 text-[10px] text-[var(--color-muted)]"
-                        onClick={(e) => { e.stopPropagation(); copyCode(campaign.join_code); }}
-                        role="button"
-                        tabIndex={-1}
+                        onClick={() => copyCode(campaign.join_code)}
+                        aria-label={`Copy join code ${campaign.join_code}`}
                       >
                         <code className="tracking-widest">{campaign.join_code}</code>
-                        <span className="ml-1 opacity-70 hover:opacity-100">
+                        <span className="ml-1 opacity-70 hover:opacity-100" aria-live="polite">
                           {copiedCode === campaign.join_code ? "✓ copied" : "📋 copy"}
                         </span>
-                      </div>
-                    </button>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -382,11 +393,35 @@ function DmDashboard({ userId, onClose }: { userId: string; onClose: () => void 
 
           {/* Main area */}
           <main className="flex-1 overflow-y-auto">
-            {!selected && !loading && (
+            {newCampaignOpen && !selected && (
+              <form className="p-6 max-w-md mx-auto mt-10 j-card space-y-3" onSubmit={submitNewCampaign}>
+                <h2 className="j-h text-xl">New campaign</h2>
+                <label className="block text-sm">
+                  <span className="text-[var(--color-muted)]">Campaign name</span>
+                  <input
+                    className="j-input w-full mt-1"
+                    autoFocus
+                    maxLength={80}
+                    value={newCampaignName}
+                    onChange={(e) => setNewCampaignName(e.target.value)}
+                    placeholder="The Crooked Moon"
+                  />
+                </label>
+                {newCampaignError && <p className="text-sm text-[var(--color-blood)]" role="alert">{newCampaignError}</p>}
+                <div className="flex gap-2 justify-end">
+                  <button type="button" className="j-btn j-btn-ghost" onClick={() => setNewCampaignOpen(false)} disabled={newCampaignBusy}>Cancel</button>
+                  <button type="submit" className="j-btn" disabled={newCampaignBusy || !newCampaignName.trim()}>
+                    {newCampaignBusy ? "Creating…" : "Create campaign"}
+                  </button>
+                </div>
+                <p className="text-xs text-[var(--color-muted)]">You'll get a join code to share with your players.</p>
+              </form>
+            )}
+            {!selected && !loading && !newCampaignOpen && (
               <div className="p-6 text-center mt-20">
                 <div className="text-6xl mb-4">⚔️</div>
                 <h2 className="j-h text-2xl">Select a campaign or create your first one</h2>
-                <button className="j-btn mt-5" onClick={createCampaign}>Create Campaign</button>
+                <button className="j-btn mt-5" onClick={openNewCampaign}>Create Campaign</button>
               </div>
             )}
             {selected && (
