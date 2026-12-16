@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { rollDie, rollFormula, rollWithMode, type RollMode } from "@/lib/dice";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/Toast";
+import { Die3D, useDiceLook } from "@/components/Die3D";
 import {
   SHARE_KEY, popupLines, readShareSetting, rollTitle, shareErrorText, toShareArgs,
   type SharedRoll, type ShareSetting,
@@ -94,6 +95,7 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
   targetRef.current = target;
   const seqRef = useRef(0);
   const toast = useToast();
+  const look = useDiceLook();
   const toastRef = useRef(toast);
   toastRef.current = toast;
 
@@ -194,7 +196,7 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
           <div className="pl-4">
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{active.title}</div>
             {active.lines.map((l, i) => (
-              <div key={i} className={l.big ? "j-h text-4xl md:text-5xl my-2" : "text-lg my-1"}>
+              <div key={i} className={l.big ? "j-h text-4xl md:text-5xl my-2" : "text-lg my-1"} style={l.big ? { color: look.skin.text, textShadow: `0 0 14px ${look.skin.glow}` } : undefined}>
                 {l.label && <span className="text-[var(--color-muted)] text-sm mr-2">{l.label}</span>}
                 {l.pair ? (
                   <span className="inline-flex items-center gap-3 tabular-nums">
@@ -221,12 +223,14 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
           <div className="j-spine" />
           <div className="pl-4">
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">rolling…</div>
-            <div className="j-h text-6xl my-2 tabular-nums">{spin}</div>
+            {look.tumble
+              ? <div className="my-4"><Die3D value={spin} skin={look.skin} rolling /></div>
+              : <div className="j-h text-6xl my-2 tabular-nums" style={{ color: look.skin.text, textShadow: `0 0 12px ${look.skin.glow}` }}>{spin}</div>}
           </div>
         </div>
       </div>
     ) : null
-  ), [active, spin]);
+  ), [active, spin, look]);
 
   const api = useMemo<Api>(() => ({ roll, mode, setMode, share, setShare, target, claimTarget }), [roll, mode, share, setShare, target, claimTarget]);
 

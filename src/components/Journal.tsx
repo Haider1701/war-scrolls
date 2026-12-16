@@ -47,6 +47,8 @@ import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
 import { ChatToastWatcher, PlayerChatTab } from "@/components/campaign/PartyChat";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
 import { useShareRollsTo } from "@/components/DiceRoller";
+import { PartyAlertWatcher } from "@/components/party/PartyAlertWatcher";
+import { RulesLookup } from "@/components/RulesLookup";
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 
 const TABS = [
@@ -59,6 +61,7 @@ const TABS = [
   { id: "npcs", label: "NPCs & Gear" },
   { id: "notes", label: "Notes" },
   { id: "dice", label: "Dice Tray" },
+  { id: "rules", label: "📖 Rules" },
 ];
 
 /** Pages of the character sheet itself, where "what's missing" and the DM's review show. */
@@ -301,6 +304,7 @@ export function Journal({
     if (id === "npcs") return <NpcsGearTab characterId={character.id} readOnly={readOnly} />;
     if (id === "notes") return <NotesTab characterId={character.id} readOnly={readOnly} />;
     if (id === "dice") return <DiceTrayTab />;
+    if (id === "rules") return <RulesLookup />;
     if (id === "map") return <PlayerMapTab userId={userId} characterId={character.id} readOnly={readOnly} highlightSessionId={mapSessionId} />;
     if (id === "party") return <PlayerPartyTab userId={userId} characterId={character.id} />;
     if (id === "combat") return <PlayerCombatTab userId={userId} characterId={character.id} />;
@@ -339,6 +343,7 @@ export function Journal({
       />
       {hasCampaign && <PlayerHandoutWatcher campaignIds={campaignIds} userId={userId} />}
       {hasCampaign && <RollToastWatcher campaignIds={campaignIds.slice(0, 1)} userId={userId} paused={tab === "rolls"} />}
+      {campaignIds[0] && <PartyAlertWatcher campaignId={campaignIds[0]} userId={userId} isDm={false} />}
       {hasCampaign && <ChatToastWatcher campaignIds={campaignIds} userId={userId} paused={tab === "chat"} />}
       {hasMap && <PartyMiniMapDock campaignIds={campaignIds} hidden={tab === "map" || tab === "battle"} onOpenMap={() => go("map")} />}
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">

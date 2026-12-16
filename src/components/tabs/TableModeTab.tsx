@@ -5,6 +5,7 @@ import { abilityMod, fmtMod } from "@/lib/types";
 import { CONDITIONS } from "@/components/party/PartyDashboard";
 import { useDiceRoller } from "@/components/DiceRoller";
 import { TableSpellsPanel } from "@/components/tabs/TableSpellsPanel";
+import { ActionEconomyCard } from "@/components/table/ActionEconomyCard";
 import { rollDie } from "@/lib/dice";
 import { hpTier } from "@/lib/party";
 import {
@@ -223,6 +224,9 @@ export function TableModeTab({ character, onChange, readOnly }: {
           {QUICK.map((q) => <button key={`h${q}`} type="button" className="j-tap j-btn-ghost" disabled={readOnly} onClick={() => heal(q)} aria-label={`Heal ${q}`}>+{q}</button>)}
         </div>
       </section>
+
+      {/* Action, bonus action, reaction, movement */}
+      <ActionEconomyCard characterId={character.id} userId={character.user_id} speed={live.speed} readOnly={readOnly} />
 
       {/* Concentration */}
       <section className="j-card space-y-2">

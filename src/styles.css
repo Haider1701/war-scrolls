@@ -1412,3 +1412,27 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
 @media (prefers-reduced-motion: reduce) {
   .j-party-ring { animation: none; opacity: 0.6; }
 }
+
+/* 3D tumbling die (Dice Tray > Dice look) */
+.j-die3d-stage { margin: 0 auto; }
+.j-die3d { position: relative; transform-style: preserve-3d; transition: transform 0.35s ease-out; }
+.j-die3d-face {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  border: 2px solid; border-radius: 14%; font-family: var(--font-uncial, serif); font-weight: 700;
+  backface-visibility: hidden; font-variant-numeric: tabular-nums;
+}
+.j-die3d-front  { transform: rotateY(0deg) translateZ(var(--half)); }
+.j-die3d-back   { transform: rotateY(180deg) translateZ(var(--half)); }
+.j-die3d-right  { transform: rotateY(90deg) translateZ(var(--half)); }
+.j-die3d-left   { transform: rotateY(-90deg) translateZ(var(--half)); }
+.j-die3d-top    { transform: rotateX(90deg) translateZ(var(--half)); }
+.j-die3d-bottom { transform: rotateX(-90deg) translateZ(var(--half)); }
+.j-die3d-tumble { animation: j-die3d-tumble 0.62s linear infinite; }
+@keyframes j-die3d-tumble {
+  0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+  50%  { transform: rotateX(200deg) rotateY(140deg) rotateZ(60deg); }
+  100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(120deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .j-die3d-tumble { animation: none; }
+}

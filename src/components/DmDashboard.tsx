@@ -21,6 +21,8 @@ import { Soundboard, SoundsPlayingBar, stopAllSounds } from "./campaign/Soundboa
 import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
 import { MonsterLibrary } from "./campaign/MonsterLibrary";
 import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
+import { PartyAlertWatcher } from "@/components/party/PartyAlertWatcher";
+import { RulesLookup } from "@/components/RulesLookup";
 import { createCampaign, makeJoinCode, useIsDm } from "@/lib/dmAccess";
 import { pickCampaignAfterLoad } from "@/lib/dmSelection";
 import { PageTurn } from "@/components/PageTurn";
@@ -41,9 +43,9 @@ import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRol
 import { ChatToastWatcher, PartyChat } from "@/components/campaign/PartyChat";
 import { DiscordSettings } from "@/components/campaign/DiscordSettings";
 
-const DM_VIEWS = ["roster", "party", "map", "battle", "journal", "combat", "chat", "rolls", "schedule", "quests", "handouts", "lore", "loot", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
+const DM_VIEWS = ["roster", "party", "map", "battle", "journal", "combat", "chat", "rolls", "schedule", "quests", "handouts", "lore", "loot", "monsters", "homebrew", "sounds", "rules", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
-const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
+const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["rules", "📖 Rules"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
@@ -680,12 +682,14 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                  <ChatToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "chat"} />
                  {view === "rolls" && <PartyRollsFeed campaignId={selected.campaign.id} userId={userId} isDm />}
                  <RollToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "rolls"} />
+                 <PartyAlertWatcher campaignId={selected.campaign.id} userId={userId} isDm />
                  {view === "quests" && <DmQuestPanel campaignId={selected.campaign.id} />}
                  {view === "schedule" && <SessionScheduler campaignId={selected.campaign.id} userId={userId} isDm myName="DM" campaignName={selected.campaign.name} />}
                  {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "loot" && <PartyLootPanel campaignId={selected.campaign.id} userId={userId} isDm />}
                  {view === "homebrew" && <DmHomebrewPanel campaignId={selected.campaign.id} userId={userId} />}
                  {view === "sounds" && <Soundboard />}
+                 {view === "rules" && <RulesLookup />}
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
                  {view === "monsters" && <MonsterLibrary campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "tools" && <DmToolsPanel campaignId={selected.campaign.id} userId={userId} members={selected.members} />}

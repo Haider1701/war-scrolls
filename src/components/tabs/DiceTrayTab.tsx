@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDiceRoller, useRollMode, useRollSharing } from "@/components/DiceRoller";
 import { RollShareToggle } from "@/components/campaign/RollShareToggle";
+import { DiceLookCard } from "@/components/DiceLookCard";
 
 type LogEntry = { id: number; label: string; result: string; at: string };
 const DICE = [4, 6, 8, 10, 12, 20, 100];
@@ -63,6 +64,8 @@ export function DiceTrayTab() {
       </div>
 
       {canShare && <RollShareToggle />}
+
+      <DiceLookCard />
 
       <div className="dice-tray p-6 md:p-8 rounded-lg">
         <div className="grid grid-cols-4 md:grid-cols-7 gap-3 md:gap-4">
