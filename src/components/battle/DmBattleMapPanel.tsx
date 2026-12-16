@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BattleBoard, type BoardPing, type BoardTool } from "./BattleBoard";
+import { usePartyPortraits } from "./usePartyPortraits";
 import {
   clearMoves,
   cutHandout,
@@ -154,6 +155,7 @@ const KIND_LABEL: Record<TokenKind, string> = {
 };
 
 export function DmBattleMapPanel({ campaignId }: Props) {
+  const portraits = usePartyPortraits(campaignId, true);
   const [maps, setMaps] = useState<BattleMap[]>([]);
   const [mapId, setMapId] = useState<string | null>(null);
   const [map, setMap] = useState<BattleMap | null>(null);
@@ -1407,6 +1409,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="bt-board-wrap">
               <BattleBoard
+                portraits={portraits}
                 geom={map}
                 imageUrl={imageUrl}
                 fog={fog}

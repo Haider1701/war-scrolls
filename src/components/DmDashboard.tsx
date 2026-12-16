@@ -40,6 +40,8 @@ import { useToast } from "@/components/Toast";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
 import { ChatToastWatcher, PartyChat } from "@/components/campaign/PartyChat";
 import { DiscordSettings } from "@/components/campaign/DiscordSettings";
+import { LiveTable } from "@/components/live/LiveTable";
+import { DmLiveButton } from "@/components/live/LiveEntry";
 
 const DM_VIEWS = ["roster", "party", "map", "battle", "journal", "combat", "chat", "rolls", "schedule", "quests", "handouts", "lore", "loot", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
@@ -128,6 +130,8 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
   const [view, setViewState] = useState<DmView>("roster");
   const [viewDir, setViewDir] = useState<"next" | "prev">("next");
   const [searchOpen, setSearchOpen] = useState(false);
+  // The live table (map + tools + session clock) for the open campaign.
+  const [liveFor, setLiveFor] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const tabRowRef = useRef<HTMLDivElement>(null);
@@ -365,6 +369,18 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
     if (!selected) return;
     await db.from("campaigns").update({ join_code: makeJoinCode() }).eq("id", selected.campaign.id);
     load();
+  }
+
+  if (liveFor && selected && selected.campaign.id === liveFor) {
+    return (
+      <LiveTable
+        campaignId={selected.campaign.id}
+        userId={userId}
+        isDm
+        members={selected.members}
+        onClose={() => setLiveFor(null)}
+      />
+    );
   }
 
   return (
@@ -618,6 +634,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                    <div className="min-w-0 flex-1">
                    <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Campaign</div>
                    <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1><span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]">● Active</span></div>
+                  <div className="mt-2"><DmLiveButton campaignId={selected.campaign.id} onOpen={() => setLiveFor(selected.campaign.id)} /></div>
                   {selected.campaign.description && (
                     <p className="text-sm text-[var(--color-muted)] italic mt-1">{selected.campaign.description}</p>
                   )}
