@@ -2,8 +2,10 @@
 // - Pages always come from the network, so you never see an old build or someone else's data.
 //   If the network is down, a friendly offline page is shown instead.
 // - Built files under /assets/ have a hash in their name, so they are safe to keep in a cache.
+// - Sound recordings under /sounds/ are kept after their first play, so the soundboard works
+//   offline and doesn't download them again. (Range requests, used by streamed music, are skipped.)
 // - Nothing from the database, sign-in or /api is ever cached.
-const VERSION = "ember-v1";
+const VERSION = "ember-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 
@@ -25,7 +27,7 @@ self.addEventListener("activate", (event) => {
 
 function isCacheableAsset(url) {
   if (url.origin === self.location.origin) {
-    return url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/");
+    return url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/sounds/");
   }
   return url.hostname === "fonts.gstatic.com";
 }
@@ -41,6 +43,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (!isCacheableAsset(url)) return; // database, auth, /api and everything else: straight to the network
+  if (req.headers.has("range")) return; // partial audio requests (streamed music): let the browser handle them
 
   event.respondWith(
     caches.open(STATIC_CACHE).then(async (cache) => {
