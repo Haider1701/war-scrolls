@@ -130,6 +130,43 @@ export type Database = {
           },
         ]
       }
+      auth_email_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          consumed_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          ip: string | null
+          purpose: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          ip?: string | null
+          purpose: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          ip?: string | null
+          purpose?: string
+        }
+        Relationships: []
+      }
       campaign_dm_notes: {
         Row: {
           campaign_id: string
@@ -1883,6 +1920,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      auth_user_for_email: {
+        Args: { p_email: string }
+        Returns: {
+          confirmed: boolean
+          user_id: string
+        }[]
+      }
       class_string_level: { Args: { _s: string }; Returns: number }
       consume_backstory_generation: {
         Args: Record<PropertyKey, never>
