@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { VERIFY_FIRST, accountIsVerified } from "@/lib/accountVerify";
 import { createClient } from "@supabase/supabase-js";
 import {
   CUSTOM_MAX, cleanWebhookUrl, customMessage, handoutMessage, isDiscordEvent, pickedMessage, pollMessage, recapMessage, testMessage,
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/api/discord")({
         });
         const { data: auth, error: authError } = await client.auth.getUser();
         if (authError || !auth?.user) return json({ error: "Your sign-in expired. Sign in and try again." }, 401);
+        if (!(await accountIsVerified(client))) return json({ error: VERIFY_FIRST }, 403);
 
         let body: Record<string, unknown>;
         try { body = (await request.json()) as Record<string, unknown>; } catch { return json({ error: "The request was not valid." }, 400); }

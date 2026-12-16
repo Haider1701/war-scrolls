@@ -27,6 +27,8 @@ export interface AuthCodeDeps {
   findUser(email: string): Promise<AuthUser | null>;
   createUser(email: string, password: string): Promise<{ id: string }>;
   updateUser(id: string, attrs: { password?: string; confirm?: boolean }): Promise<void>;
+  /** Adds the account to the app's verified list (it can then use the app). */
+  markVerified(id: string): Promise<void>;
   insertCode(row: { email: string; purpose: Purpose; code_hash: string; expires_at: string; ip: string | null }): Promise<void>;
   latestCode(email: string, purpose: Purpose): Promise<CodeRow | null>;
   setAttempts(id: string, attempts: number): Promise<void>;
@@ -155,6 +157,8 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     // A reset code also proves the player owns the email, so it verifies it too.
     if (purpose === "signup") await deps.updateUser(user.id, { confirm: true });
     else await deps.updateUser(user.id, { password: password as string, confirm: !user.confirmed || undefined });
+    // Either code proves the player owns the email.
+    if (!user.confirmed) await deps.markVerified(user.id);
     return ok();
   }
 

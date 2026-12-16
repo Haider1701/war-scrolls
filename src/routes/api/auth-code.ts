@@ -1,11 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createAuthCodeService, type AuthCodeDeps, type CodeRow, type Purpose } from "@/lib/authCodeService";
 import { buildCodeEmail, mailConfigFromEnv, sendWithBrevo } from "@/lib/authCodeEmail";
+import { decodeJwtPayload, sessionProvesEmail } from "@/lib/accountVerify";
 
 // Sign-up verification and password-reset codes sent by our own email.
 // POST { action: "signup", email, password }
 //      { action: "send", email, purpose: "signup" | "recovery" }
 //      { action: "verify", email, purpose, code, password? }
+//      { action: "link" } + Authorization: Bearer <token>
+//        -> marks the signed-in account verified when its session came from a
+//           sign-in link or code sent to its email (works without our email service).
 // Answers 503 { fallback: true } when the email service or the codes table isn't set up yet,
 // so the app keeps using the built-in email links until then.
 
@@ -27,6 +31,25 @@ function missingTable(err: { code?: string; message?: string } | null | undefine
   return !!err && (err.code === "42P01" || err.code === "PGRST205" || err.code === "42883" || err.code === "PGRST202" || /does not exist|could not find/i.test(err.message ?? ""));
 }
 
+/** The signed-in player opened a sign-in link from their inbox: that proves the email. */
+async function linkVerify(request: Request, secret: string | undefined): Promise<Response> {
+  if (!secret || !process.env["SUPABASE_URL"]) return json({ error: "Verification isn't available right now." }, 503);
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  if (!token) return json({ error: "Sign in first." }, 401);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // getUser checks the token with the auth server; only then are its claims trusted.
+  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !data.user) return json({ error: "Your sign-in expired. Sign in again." }, 401);
+  if (!sessionProvesEmail(decodeJwtPayload(token))) return json({ verified: false });
+  const { error: markError } = await (supabaseAdmin as any).rpc("mark_account_verified", { _user_id: data.user.id, _how: "link" });
+  if (markError) {
+    console.error("[auth-code] mark", markError.message);
+    return json({ error: "Couldn't save that. Try again in a moment." }, 500);
+  }
+  return json({ verified: true });
+}
+
 export const Route = createFileRoute("/api/auth-code")({
   server: {
     handlers: {
@@ -40,6 +63,7 @@ export const Route = createFileRoute("/api/auth-code")({
 
         const mail = mailConfigFromEnv(process.env);
         const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+        if (body["action"] === "link") return linkVerify(request, secret);
         if (!mail || !secret || !process.env["SUPABASE_URL"]) return json({ fallback: true }, 503);
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -74,6 +98,11 @@ export const Route = createFileRoute("/api/auth-code")({
               ...(attrs.confirm ? { email_confirm: true } : {}),
             });
             if (error) throw error;
+          },
+          async markVerified(id) {
+            const r = await db.rpc("mark_account_verified", { _user_id: id, _how: "code" });
+            // Before the database update (0022) there is no list to add to; the email is still confirmed.
+            if (r.error && !missingTable(r.error)) check(r);
           },
           async insertCode(row) {
             check(await codes().insert(row));

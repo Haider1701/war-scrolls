@@ -15,8 +15,10 @@ import { PageTurn } from "@/components/PageTurn";
 import { turnDirection } from "@/lib/pageTurn";
 import { DmDashboard } from "@/components/DmDashboard";
 import { SIDE_EVENT, parseSide, readSide, type Side } from "@/lib/side";
+import { VerifyAccountScreen } from "@/components/VerifyAccountScreen";
+import { gateFromCheck } from "@/lib/accountVerify";
 
-const SCREEN_ORDER = ["auth", "password", "select", "create", "book", "dm"];
+const SCREEN_ORDER = ["auth", "verify", "password", "select", "create", "book", "dm"];
 const screenRank = (screen: string) => (screen.startsWith("book:") ? "book" : screen);
 
 export const Route = createFileRoute("/")({
@@ -43,6 +45,8 @@ function Index() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [settingPassword, setSettingPassword] = useState(false);
+  // New accounts stay on "verify your email" until they prove it.
+  const [mustVerify, setMustVerify] = useState<string | null>(null);
   // Player journal or DM table: two separate screens, remembered per device.
   const [side, setSide] = useState<Side>("player");
 
@@ -61,6 +65,14 @@ function Index() {
       return;
     }
     setUserId(u.user.id);
+    const { data: verified, error: verifyError } = await db.rpc("is_verified_account");
+    if (gateFromCheck(verified, verifyError) === "verify") {
+      setMustVerify(u.user.email ?? "");
+      setCharacters([]); setActiveId(null);
+      setReady(true);
+      return;
+    }
+    setMustVerify(null);
     if (hasResetFlag()) setSettingPassword(true);
     const { data: chars } = await db.from("characters").select("*").eq("user_id", u.user.id).order("created_at", { ascending: true });
     const list: Character[] = chars ?? [];
@@ -92,6 +104,7 @@ function Index() {
         setCreating(false);
         setSide("player");
         setSettingPassword(false);
+        setMustVerify(null);
         clearResetFlag();
         setReady(true);
         return;
@@ -124,6 +137,7 @@ function Index() {
   // Which screen is showing, so moving between them turns a page.
   const activeForTurn = characters.find((c) => c.id === activeId) ?? null;
   const screen = !userId ? "auth"
+    : mustVerify !== null ? "verify"
     : settingPassword ? "password"
     : side === "dm" ? "dm"
     : creating || characters.length === 0 ? "create"
@@ -161,6 +175,8 @@ function Index() {
           <PageTurn pageKey={screen} direction={screenDir} resetScroll>
           {!userId ? (
             <AuthScreen />
+          ) : mustVerify !== null ? (
+            <VerifyAccountScreen email={mustVerify} onVerified={() => reload()} onSignOut={signOut} />
           ) : settingPassword ? (
             <NewPasswordScreen onDone={() => setSettingPassword(false)} />
           ) : side === "dm" ? (

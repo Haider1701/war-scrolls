@@ -10,3 +10,5 @@
 <!-- LOVABLE:END -->
 
 Campaign-scoped features should live in focused components keyed by campaign ID, reuse the authenticated browser client and theme tokens, and rely on database RLS for DM/member visibility so new tools do not alter unrelated existing screens.
+
+New tables in `public` (and anything players can read or write) must also get the "verified accounts only" rule from migration 0022: after `ENABLE ROW LEVEL SECURITY`, add `SELECT public.require_verified_account('public.your_table');` in the same migration, so accounts that haven't verified their email can't use them.

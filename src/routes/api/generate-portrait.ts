@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { VERIFY_FIRST, accountIsVerified } from "@/lib/accountVerify";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { GatewayError, PaymentRequiredError, RateLimitError, generateImage } from "@lovable.dev/ai-gateway";
 import {
@@ -59,6 +60,7 @@ export const Route = createFileRoute("/api/generate-portrait")({
         const client = userClient(url, key, authorization);
         const { data: auth, error: authError } = await client.auth.getUser();
         if (authError || !auth.user) return json({ error: "Your sign-in expired. Sign in and try again." }, 401);
+        if (!(await accountIsVerified(client as any))) return json({ error: VERIFY_FIRST }, 403);
         const userId = auth.user.id;
 
         let body: Record<string, unknown>;
