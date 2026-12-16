@@ -1,5 +1,5 @@
 import { Component, createRef, useEffect, useState, type ReactNode } from "react";
-import { PAGE_SETTLE_MAX_MS, PAGE_SETTLE_QUIET_MS, currentTurnStyle, leafSlice, type TurnStyle } from "@/lib/pageTurn";
+import { currentTurnStyle, leafSlice, type TurnStyle } from "@/lib/pageTurn";
 import { cornerAt, easeTurn, foldAt, polygonCss } from "@/lib/pageCurl";
 
 type Props = {
@@ -56,8 +56,6 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
   private overlay = createRef<HTMLDivElement>();
   private anims: Animation[] = [];
   private frame = 0;
-  /** Cancels the wait for the new page to finish drawing, if one is running. */
-  private cancelSettle: (() => void) | null = null;
 
   getSnapshotBeforeUpdate(prev: Props): Snapshot | null {
     if (prev.pageKey === this.props.pageKey || this.props.turnStyle !== "book") return null;
@@ -80,8 +78,6 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
   componentWillUnmount() { this.stop(); }
 
   private stop() {
-    this.cancelSettle?.();
-    this.cancelSettle = null;
     if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.anims.forEach((a) => a.cancel());
@@ -112,24 +108,12 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
     const host = this.overlay.current;
     const content = this.content.current;
     if (!host || !content) return;
-    // Many pages draw a short "loading" state first and fill in a moment
-    // later. Hold the old page still over it until the new page has
-    // settled, so the turn never shows a half-drawn page or a reload-like
-    // flash, then turn onto the finished page.
-    const first = content.getBoundingClientRect();
-    const cover = leafSlice({ newTop: first.top, newHeight: Math.max(first.height, window.innerHeight), oldHeight: snap.height - snap.hiddenAbove, viewport: window.innerHeight });
-    if (cover.height <= 0) { this.playSlide(); return; }
-    const still = div("j-curl-flat");
-    still.append(makeFace(snap.clone, snap.hiddenAbove, Math.max(1, snap.width)));
-    host.hidden = false;
-    host.style.top = `${cover.top}px`;
-    host.style.height = `${cover.height}px`;
-    host.replaceChildren(still);
-    this.cancelSettle = waitUntilSettled(content, () => {
-      this.cancelSettle = null;
-      host.replaceChildren();
-      this.runBook(snap, host, content);
-    });
+    // Start turning on the very next frame after the tap. An earlier version
+    // held the old page still until the new page stopped changing, which
+    // read as the old page loading again before the turn. The new page is
+    // only uncovered a little at a time, so anything still filling in shows
+    // up behind the curl as it goes.
+    this.runBook(snap, host, content);
   }
 
   private runBook(snap: Snapshot, host: HTMLDivElement, content: HTMLDivElement) {
@@ -219,38 +203,6 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
       </div>
     );
   }
-}
-
-/**
- * Calls done once the page has stopped changing for PAGE_SETTLE_QUIET_MS, or
- * after PAGE_SETTLE_MAX_MS at the latest. Returns a function that cancels it.
- */
-function waitUntilSettled(el: HTMLElement, done: () => void): () => void {
-  if (typeof MutationObserver === "undefined") { done(); return () => {}; }
-  let quiet = 0;
-  let finished = false;
-  const finish = () => {
-    if (finished) return;
-    finished = true;
-    observer.disconnect();
-    window.clearTimeout(quiet);
-    window.clearTimeout(cap);
-    done();
-  };
-  const observer = new MutationObserver(() => {
-    window.clearTimeout(quiet);
-    quiet = window.setTimeout(finish, PAGE_SETTLE_QUIET_MS);
-  });
-  observer.observe(el, { childList: true, subtree: true, characterData: true });
-  quiet = window.setTimeout(finish, PAGE_SETTLE_QUIET_MS);
-  const cap = window.setTimeout(finish, PAGE_SETTLE_MAX_MS);
-  return () => {
-    if (finished) return;
-    finished = true;
-    observer.disconnect();
-    window.clearTimeout(quiet);
-    window.clearTimeout(cap);
-  };
 }
 
 /** A still copy of the page: no ids, no focus, current form values kept. */
