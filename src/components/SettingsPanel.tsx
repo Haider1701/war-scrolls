@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import { THEMES, fontPair, useTheme, type ThemeId } from "./ThemeProvider";
@@ -180,7 +181,11 @@ export function SettingsPanel({
 
   const state = closing ? "closed" : "open";
 
-  return (
+  // Render into <body>: the journal header uses a backdrop blur, and a blurred
+  // parent traps "fixed" children inside its own box, which cut the menu down
+  // to the header's height. Outside the header it covers the whole screen.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <>
       {/* Backdrop */}
       <div
@@ -409,6 +414,7 @@ export function SettingsPanel({
           </section>
         </div>
       </aside>
-    </>
+    </>,
+    document.body,
   );
 }
