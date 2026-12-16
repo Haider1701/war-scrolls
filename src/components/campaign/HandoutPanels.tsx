@@ -4,6 +4,8 @@ import { useToast } from "@/components/Toast";
 import { notifyDiscord } from "@/lib/discordClient";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { ZoomableImage } from "./ZoomableImage";
+import { DmLockBadge, PlayerPuzzleBox, PuzzleFields, saveLock, useDmLocks, usePlayerPuzzles } from "./PuzzleLock";
+import { EMPTY_PUZZLE, parseAnswers, puzzleProblem, type PuzzleDraft } from "@/lib/puzzle";
 
 const db = supabase as any;
 type Handout = { id: string; campaign_id: string; title: string; handout_type: "letter" | "riddle" | "image" | "map" | "note"; content: string | null; image_url: string | null; is_revealed: boolean; revealed_at: string | null; created_at: string; recipient_ids?: string[] | null; signed_url?: string };
@@ -12,7 +14,7 @@ const TYPE_LABELS: Record<Handout["handout_type"], string> = { letter: "Letter",
 const hasPicture = (t: Handout["handout_type"]) => t === "image" || t === "map";
 export type HandoutMember = { player_user_id: string; player_name: string; character?: { name?: string } | null };
 const memberLabel = (m: HandoutMember) => m.character?.name ? `${m.character.name} (${m.player_name})` : m.player_name;
-type Draft = { id?: string; title: string; type: Handout["handout_type"]; content: string; file: File | null; imagePath: string | null; recipients: string[] | null };
+type Draft = { id?: string; title: string; type: Handout["handout_type"]; content: string; file: File | null; imagePath: string | null; recipients: string[] | null; puzzle: PuzzleDraft };
 /** Turn a database error into words the DM can act on. */
 function handoutError(err: { message?: string; code?: string } | null): string {
   if (!err) return "";
@@ -26,6 +28,7 @@ export function DmHandoutPanel({ campaignId, members = [] }: { campaignId: strin
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Handout | null | "new">(null);
   const [error, setError] = useState("");
+  const { locks, guesses, ready: locksReady, reload: reloadLocks } = useDmLocks(campaignId);
   const load = useCallback(async () => {
     const { data, error: queryError } = await db.from("handouts").select("*").eq("campaign_id", campaignId).order("created_at", { ascending: false });
     if (queryError) { setError(queryError.message); return; }
@@ -63,12 +66,18 @@ export function DmHandoutPanel({ campaignId, members = [] }: { campaignId: strin
     else if (draft.id && items.find((i) => i.id === draft.id)?.recipient_ids) row.recipient_ids = null;
     const result = draft.id
       ? await db.from("handouts").update(row).eq("id", draft.id)
-      : await db.from("handouts").insert({ ...row, campaign_id: campaignId });
+      : await db.from("handouts").insert({ ...row, campaign_id: campaignId }).select("id").single();
     if (result.error) {
       if (draft.file && imagePath) await supabase.storage.from("handouts").remove([imagePath]);
       setError(handoutError(result.error)); setBusy(false); return;
     }
     if (!hasPicture(draft.type) && draft.imagePath && draft.id) await supabase.storage.from("handouts").remove([draft.imagePath]);
+    const savedId: string | undefined = draft.id ?? result.data?.id;
+    if (savedId) {
+      const lockError = await saveLock(campaignId, savedId, draft.puzzle, parseAnswers(draft.puzzle.answers), !!locks[savedId]);
+      if (lockError) setError(lockError);
+      void reloadLocks();
+    }
     await load(); setBusy(false); setEditing(null);
   }
   async function reveal(item: Handout, value: boolean) {
@@ -90,15 +99,19 @@ export function DmHandoutPanel({ campaignId, members = [] }: { campaignId: strin
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {items.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No handouts yet.</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <article key={item.id} className="j-card flex min-h-44 flex-col gap-2">
       {item.signed_url && <img src={item.signed_url} alt={item.title} className="w-full max-h-40 rounded-md object-cover"/>}
-      <div className="flex-1"><div className="text-[10px] uppercase text-[var(--color-muted)]">{TYPE_LABELS[item.handout_type] ?? item.handout_type} · {item.is_revealed ? "Revealed" : "Hidden"} · {item.recipient_ids?.length ? `Only ${members.filter((m) => item.recipient_ids!.includes(m.player_user_id)).map((m) => m.character?.name || m.player_name).join(", ") || "chosen players"}` : "Everyone"}</div><h4 className="j-h text-lg break-words">{item.title}</h4>{item.content && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm">{item.content}</p>}</div>
+      <div className="flex-1"><div className="text-[10px] uppercase text-[var(--color-muted)]">{locks[item.id] ? "🔒 " : ""}{TYPE_LABELS[item.handout_type] ?? item.handout_type} · {item.is_revealed ? "Revealed" : "Hidden"} · {item.recipient_ids?.length ? `Only ${members.filter((m) => item.recipient_ids!.includes(m.player_user_id)).map((m) => m.character?.name || m.player_name).join(", ") || "chosen players"}` : "Everyone"}</div><h4 className="j-h text-lg break-words">{item.title}</h4>{item.content && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm">{item.content}</p>}</div>
+      {locks[item.id] && <DmLockBadge lock={locks[item.id]} tries={guesses[item.id] ?? 0} unlockTitle={items.find((h) => h.id === locks[item.id].unlocks_handout_id)?.title} onReset={async () => { const { error: e } = await db.from("handout_locks").update({ solved_at: null, solved_by: null, solved_by_name: null }).eq("handout_id", item.id); if (e) setError(e.message); else void reloadLocks(); }} />}
       {item.is_revealed ? <button className="j-btn j-btn-ghost w-full" onClick={() => void reveal(item, false)}>Hide again</button> : <button className="j-btn w-full" onClick={() => void reveal(item, true)}>✨ {item.recipient_ids?.length ? "Send to chosen players" : "Reveal to Players"}</button>}
       <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost !py-1" onClick={() => setEditing(item)}>Edit</button><button className="j-btn j-btn-ghost !py-1" onClick={() => void remove(item)}>Delete</button></div>
     </article>)}</div>}
-    {editing && <HandoutEditor handout={editing === "new" ? null : editing} members={members} busy={busy} onClose={() => setEditing(null)} onSave={save}/>}
+    {editing && <HandoutEditor handout={editing === "new" ? null : editing} members={members} busy={busy} onClose={() => setEditing(null)} onSave={save}
+      lock={editing === "new" ? null : locks[editing.id] ?? null} locksReady={locksReady} others={items.filter((h) => editing === "new" || h.id !== editing.id).map((h) => ({ id: h.id, title: h.title, is_revealed: h.is_revealed }))}/>}
   </section>;
 }
 
-function HandoutEditor({ handout, members, busy, onClose, onSave }: { handout: Handout | null; members: HandoutMember[]; busy: boolean; onClose: () => void; onSave: (d: Draft) => void }) {
+function HandoutEditor({ handout, members, busy, onClose, onSave, lock, locksReady, others }: { handout: Handout | null; members: HandoutMember[]; busy: boolean; onClose: () => void; onSave: (d: Draft) => void; lock: import("./PuzzleLock").DmLock | null; locksReady: boolean; others: { id: string; title: string; is_revealed: boolean }[] }) {
+  const [puzzle, setPuzzle] = useState<PuzzleDraft>(lock ? { enabled: true, kind: lock.kind, answers: lock.answers.join("\n"), hint: lock.hint ?? "", unlocks: lock.unlocks_handout_id ?? "" } : { ...EMPTY_PUZZLE });
+  const puzzleIssue = puzzleProblem(puzzle);
   const [title, setTitle] = useState(handout?.title ?? "");
   const [type, setType] = useState<Handout["handout_type"]>(handout?.handout_type ?? "letter");
   const [content, setContent] = useState(handout?.content ?? "");
@@ -117,8 +130,10 @@ function HandoutEditor({ handout, members, busy, onClose, onSave }: { handout: H
       {toSome && <div className="flex flex-wrap gap-2">{members.map((m) => <label key={m.player_user_id} className={`j-cond-pill cursor-pointer ${chosen.includes(m.player_user_id) ? "!border-[var(--color-ember)]" : "opacity-70"}`}><input type="checkbox" className="mr-1" checked={chosen.includes(m.player_user_id)} onChange={() => toggle(m.player_user_id)}/>{memberLabel(m)}</label>)}</div>}
       {toSome && !chosen.length && <div className="text-[var(--color-blood)]">Pick at least one player.</div>}
     </fieldset>
+    {!hasPicture(type) && <PuzzleFields value={puzzle} onChange={setPuzzle} others={others} ready={locksReady} />}
+    {puzzleIssue && <div className="text-xs text-[var(--color-blood)]">{puzzleIssue}</div>}
     {busy && <div className="space-y-1 text-xs text-[var(--color-muted)]"><div>Uploading handout…</div><div className="h-1.5 overflow-hidden rounded bg-[rgba(255,106,0,.14)]"><div className="h-full w-1/3 animate-pulse bg-[var(--color-ember)]"/></div></div>}
-    <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy || !title.trim() || (hasPicture(type) && !file && !handout?.image_url) || (toSome && !chosen.length)} onClick={() => onSave({ ...(handout ? { id: handout.id } : {}), title, type, content, file, imagePath: handout?.image_url ?? null, recipients: toSome ? chosen : null })}>{busy ? "Saving…" : "Save Handout"}</button></div>
+    <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy || !title.trim() || (hasPicture(type) && !file && !handout?.image_url) || (toSome && !chosen.length) || !!puzzleIssue} onClick={() => onSave({ ...(handout ? { id: handout.id } : {}), title, type, content, file, imagePath: handout?.image_url ?? null, recipients: toSome ? chosen : null, puzzle: hasPicture(type) ? { ...puzzle, enabled: false } : puzzle })}>{busy ? "Saving…" : "Save Handout"}</button></div>
   </div></div>;
 }
 
@@ -162,6 +177,7 @@ export function PlayerHandoutWatcher({ campaignIds, userId }: { campaignIds: str
 export function PlayerHandoutPanel({ campaignIds, userId }: { campaignIds: string[]; userId: string }) {
   const [items, setItems] = useState<Handout[]>([]);
   const [open, setOpen] = useState<Handout | null>(null);
+  const { puzzles, reload: reloadPuzzles } = usePlayerPuzzles(campaignIds);
   const load = useCallback(async () => {
     if (!campaignIds.length) { setItems([]); return; }
     const { data } = await db.from("handouts").select("*").in("campaign_id", campaignIds).eq("is_revealed", true).order("revealed_at", { ascending: false });
@@ -174,6 +190,8 @@ export function PlayerHandoutPanel({ campaignIds, userId }: { campaignIds: strin
     setItems(urls);
   }, [campaignIds.join(",")]);
   useEffect(() => { void load(); }, [load]);
+  // A puzzle someone else solved shows as solved once the handouts change.
+  useEffect(() => { void reloadPuzzles(); }, [items, reloadPuzzles]);
   useEffect(() => {
     if (!campaignIds.length) return;
     const channel = supabase.channel(`handouts-visible-${crypto.randomUUID()}`).on("postgres_changes", { event: "*", schema: "public", table: "handouts" }, () => void load()).subscribe();
@@ -181,7 +199,7 @@ export function PlayerHandoutPanel({ campaignIds, userId }: { campaignIds: strin
   }, [campaignIds.join(","), load]);
   function openItem(item: Handout) { setOpen(item); window.dispatchEvent(new CustomEvent("ember:handout-opened", { detail: item.id })); }
   return <section className="space-y-4"><div><h3 className="j-h text-xl">📨 Handouts</h3><p className="text-xs text-[var(--color-muted)]">Messages and clues revealed by your DM</p></div>
-    {items.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No handouts revealed yet.</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <button key={item.id} className="j-card text-left" onClick={() => openItem(item)}>{item.signed_url && <img src={item.signed_url} alt="" className="mb-2 h-32 w-full rounded object-cover"/>}<div className="text-[10px] uppercase text-[var(--color-muted)]">{TYPE_LABELS[item.handout_type] ?? item.handout_type}{item.recipient_ids?.length ? " · just for you" : ""}</div><div className="j-h text-lg">{item.title}</div></button>)}</div>}
-    {open && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.84)] p-3" role="dialog" aria-modal="true" aria-label={open.title} onClick={() => setOpen(null)}>{open.image_url ? <div className="j-page relative flex h-[92vh] w-full max-w-5xl flex-col gap-2 p-3" onClick={(e) => e.stopPropagation()}><div className="flex items-center gap-2"><div className="j-h text-lg flex-1 min-w-0 truncate">{open.title}</div><button className="j-btn j-btn-ghost" onClick={() => setOpen(null)} aria-label="Close">✕</button></div>{open.signed_url ? <ZoomableImage src={open.signed_url} alt={open.title}/> : <div className="j-card">Picture unavailable.</div>}{open.content && <p className="whitespace-pre-wrap text-sm" style={{ fontFamily: "var(--font-fell)" }}>{open.content}</p>}</div> : <div className="j-page max-h-[88vh] w-full max-w-2xl overflow-y-auto p-7" onClick={(e) => e.stopPropagation()}><div className="flex items-center"><div className="j-h text-2xl flex-1">{open.title}</div><button className="j-btn j-btn-ghost" onClick={() => setOpen(null)} aria-label="Close">✕</button></div><div className="j-divider-ornate my-4">✦</div><div className="whitespace-pre-wrap text-base leading-8" style={{ fontFamily: "var(--font-fell)" }}>{open.content}</div></div>}</div>}
+    {items.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No handouts revealed yet.</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <button key={item.id} className="j-card text-left" onClick={() => openItem(item)}>{item.signed_url && <img src={item.signed_url} alt="" className="mb-2 h-32 w-full rounded object-cover"/>}<div className="text-[10px] uppercase text-[var(--color-muted)]">{TYPE_LABELS[item.handout_type] ?? item.handout_type}{item.recipient_ids?.length ? " · just for you" : ""}{puzzles[item.id] ? (puzzles[item.id].solved ? " · ✅ solved" : " · 🔒 puzzle") : ""}</div><div className="j-h text-lg">{item.title}</div></button>)}</div>}
+    {open && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.84)] p-3" role="dialog" aria-modal="true" aria-label={open.title} onClick={() => setOpen(null)}>{open.image_url ? <div className="j-page relative flex h-[92vh] w-full max-w-5xl flex-col gap-2 p-3" onClick={(e) => e.stopPropagation()}><div className="flex items-center gap-2"><div className="j-h text-lg flex-1 min-w-0 truncate">{open.title}</div><button className="j-btn j-btn-ghost" onClick={() => setOpen(null)} aria-label="Close">✕</button></div>{open.signed_url ? <ZoomableImage src={open.signed_url} alt={open.title}/> : <div className="j-card">Picture unavailable.</div>}{open.content && <p className="whitespace-pre-wrap text-sm" style={{ fontFamily: "var(--font-fell)" }}>{open.content}</p>}</div> : <div className="j-page max-h-[88vh] w-full max-w-2xl overflow-y-auto p-7" onClick={(e) => e.stopPropagation()}><div className="flex items-center"><div className="j-h text-2xl flex-1">{open.title}</div><button className="j-btn j-btn-ghost" onClick={() => setOpen(null)} aria-label="Close">✕</button></div><div className="j-divider-ornate my-4">✦</div><div className="whitespace-pre-wrap text-base leading-8" style={{ fontFamily: "var(--font-fell)" }}>{open.content}</div>{puzzles[open.id] && <div className="mt-4"><PlayerPuzzleBox puzzle={puzzles[open.id]} onSolved={() => { void reloadPuzzles(); void load(); }} /></div>}</div>}</div>}
   </section>;
 }

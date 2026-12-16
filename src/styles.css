@@ -1412,3 +1412,8 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
 @media (prefers-reduced-motion: reduce) {
   .j-party-ring { animation: none; opacity: 0.6; }
 }
+
+/* Wrong puzzle answer: a short shake. */
+@keyframes j-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.j-shake { animation: j-shake 0.35s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .j-shake { animation: none; } }
