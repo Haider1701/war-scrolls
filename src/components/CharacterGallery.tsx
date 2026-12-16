@@ -30,33 +30,45 @@ export function CharacterGallery({
   }
   useEffect(() => { reload(); }, [characterId]);
 
-  async function uploadFiles(files: FileList | File[]) {
-    if (readOnly) return;
+  /** Uploads pictures; returns how many were saved. */
+  async function uploadFiles(files: FileList | File[], makeCover = false): Promise<number> {
+    if (readOnly) return 0;
     const list = Array.from(files);
     const remaining = MAX_IMAGES - images.length;
-    if (remaining <= 0) { toast(`You can keep up to ${MAX_IMAGES} images. Remove one to add another.`); return; }
+    if (remaining <= 0) { toast(`You can keep up to ${MAX_IMAGES} images. Remove one to add another.`); return 0; }
     const take = list.slice(0, remaining);
     setBusy(true);
+    let saved = 0;
     try {
       let order = images.length;
       let firstUrl = "";
+      let lastUrl = "";
       for (const file of take) {
-        const path = `${userId}/${characterId}/images/${Date.now()}_${file.name}`;
+        const safeName = file.name.replace(/[^\w.-]+/g, "_").slice(-80) || "image";
+        const path = `${userId}/${characterId}/images/${Date.now()}_${safeName}`;
         const { error } = await supabase.storage.from("character-portraits").upload(path, file, { upsert: true });
         if (error) { toast(friendlyError(error, "upload that image")); continue; }
         const { data: signed } = await supabase.storage.from("character-portraits")
           .createSignedUrl(path, 60 * 60 * 24 * 365);
         const url = signed?.signedUrl ?? "";
         if (!url) continue;
-        const isPrim = images.length === 0 && order === images.length;
-        await db.from("character_images").insert({
+        const isPrim = !makeCover && images.length === 0 && order === images.length;
+        const { error: rowError } = await db.from("character_images").insert({
           character_id: characterId, image_url: url, is_primary: isPrim, sort_order: order++,
         });
+        if (rowError) { toast(friendlyError(rowError, "save that image")); continue; }
+        saved++;
+        lastUrl = url;
         if (isPrim) firstUrl = url;
       }
-      if (firstUrl) onPrimaryChange?.(firstUrl);
+      if (makeCover && lastUrl) {
+        await db.from("character_images").update({ is_primary: false }).eq("character_id", characterId);
+        await db.from("character_images").update({ is_primary: true }).eq("character_id", characterId).eq("image_url", lastUrl);
+        onPrimaryChange?.(lastUrl);
+      } else if (firstUrl) onPrimaryChange?.(firstUrl);
       await reload();
     } finally { setBusy(false); }
+    return saved;
   }
 
   async function setPrimary(img: CharacterImage) {
@@ -90,8 +102,10 @@ export function CharacterGallery({
         <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">
           Gallery · {images.length}/{MAX_IMAGES}
         </div>
-        {canAdd && allowAiPortrait && (
-          <button type="button" className="j-btn j-btn-ghost text-xs ml-auto mr-2" onClick={() => setAiOpen(true)}>✨ AI Portrait</button>
+        {!readOnly && allowAiPortrait && (
+          <button type="button" className="j-btn j-btn-ghost text-xs ml-auto mr-2" disabled={!canAdd}
+            title={canAdd ? undefined : `The gallery is full (${MAX_IMAGES}). Remove a picture to make an AI portrait.`}
+            onClick={() => setAiOpen(true)}>✨ AI Portrait</button>
         )}
         {canAdd && (
           <label className="j-btn j-btn-ghost text-xs cursor-pointer">
@@ -110,7 +124,7 @@ export function CharacterGallery({
               <div className="absolute top-1 left-1 text-[9px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-[var(--color-ember)] text-black font-bold">★ Cover</div>
             )}
             {!readOnly && (
-              <div className="absolute inset-x-0 bottom-0 p-1 flex gap-1 opacity-0 group-hover:opacity-100 transition bg-gradient-to-t from-black/80 to-transparent">
+              <div className="absolute inset-x-0 bottom-0 p-1 flex gap-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100 transition bg-gradient-to-t from-black/80 to-transparent">
                 {!img.is_primary && (
                   <button className="text-[10px] j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimary(img)}>Make Cover</button>
                 )}
@@ -129,7 +143,7 @@ export function CharacterGallery({
       </div>
 
       {aiOpen && (
-        <AiPortraitModal characterId={characterId} onClose={() => setAiOpen(false)} onKeep={(file) => uploadFiles([file])} />
+        <AiPortraitModal characterId={characterId} onClose={() => setAiOpen(false)} onKeep={async (file, asCover) => (await uploadFiles([file], asCover)) > 0} />
       )}
       {lightbox && (
         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 j-fade" onClick={() => setLightbox(null)}>

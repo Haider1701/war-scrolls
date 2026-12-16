@@ -19,10 +19,22 @@ function toFile(b64: string, mime: string) {
  * Makes a portrait from the character's race, class and background plus the
  * player's own words. Each player gets a few; the count is kept by the server.
  */
+/** Turns the server's reply into what the modal shows, even when it isn't JSON (a timeout page). */
+export function readPortraitReply(status: number, ok: boolean, body: Result | null): { picture?: { b64: string; mime: string }; error?: string } {
+  if (ok && body?.image && body.mime) return { picture: { b64: body.image, mime: body.mime } };
+  if (body?.error) return { error: body.error };
+  if (status === 504 || status === 524 || status === 408) return { error: "The painter took too long. Try again." };
+  if (status === 401) return { error: "Your sign-in expired. Sign in and try again." };
+  return { error: "The portrait couldn't be made. Try again." };
+}
+
+const TIMEOUT_MS = 120_000;
+
 export function AiPortraitModal({ characterId, onClose, onKeep }: {
   characterId: string;
   onClose: () => void;
-  onKeep: (file: File) => Promise<void>;
+  /** Saves the picture; resolves true when it was saved. */
+  onKeep: (file: File, asCover: boolean) => Promise<boolean>;
 }) {
   const [style, setStyle] = useState<PortraitStyle>("painted");
   const [extra, setExtra] = useState("");
@@ -31,6 +43,7 @@ export function AiPortraitModal({ characterId, onClose, onKeep }: {
   const [error, setError] = useState("");
   const [used, setUsed] = useState<number | null>(null);
   const [picture, setPicture] = useState<{ b64: string; mime: string } | null>(null);
+  const [asCover, setAsCover] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -50,6 +63,8 @@ export function AiPortraitModal({ characterId, onClose, onKeep }: {
     setBusy(true); setError(""); setPicture(null);
     const controller = new AbortController();
     abortRef.current = controller;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, TIMEOUT_MS);
     try {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
@@ -59,21 +74,29 @@ export function AiPortraitModal({ characterId, onClose, onKeep }: {
         body: JSON.stringify({ character_id: characterId, style, extra }),
         signal: controller.signal,
       });
-      const body = (await res.json().catch(() => ({}))) as Result;
-      if (typeof body.used === "number") setUsed(body.used);
-      if (!res.ok || !body.image || !body.mime) { setError(body.error || "The portrait couldn't be made. Try again."); return; }
-      setPicture({ b64: body.image, mime: body.mime });
+      const body = (await res.json().catch(() => null)) as Result | null;
+      if (typeof body?.used === "number") setUsed(body.used);
+      const reply = readPortraitReply(res.status, res.ok, body);
+      if (reply.picture) setPicture(reply.picture); else setError(reply.error ?? "");
     } catch (e) {
-      if ((e as Error)?.name !== "AbortError") setError("Could not reach the server. Check your connection and try again.");
+      if (timedOut) setError("The painter took too long. Try again.");
+      else if ((e as Error)?.name !== "AbortError") setError("Could not reach the server. Check your connection and try again.");
     } finally {
+      clearTimeout(timer);
       setBusy(false);
     }
   }
 
   async function keep() {
     if (!picture) return;
-    setSaving(true);
-    try { await onKeep(toFile(picture.b64, picture.mime)); onClose(); } finally { setSaving(false); }
+    setSaving(true); setError("");
+    try {
+      const saved = await onKeep(toFile(picture.b64, picture.mime), asCover);
+      if (saved) onClose();
+      else setError("The picture couldn't be saved. Try again, or download it and add it yourself.");
+    } catch {
+      setError("The picture couldn't be saved. Try again, or download it and add it yourself.");
+    } finally { setSaving(false); }
   }
 
   return (
@@ -92,8 +115,15 @@ export function AiPortraitModal({ characterId, onClose, onKeep }: {
         {picture ? (
           <div className="space-y-4">
             <img src={`data:${picture.mime};base64,${picture.b64}`} alt="AI portrait" className="w-full rounded border border-[rgba(255,106,0,0.35)]" />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={asCover} onChange={(e) => setAsCover(e.target.checked)} />
+              Make it the cover picture
+            </label>
+            {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
             <div className="flex gap-2 justify-end flex-wrap">
               <button className="j-btn j-btn-ghost" onClick={() => setPicture(null)} disabled={saving}>Discard</button>
+              <a className="j-btn j-btn-ghost" href={`data:${picture.mime};base64,${picture.b64}`}
+                download={`ai-portrait.${picture.mime === "image/png" ? "png" : picture.mime === "image/webp" ? "webp" : "jpg"}`}>Download</a>
               <button className="j-btn" onClick={keep} disabled={saving}>{saving ? "Saving…" : "Add to gallery"}</button>
             </div>
           </div>
