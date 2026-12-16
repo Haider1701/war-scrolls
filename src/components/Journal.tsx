@@ -369,7 +369,7 @@ export function Journal({
             aria-label="Search this journal (Ctrl+K)"
             title="Search spells, NPCs, sessions, notes and more (Ctrl+K)"
           >🔍<span className="hidden md:inline ml-1">Search</span></button>
-          {isDm && <SideSwitch current="player" compact badge={dmBadge} />}
+          <SideSwitch current="player" compact badge={dmBadge} />
           <button className="j-btn shrink-0 mr-1 !px-3 md:!px-[18px]" onClick={() => setCodexOpen(true)} aria-label="Codex" title="Open the Codex">
             <span aria-hidden="true" className="md:hidden">📖</span><span className="hidden md:inline">Codex</span>
           </button>

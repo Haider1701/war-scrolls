@@ -21,7 +21,7 @@ export function registerServiceWorker() {
     supported: "serviceWorker" in navigator,
   });
   if (!ok) return;
-  const go = () => navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => { /* installable is a nice-to-have */ });
+  const go = () => navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => { /* installable is a nice-to-have */ });
   if (document.readyState === "complete") go();
   else window.addEventListener("load", go, { once: true });
 }
