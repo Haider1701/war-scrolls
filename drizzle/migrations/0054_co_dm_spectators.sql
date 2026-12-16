@@ -349,3 +349,18 @@ BEGIN
 END $$;
 REVOKE EXECUTE ON FUNCTION public.player_battle_view(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.player_battle_view(uuid) TO authenticated;
+--> statement-breakpoint
+-- If the "verified accounts only" rule is already in the database, give the
+-- new tables from 0050-0054 the same rule. Does nothing when it isn't there.
+DO $$
+DECLARE t text;
+BEGIN
+  IF to_regprocedure('public.require_verified_account(regclass)') IS NULL THEN RETURN; END IF;
+  FOREACH t IN ARRAY ARRAY['handout_locks','handout_guesses','campaign_shops','campaign_shop_items',
+    'campaign_shop_sales','character_companions','campaign_memorials','campaign_co_dms',
+    'campaign_spectators','campaign_access_codes'] LOOP
+    IF to_regclass('public.' || t) IS NOT NULL THEN
+      PERFORM public.require_verified_account(('public.' || t)::regclass);
+    END IF;
+  END LOOP;
+END $$;
