@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "./Toast";
 import { friendlyError } from "@/lib/friendlyError";
+import { playerWithCharacter } from "@/lib/playerName";
 
 const db = supabase as any;
 
@@ -17,6 +18,7 @@ export function GmNotifications({ userId }: { userId: string }) {
   const [notifs, setNotifs] = useState<Notif[]>([]);
   const [spells, setSpells] = useState<Record<string, SpellRow>>({});
   const [chars, setChars] = useState<Record<string, string>>({});
+  const [players, setPlayers] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
   const toast = useToast();
 
@@ -33,6 +35,13 @@ export function GmNotifications({ userId }: { userId: string }) {
     setNotifs(list);
     const spellIds = list.map((n) => n.spell_id).filter(Boolean) as string[];
     const charIds = list.map((n) => n.from_character_id).filter(Boolean) as string[];
+    const playerIds = Array.from(new Set(list.map((n) => n.from_user_id).filter(Boolean)));
+    if (playerIds.length) {
+      const { data: profs } = await db.from("user_profiles").select("user_id,display_name").in("user_id", playerIds);
+      const pmap: Record<string, string> = {};
+      (profs ?? []).forEach((p: any) => (pmap[p.user_id] = p.display_name));
+      setPlayers(pmap);
+    }
     if (spellIds.length) {
       const { data: sp } = await db.from("spells").select("*").in("id", spellIds);
       const map: Record<string, SpellRow> = {};
@@ -90,10 +99,11 @@ export function GmNotifications({ userId }: { userId: string }) {
             {notifs.map((n) => {
               const sp = n.spell_id ? spells[n.spell_id] : undefined;
               const chName = n.from_character_id ? chars[n.from_character_id] : "";
+              const from = playerWithCharacter(players[n.from_user_id], chName);
               const status = sp?.gm_approved ? "approved" : sp?.gm_denied ? "denied" : "pending";
               return (
                 <div key={n.id} className="j-card mb-2 text-sm">
-                  <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{chName} · {new Date(n.created_at).toLocaleString()}</div>
+                  <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{from} · {new Date(n.created_at).toLocaleString()}</div>
                   {sp ? (
                     <>
                       <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>{sp.name} <span className="text-xs text-[var(--color-muted)]">(Lv {sp.spell_level} {sp.school})</span></div>

@@ -858,10 +858,10 @@ function RosterCard({ member, onView, onRequest, requesting, requested, onToggle
 
       {/* Info */}
       <div className="min-w-0 flex-1">
-        <div className="text-[10px] text-[var(--color-muted)] truncate">👤 {member.player_name}</div>
+        <div className="j-glow-text text-base truncate">👤 {member.player_name}</div>
         {c ? (
           <>
-            <div className="j-glow-text text-base truncate">{c.name || "Unnamed"}</div>
+            <div className="text-[12px] truncate">as <b>{c.name || "Unnamed"}</b></div>
             <div className="text-[11px] text-[var(--color-muted)] truncate">
               {formatMulticlass(c.class_level, c.class_level_2) || "—"}
               {c.race ? ` · ${c.race}` : ""}
