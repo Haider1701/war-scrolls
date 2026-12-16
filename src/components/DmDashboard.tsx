@@ -13,6 +13,10 @@ import { CombatTracker } from "./combat/CombatTracker";
 import { DmQuestPanel } from "./campaign/QuestPanels";
 import { DmHandoutPanel } from "./campaign/HandoutPanels";
 import { DmLorePanel } from "./campaign/LorePanels";
+import { SessionScheduler } from "./campaign/SessionScheduler";
+import { PartyLootPanel } from "./campaign/PartyLootPanel";
+import { DmHomebrewPanel } from "./campaign/HomebrewPanel";
+import { Soundboard, SoundsPlayingBar, stopAllSounds } from "./campaign/Soundboard";
 import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
 import { MonsterLibrary } from "./campaign/MonsterLibrary";
 import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
@@ -30,9 +34,9 @@ import { SideSwitch } from "@/components/SideSwitch";
 import { GmNotifications } from "@/components/GmNotifications";
 import { useToast } from "@/components/Toast";
 
-const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "quests", "handouts", "lore", "monsters", "tools", "settings"] as const;
+const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "schedule", "quests", "handouts", "lore", "loot", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
-const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts"], ["lore", "📚 Lore"], ["monsters", "🐉 Monsters"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
+const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
@@ -90,6 +94,8 @@ export function useDmBadge(userId: string, isDm: boolean): number {
 
 /** The Dungeon Master side: its own full page, separate from the player journal. */
 export function DmDashboard({ userId }: { userId: string }) {
+  // Background sounds stop when the DM leaves the DM screen.
+  useEffect(() => () => stopAllSounds(), []);
   const [newCampaignOpen, setNewCampaignOpen] = useState(false);
   const [newCampaignName, setNewCampaignName] = useState("");
   const [newCampaignBusy, setNewCampaignBusy] = useState(false);
@@ -586,7 +592,11 @@ export function DmDashboard({ userId }: { userId: string }) {
                  {view === "combat" && <CombatTracker campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "journal" && <div className="space-y-4"><div className="flex justify-end"><NpcGeneratorButton campaignId={selected.campaign.id} /></div><CampaignJournal campaignId={selected.campaign.id} userId={userId} isDm /></div>}
                  {view === "quests" && <DmQuestPanel campaignId={selected.campaign.id} />}
-                 {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} />}
+                 {view === "schedule" && <SessionScheduler campaignId={selected.campaign.id} userId={userId} isDm myName="DM" campaignName={selected.campaign.name} />}
+                 {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} members={selected.members} />}
+                 {view === "loot" && <PartyLootPanel campaignId={selected.campaign.id} userId={userId} isDm />}
+                 {view === "homebrew" && <DmHomebrewPanel campaignId={selected.campaign.id} userId={userId} />}
+                 {view === "sounds" && <Soundboard />}
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
                  {view === "monsters" && <MonsterLibrary campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "tools" && <DmToolsPanel campaignId={selected.campaign.id} userId={userId} members={selected.members} />}
@@ -680,6 +690,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                 </section>
                 </>)}
                 </div></PageTurn>
+                <SoundsPlayingBar onOpen={() => setView("sounds")} />
               </div>
             )}
           </main>

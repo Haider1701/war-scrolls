@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { CombatSession } from "@/lib/combatTypes";
+import { turnInfo } from "@/lib/initiative";
 
 const db = supabase as any;
 
@@ -28,7 +29,8 @@ function healthOf(hp: number, max: number, defeated: boolean): PlayerCombatant["
   return "Healthy";
 }
 
-export function PlayerCombatTab({ userId, characterId }: { userId: string; characterId: string }) {
+/** The active fight in this character's campaigns, kept live. Shared by the Combat tab and the turn banner. */
+export function usePlayerCombat(userId: string, characterId: string) {
   const [session, setSession] = useState<CombatSession | null>(null);
   const [combatants, setCombatants] = useState<PlayerCombatant[]>([]);
   const [campaignId, setCampaignId] = useState<string | null>(null);
@@ -62,20 +64,28 @@ export function PlayerCombatTab({ userId, characterId }: { userId: string; chara
   }, [load]);
 
   useEffect(() => { void load(); }, [load]);
+  // Listen even before a fight exists, so a new fight shows up at once.
+  // The database only sends rows this player is allowed to read.
   useEffect(() => {
-    if (!campaignId) return;
-    const ch = supabase.channel(`combat-player-${campaignId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "combat_sessions", filter: `campaign_id=eq.${campaignId}` }, scheduleLoad)
+    const ch = supabase.channel(`combat-player-${campaignId ?? "none"}-${crypto.randomUUID()}`)
+      .on("postgres_changes", campaignId
+        ? { event: "*", schema: "public", table: "combat_sessions", filter: `campaign_id=eq.${campaignId}` }
+        : { event: "*", schema: "public", table: "combat_sessions" }, scheduleLoad)
       .subscribe();
     return () => { supabase.removeChannel(ch); if (timer.current) clearTimeout(timer.current); };
   }, [campaignId, scheduleLoad]);
 
+  return { session, combatants, error };
+}
+
+export function PlayerCombatTab({ userId, characterId }: { userId: string; characterId: string }) {
+  const { session, combatants, error } = usePlayerCombat(userId, characterId);
   if (!session) return <div className="py-12 text-center italic text-[var(--color-muted)]">No active combat. When your DM starts a fight, it shows up here.</div>;
-  const current = combatants[Math.min(session.current_turn_index, Math.max(0, combatants.length - 1))];
-  const myTurn = current?.player_user_id === userId || current?.character_id === characterId;
+  const { current, next, myTurn, meNext, turnsUntilMine } = turnInfo(combatants, session.current_turn_index, { userId, characterId });
   return <div className="space-y-3 j-fade">
     <div className="flex items-end"><div><div className="text-[10px] uppercase text-[var(--color-muted)]">Active combat</div><h2 className="j-h text-xl">{session.name}</h2></div><div className="flex-1"/><span className="j-card !py-1 !px-3">Round {session.round_number}</span></div>
     {current && <div className={`rounded-lg px-4 py-2 text-center ${myTurn ? "j-turn-banner" : "j-card"}`}>{myTurn ? "⚔️ Your turn" : <><b>{current.name}</b> is acting</>}</div>}
+    {next && !myTurn && <div className="text-center text-xs text-[var(--color-muted)]">{meNext ? <span className="j-glow-text">🔔 You're up next. Get ready!</span> : <>Next: <b>{next.name}</b>{turnsUntilMine !== null && turnsUntilMine > 1 ? ` · your turn in ${turnsUntilMine} turns` : ""}</>}</div>}
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     <div className="space-y-2">{combatants.map((c, index) => <div key={c.id} className={`j-combat-row ${current?.id === c.id ? "is-current" : ""} ${c.is_defeated ? "is-defeated" : ""}`}>
       <span className="w-8 text-center j-glow-text text-lg">{c.initiative_roll || "—"}</span>
