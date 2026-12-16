@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BackstoryGeneratorModal } from "@/components/BackstoryGeneratorModal";
 import { supabase } from "@/integrations/supabase/client";
 import { abilityMod, fmtMod, MAX_IMAGES, MAX_NPCS, MAX_PLAYERS, type CharacterType } from "@/lib/types";
@@ -9,10 +9,34 @@ import { SAMPLE_CHARACTER } from "@/lib/sampleCharacter";
 import { openSide } from "@/lib/side";
 import { turnDirection } from "@/lib/pageTurn";
 import { PageTurn } from "./PageTurn";
+import { HelpTip } from "./HelpTip";
+import { SKILL_HELP, type HelpKey } from "@/lib/fieldHelp";
+import { QUIZ, suggestClasses, type QuizAnswers } from "@/lib/characterQuiz";
+import {
+  ABILITY_KEYS, ABILITY_NAMES, ABILITY_SHORT, ALL_SKILLS, BACKGROUND_TEMPLATES, RACE_TEMPLATES, STARTER_CLASSES,
+  findClassTemplate, type ClassTemplate,
+} from "@/lib/characterRules";
+import {
+  DEFAULT_SCORES, buildAutoFill, fixedSkills, skillChoice, standardArrayFor, wizardBackup,
+  type AutoFillResult, type Scores,
+} from "@/lib/autoFill";
+import { DND_ALIGNMENTS, DND_BACKGROUNDS, DND_RACES } from "@/lib/dnd-data";
 
 const db = supabase as any;
 
 type PendingImage = { file: File; preview: string };
+
+/** Every page the wizard can show. */
+type Page = "path" | "quiz" | "results" | "basics" | "scores" | "skills" | "portraits" | "backstory" | "review";
+const PLAYER_STEPS: Page[] = ["basics", "scores", "skills", "portraits", "backstory", "review"];
+const NPC_STEPS: Page[] = ["basics", "portraits", "review"];
+// Reading order, so moving between pages turns the book the right way.
+const WIZARD_ORDER = ["type", "path", ...QUIZ.map((_, i) => `quiz${i}`), "results", ...PLAYER_STEPS];
+const STEP_TITLES: Record<Page, string> = {
+  path: "", quiz: "", results: "",
+  basics: "The basics", scores: "Ability scores", skills: "Skills & gear",
+  portraits: "Pictures", backstory: "Backstory", review: "Check and create",
+};
 
 export function CreateWizard({
   userId, initialType, onDone, onCancel,
@@ -22,10 +46,17 @@ export function CreateWizard({
   onDone: (newId?: string) => void;
   onCancel?: () => void;
 }) {
-  const [type, setType] = useState<CharacterType | null>(initialType ?? null);
+  const [type, setTypeRaw] = useState<CharacterType | null>(initialType ?? null);
+  const [page, setPage] = useState<Page>(initialType === "npc" ? "basics" : "path");
   const [restoring, setRestoring] = useState<"file" | "sample" | null>(null);
   const [restoreErr, setRestoreErr] = useState<string | null>(null);
-  const [step, setStep] = useState(1);
+
+  // "Help me choose" questions
+  const [qIdx, setQIdx] = useState(0);
+  const [answers, setAnswers] = useState<QuizAnswers>({});
+  const [usedQuiz, setUsedQuiz] = useState(false);
+
+  // Basics
   const [name, setName] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [classLevel, setClassLevel] = useState("");
@@ -33,7 +64,14 @@ export function CreateWizard({
   const [race, setRace] = useState("");
   const [alignment, setAlignment] = useState("");
   const [background, setBackground] = useState("");
-  const [scores, setScores] = useState({ strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10 });
+
+  // Scores and auto-fill
+  const [baseScores, setBaseScores] = useState<Scores>({ ...DEFAULT_SCORES });
+  const [scoresTouched, setScoresTouched] = useState(false);
+  const [skillPicks, setSkillPicks] = useState<string[] | null>(null);
+  const [useAuto, setUseAuto] = useState(true);
+
+  // Pictures and story
   const [images, setImages] = useState<PendingImage[]>([]);
   const [backstory, setBackstory] = useState("");
   const [aiGen, setAiGen] = useState(false);
@@ -42,6 +80,71 @@ export function CreateWizard({
 
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
+
+  const isNpc = type === "npc";
+  const template = isNpc ? null : findClassTemplate(classLevel);
+
+  // Until the player types their own scores, show the standard set in the order their class needs.
+  const shownBase: Scores = useMemo(
+    () => (scoresTouched || !template ? baseScores : standardArrayFor(template)),
+    [scoresTouched, template, baseScores],
+  );
+
+  const fill = useMemo(() => {
+    if (isNpc || !useAuto || !template) return null;
+    return buildAutoFill({ classLevel, classLevel2, race, background, baseScores: shownBase, skillPicks });
+  }, [isNpc, useAuto, template, classLevel, classLevel2, race, background, shownBase, skillPicks]);
+
+  const finalScores: Scores = fill ? fill.scores : shownBase;
+
+  function setType(t: CharacterType | null) {
+    setTypeRaw(t);
+    setPage(t === "npc" ? "basics" : "path");
+    setErr("");
+  }
+
+  function setScore(k: keyof Scores, v: number) {
+    setBaseScores({ ...shownBase, [k]: v });
+    setScoresTouched(true);
+  }
+
+  function pickSuggested(t: ClassTemplate) {
+    setClassLevel(`${t.name} 1`);
+    setRace(t.race);
+    setBackground(t.background);
+    setScoresTouched(false);
+    setSkillPicks(null);
+    setUseAuto(true);
+    setPage("basics");
+  }
+
+  const steps = isNpc ? NPC_STEPS : PLAYER_STEPS;
+  const stepIdx = steps.indexOf(page);
+  const lastStep = steps.length;
+
+  function goBack() {
+    setErr("");
+    if (!type) return;
+    if (page === "path") return setType(null);
+    if (page === "quiz") { if (qIdx > 0) setQIdx(qIdx - 1); else setPage("path"); return; }
+    if (page === "results") { setQIdx(QUIZ.length - 1); setPage("quiz"); return; }
+    if (stepIdx <= 0) {
+      if (isNpc) setType(null);
+      else setPage(usedQuiz ? "results" : "path");
+      return;
+    }
+    setPage(steps[stepIdx - 1]);
+  }
+  function goNext() {
+    setErr("");
+    if (stepIdx >= 0 && stepIdx < steps.length - 1) setPage(steps[stepIdx + 1]);
+  }
+
+  const pageKey = type ? `${type}:${page}:${page === "quiz" ? qIdx : ""}` : "type";
+  const pageRank = !type ? "type" : page === "quiz" ? `quiz${qIdx}` : page;
+  const lastRank = useRef(pageRank);
+  const pageDir = turnDirection(WIZARD_ORDER, lastRank.current, pageRank);
+  useEffect(() => { lastRank.current = pageRank; }, [pageRank]);
 
   function addFiles(fl: FileList | null) {
     if (!fl) return;
@@ -61,77 +164,62 @@ export function CreateWizard({
     if (primaryIdx >= images.length - 1) setPrimaryIdx(0);
   }
 
-  // NPC has fewer steps: 1=basics, 2=portraits, 3=review
-  const isNpc = type === "npc";
-  const lastStep = isNpc ? 3 : 5;
-
-  // Each step of the wizard is its own page, so moving between them turns a
-  // page like the rest of the book.
-  const pageKey = type ? `${type}:${step}` : "type";
-  const pageRank = type ? String(step) : "type";
-  const lastRank = useRef(pageRank);
-  const pageDir = turnDirection(WIZARD_ORDER, lastRank.current, pageRank);
-  useEffect(() => { lastRank.current = pageRank; }, [pageRank]);
-
+  async function uploadImages(characterId: string) {
+    let primaryUrl = "";
+    for (let i = 0; i < images.length; i++) {
+      const img = images[i];
+      const path = `${userId}/${characterId}/images/${Date.now()}_${i}_${img.file.name}`;
+      const { error: ue } = await supabase.storage.from("character-portraits").upload(path, img.file, { upsert: true });
+      if (ue) continue;
+      const { data: signed } = await supabase.storage.from("character-portraits").createSignedUrl(path, 60 * 60 * 24 * 365);
+      const url = signed?.signedUrl ?? "";
+      if (!url) continue;
+      const isPrim = i === primaryIdx;
+      await db.from("character_images").insert({
+        character_id: characterId, image_url: url, is_primary: isPrim, sort_order: i,
+      });
+      if (isPrim) primaryUrl = url;
+    }
+    if (primaryUrl) await db.from("characters").update({ image_url: primaryUrl }).eq("id", characterId);
+  }
 
   async function save() {
     if (!type) return;
     setSaving(true); setErr("");
     try {
-      // Enforce limits
-      const { count } = await db.from("characters").select("id", { count: "exact", head: true })
-        .eq("user_id", userId).eq("character_type", type);
-      const limit = type === "player" ? MAX_PLAYERS : MAX_NPCS;
-      if ((count ?? 0) >= limit) {
-        setErr(`You already have ${limit} ${type === "player" ? "player characters" : "NPCs"}. Delete one to create a new one.`);
-        setSaving(false);
+      if (!isNpc) {
+        // The whole sheet (scores, skills, gear, spells…) goes in the same way a backup is restored.
+        const backup = wizardBackup(
+          { name, subtitle, classLevel, classLevel2, race, alignment, background, backstory, aiGenerated: aiGen },
+          finalScores, fill,
+        );
+        const id = await restoreCharacter(userId, backup);
+        if (aiGen) await db.from("characters").update({ ai_generated: true }).eq("id", id);
+        await uploadImages(id);
+        onDone(id);
         return;
       }
 
+      const { count } = await db.from("characters").select("id", { count: "exact", head: true })
+        .eq("user_id", userId).eq("character_type", type);
+      if ((count ?? 0) >= MAX_NPCS) {
+        setErr(`You already have ${MAX_NPCS} NPCs. Delete one to create a new one.`);
+        return;
+      }
       const { data: ch, error: e1 } = await db.from("characters").insert({
         user_id: userId, character_type: type, name, subtitle,
-        class_level: isNpc ? "" : classLevel,
-        class_level_2: isNpc ? null : (classLevel2.trim() || null),
-        race, alignment, background: isNpc ? "" : background,
-        backstory: isNpc ? "" : backstory,
-        ai_generated: isNpc ? false : aiGen,
+        class_level: "", class_level_2: null,
+        race, alignment, background: "", backstory: "", ai_generated: false,
         proficiency_bonus: 2,
-        passive_perception: 10 + abilityMod(scores.wisdom),
+        passive_perception: 10 + abilityMod(baseScores.wisdom),
       }).select().single();
-
       if (e1) throw e1;
-
-      // Upload images
-      let primaryUrl = "";
-      for (let i = 0; i < images.length; i++) {
-        const img = images[i];
-        const path = `${userId}/${ch.id}/images/${Date.now()}_${i}_${img.file.name}`;
-        const { error: ue } = await supabase.storage.from("character-portraits").upload(path, img.file, { upsert: true });
-        if (ue) continue;
-        const { data: signed } = await supabase.storage.from("character-portraits").createSignedUrl(path, 60 * 60 * 24 * 365);
-        const url = signed?.signedUrl ?? "";
-        if (!url) continue;
-        const isPrim = i === primaryIdx;
-        await db.from("character_images").insert({
-          character_id: ch.id, image_url: url, is_primary: isPrim, sort_order: i,
-        });
-        if (isPrim) primaryUrl = url;
-      }
-      if (primaryUrl) {
-        await db.from("characters").update({ image_url: primaryUrl }).eq("id", ch.id);
-      }
-
-      await db.from("ability_scores").insert({ character_id: ch.id, ...scores });
-      if (!isNpc) {
-        await db.from("spell_meta").insert({ character_id: ch.id });
-        await db.from("currency").insert({ character_id: ch.id });
-        await db.from("traits").insert({ character_id: ch.id });
-        await db.from("free_notes").insert({ character_id: ch.id });
-      }
-
+      await uploadImages(ch.id);
+      await db.from("ability_scores").insert({ character_id: ch.id, ...baseScores });
       onDone(ch.id);
-    } catch (e: any) { setErr(e.message ?? "Failed to forge character"); }
-    finally { setSaving(false); }
+    } catch (e: any) {
+      setErr(e instanceof BackupError ? e.message : (e?.message ?? "Failed to forge character"));
+    } finally { setSaving(false); }
   }
 
   async function restoreFrom(kind: "file" | "sample", backup: Backup) {
@@ -217,6 +305,17 @@ export function CreateWizard({
     );
   }
 
+  const results = page === "results" ? suggestClasses(answers) : [];
+  const heading =
+    page === "path" ? "How shall we begin?"
+      : page === "quiz" ? "A few questions"
+      : page === "results" ? "Your best matches"
+      : `Forge Your ${isNpc ? "NPC" : "Codex"}`;
+  const subheading =
+    page === "quiz" ? `Question ${qIdx + 1} of ${QUIZ.length}`
+      : stepIdx >= 0 ? `Step ${stepIdx + 1} of ${lastStep}: ${STEP_TITLES[page]}`
+      : "";
+
   return (
     <PageTurn pageKey={pageKey} direction={pageDir} resetScroll>
     <div className="min-h-screen flex items-center justify-center p-6 relative">
@@ -225,54 +324,164 @@ export function CreateWizard({
         <div className="j-spine" />
         <div className="pl-6">
           <div className="flex items-center mb-2 gap-2">
-            <button className="j-btn j-btn-ghost" onClick={() => { if (step === 1) { setType(null); } else setStep(step - 1); }}>← Back</button>
+            <button className="j-btn j-btn-ghost" onClick={goBack}>← Back</button>
             <div className="flex-1" />
             <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--color-muted)] text-[var(--color-muted)]">
               {isNpc ? "NPC" : "Player"}
             </span>
           </div>
-          <h1 className="j-h text-3xl text-center">Forge Your {isNpc ? "NPC" : "Codex"}</h1>
-          <p className="text-center text-[var(--color-muted)] italic mb-4">Step {step} of {lastStep}</p>
+          <h1 className="j-h text-3xl text-center">{heading}</h1>
+          {subheading && <p className="text-center text-[var(--color-muted)] italic mb-4">{subheading}</p>}
           <div className="j-divider-ornate">✦</div>
 
-          {step === 1 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Name" v={name} set={setName} />
-              <Field label={isNpc ? "Role / Title" : "Subtitle"} v={subtitle} set={setSubtitle}
-                placeholder={isNpc ? "Tavernkeeper of Wyrmpost" : "Knight of the Wasting Light"} />
-              {!isNpc && (
-                <>
-                  <Field label="Class & Level" v={classLevel} set={setClassLevel} placeholder="War Cleric 1" />
-                  <Field label="Second Class & Level (optional, for multiclass)" v={classLevel2} set={setClassLevel2} placeholder="Fighter 2" />
-                </>
-              )}
-              <Field label="Race" v={race} set={setRace} placeholder="Human (Variant)" />
-              <Field label="Alignment" v={alignment} set={setAlignment} placeholder="Lawful Good" />
-              {!isNpc && <Field label="Background" v={background} set={setBackground} placeholder="Noble" />}
+          {page === "path" && (
+            <div className="space-y-3">
+              <button className="j-choice" onClick={() => { setAnswers({}); setQIdx(0); setUsedQuiz(true); setPage("quiz"); }}>
+                <span className="text-3xl">🧭</span>
+                <span>
+                  <span className="j-h text-lg block">Help me choose</span>
+                  <span className="text-sm text-[var(--color-muted)]">New to D&amp;D? Answer {QUIZ.length} quick questions and I'll suggest a class, race and background, then fill in the sheet for you.</span>
+                </span>
+              </button>
+              <button className="j-choice" onClick={() => { setUsedQuiz(false); setPage("basics"); }}>
+                <span className="text-3xl">📜</span>
+                <span>
+                  <span className="j-h text-lg block">I know what I want</span>
+                  <span className="text-sm text-[var(--color-muted)]">Type your class, race and background yourself. I can still fill in the numbers.</span>
+                </span>
+              </button>
             </div>
           )}
 
-          {step === 2 && (
-            <div className="grid grid-cols-3 gap-3">
-              {(["strength","dexterity","constitution","intelligence","wisdom","charisma"] as const).map((k) => (
-                <div key={k} className="j-card text-center">
-                  <div className="text-xs uppercase tracking-widest text-[var(--color-muted)]">{k.slice(0,3)}</div>
-                  <input type="number" className="j-num text-2xl my-2" value={scores[k]}
-                    onChange={(e) => setScores({ ...scores, [k]: parseInt(e.target.value) || 0 })} />
-                  <div className="j-glow-text text-lg">{fmtMod(abilityMod(scores[k]))}</div>
+          {page === "quiz" && (
+            <div className="space-y-3">
+              <p className="j-h text-xl text-center mb-2">{QUIZ[qIdx].question}</p>
+              {QUIZ[qIdx].options.map((o) => (
+                <button key={o.id} className="j-choice" aria-pressed={answers[QUIZ[qIdx].id] === o.id}
+                  onClick={() => {
+                    setAnswers({ ...answers, [QUIZ[qIdx].id]: o.id });
+                    if (qIdx < QUIZ.length - 1) setQIdx(qIdx + 1); else setPage("results");
+                  }}>
+                  <span className="text-2xl">{o.emoji}</span>
+                  <span>{o.label}</span>
+                </button>
+              ))}
+              <div className="flex justify-center gap-1.5 pt-2" aria-hidden>
+                {QUIZ.map((q, i) => (
+                  <span key={q.id} className={`h-1.5 w-6 rounded-full ${i <= qIdx ? "bg-[var(--color-ember)]" : "bg-[var(--color-muted)]/30"}`} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {page === "results" && (
+            <div className="space-y-3">
+              {results.length === 0 && <p className="text-center italic text-[var(--color-muted)]">Answer every question to see your matches.</p>}
+              {results.map((r, i) => (
+                <div key={r.template.name} className={`j-card ${i === 0 ? "border-[var(--color-ember)] shadow-[0_0_18px_-8px_var(--color-ember)]" : ""}`}>
+                  <div className="flex items-start gap-3">
+                    <span className="text-4xl">{r.template.emoji}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="j-h text-xl">{r.template.name}</span>
+                        {i === 0 && <span className="j-chip">Best match</span>}
+                      </div>
+                      <p className="text-sm mt-1">{r.template.blurb}</p>
+                      <p className="text-xs text-[var(--color-muted)] mt-1">
+                        Goes well with: {r.template.race}, {r.template.background} background
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right mt-2">
+                    <button className={i === 0 ? "j-btn" : "j-btn j-btn-ghost"} onClick={() => pickSuggested(r.template)}>Use {r.template.name}</button>
+                  </div>
                 </div>
               ))}
+              <div className="flex flex-wrap gap-2 justify-center pt-1">
+                <button className="j-btn j-btn-ghost" onClick={() => { setAnswers({}); setQIdx(0); setPage("quiz"); }}>Start the questions again</button>
+                <button className="j-btn j-btn-ghost" onClick={() => setPage("basics")}>I'll pick myself</button>
+              </div>
             </div>
           )}
 
-          {((isNpc && step === 2) || (!isNpc && step === 3)) && false /* unreachable */}
-
-          {((isNpc && step === 2) || (!isNpc && step === 3)) && (
-            <div /> /* placeholder to keep layout symmetry — actual portrait below */
+          {page === "basics" && (
+            <div className="space-y-4">
+              {template && (
+                <div className="j-card flex items-start gap-3 !py-3">
+                  <span className="text-3xl">{template.emoji}</span>
+                  <div className="text-sm">
+                    <span className="j-h">{template.name}.</span> {template.blurb}
+                    {useAuto && <div className="text-xs text-[var(--color-muted)] mt-1">✨ I'll fill in the scores, skills, gear and spells for a {template.name} on the next pages. You can change anything.</div>}
+                  </div>
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field id="name" label="Name" help="name" v={name} set={setName} />
+                <Field id="subtitle" label={isNpc ? "Role / Title" : "Subtitle"} help={isNpc ? undefined : "subtitle"} v={subtitle} set={setSubtitle}
+                  placeholder={isNpc ? "Tavernkeeper of Wyrmpost" : "Knight of the Wasting Light"} />
+                {!isNpc && (
+                  <>
+                    <Field id="class" label="Class & Level" help="class_level" v={classLevel} set={(v) => { setClassLevel(v); setSkillPicks(null); }} placeholder="Cleric 1" list="wiz-classes" />
+                    <Field id="class2" label="Second Class & Level (optional)" help="class_level_2" v={classLevel2} set={setClassLevel2} placeholder="Fighter 2" list="wiz-classes" />
+                  </>
+                )}
+                <Field id="race" label="Race" help="race" v={race} set={(v) => { setRace(v); setSkillPicks(null); }} placeholder="Human" list="wiz-races" />
+                <Field id="alignment" label="Alignment" help="alignment" v={alignment} set={setAlignment} placeholder="Neutral Good" list="wiz-alignments" />
+                {!isNpc && <Field id="background" label="Background" help="background" v={background} set={(v) => { setBackground(v); setSkillPicks(null); }} placeholder="Acolyte" list="wiz-backgrounds" />}
+              </div>
+              {!isNpc && classLevel.trim() && !template && (
+                <p className="text-xs italic text-[var(--color-muted)]">
+                  I don't have a starter kit for that class, so you'll fill the sheet in yourself. The {STARTER_CLASSES.length} classes in the list get filled in for you.
+                </p>
+              )}
+              <datalist id="wiz-classes">{STARTER_CLASSES.map((c) => <option key={c} value={`${c} 1`} />)}</datalist>
+              <datalist id="wiz-races">{uniq([...Object.keys(RACE_TEMPLATES), ...DND_RACES]).map((r) => <option key={r} value={r} />)}</datalist>
+              <datalist id="wiz-alignments">{DND_ALIGNMENTS.map((a) => <option key={a} value={a} />)}</datalist>
+              <datalist id="wiz-backgrounds">{uniq([...Object.keys(BACKGROUND_TEMPLATES), ...DND_BACKGROUNDS]).map((b) => <option key={b} value={b} />)}</datalist>
+            </div>
           )}
 
-          {/* Portrait step: NPC step 2, Player step 3 */}
-          {((isNpc && step === 2) || (!isNpc && step === 3)) && (
+          {page === "scores" && (
+            <div className="space-y-3">
+              <p className="text-sm text-[var(--color-muted)] flex items-center gap-2">
+                <span>What your character is good at. 10 is average, 15 is very good.</span>
+                <HelpTip k="scores" />
+              </p>
+              {template && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button className="j-btn" onClick={() => setScoresTouched(false)}>✨ Fill in for a {template.name}</button>
+                  <HelpTip k="standard_array" />
+                  {scoresTouched && <span className="text-xs italic text-[var(--color-muted)]">You've changed these yourself.</span>}
+                </div>
+              )}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {ABILITY_KEYS.map((k) => {
+                  const bonus = fill?.bonuses[k] ?? 0;
+                  const total = finalScores[k];
+                  return (
+                    <div key={k} className="j-card text-center">
+                      <div className="text-xs uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1.5">
+                        {ABILITY_SHORT[k]} <HelpTip k={k} />
+                      </div>
+                      <input type="number" min={1} max={30} className="j-num text-2xl my-2" aria-label={ABILITY_NAMES[k]}
+                        value={shownBase[k]} onChange={(e) => setScore(k, clampScore(parseInt(e.target.value)))} />
+                      {bonus > 0 && <div className="text-[11px] text-[var(--color-muted)]">+{bonus} {fill?.race?.name} = {total}</div>}
+                      <div className="j-glow-text text-lg">{fmtMod(abilityMod(total))}</div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-xs italic text-[var(--color-muted)] flex items-center gap-2">
+                The big number is the modifier you add to dice rolls. <HelpTip k="modifier" />
+              </p>
+            </div>
+          )}
+
+          {page === "skills" && (
+            <SkillsAndGear template={template} fill={fill} useAuto={useAuto} setUseAuto={setUseAuto} onPicks={setSkillPicks} />
+          )}
+
+          {page === "portraits" && (
             <div className="space-y-3">
               <div className="text-xs text-[var(--color-muted)] italic">
                 Upload up to {MAX_IMAGES} images. The first is the cover portrait — click ★ to change.
@@ -306,8 +515,7 @@ export function CreateWizard({
             </div>
           )}
 
-          {/* Backstory step (player characters only) */}
-          {!isNpc && step === 4 && (
+          {page === "backstory" && (
             <div className="space-y-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="j-h text-lg">Backstory</h3>
@@ -341,9 +549,7 @@ export function CreateWizard({
             </div>
           )}
 
-
-          {/* Review step */}
-          {step === lastStep && (
+          {page === "review" && (
             <div className="space-y-1 text-sm">
               <p><span className="text-[var(--color-muted)]">Type:</span> {isNpc ? "NPC" : "Player Character"}</p>
               <p><span className="text-[var(--color-muted)]">Name:</span> <span className="j-glow-text">{name || "—"}</span></p>
@@ -352,22 +558,35 @@ export function CreateWizard({
               <p><span className="text-[var(--color-muted)]">Alignment:</span> {alignment || "—"}</p>
               {!isNpc && <p><span className="text-[var(--color-muted)]">Background:</span> {background || "—"}</p>}
               <p><span className="text-[var(--color-muted)]">Images:</span> {images.length}</p>
-              <p><span className="text-[var(--color-muted)]">Scores:</span> STR {scores.strength} · DEX {scores.dexterity} · CON {scores.constitution} · INT {scores.intelligence} · WIS {scores.wisdom} · CHA {scores.charisma}</p>
+              <p><span className="text-[var(--color-muted)]">Scores:</span> {ABILITY_KEYS.map((k) => `${ABILITY_SHORT[k]} ${finalScores[k]}`).join(" · ")}</p>
+              {fill && (
+                <>
+                  <p><span className="text-[var(--color-muted)]">Hit points:</span> {fill.hpMax} · <span className="text-[var(--color-muted)]">AC:</span> {fill.ac} · <span className="text-[var(--color-muted)]">Speed:</span> {fill.speed} ft</p>
+                  <p><span className="text-[var(--color-muted)]">Trained skills:</span> {fill.skills.join(", ")}</p>
+                  <p><span className="text-[var(--color-muted)]">Filled in for you:</span> {fill.attacks.length} attacks, {fill.equipment.length} items, {fill.spells.length} spells, {fill.gold} gold</p>
+                </>
+              )}
+              {!isNpc && !fill && (
+                <p className="text-xs italic text-[var(--color-muted)] pt-2">The sheet starts mostly empty. The checklist on your sheet shows what's left to fill in.</p>
+              )}
+              {!name.trim() && <p className="text-[var(--color-blood)] text-xs pt-2">Your character needs a name. Go back to step 1 to add one.</p>}
             </div>
           )}
 
-          {err && <div className="j-affliction mt-4 text-sm">{err}</div>}
+          {err && <div className="j-affliction mt-4 text-sm" role="alert">{err}</div>}
 
-          <div className="flex justify-between mt-8">
-            <button className="j-btn j-btn-ghost" disabled={step === 1} onClick={() => setStep(step - 1)}>← Back</button>
-            {step < lastStep ? (
-              <button className="j-btn" disabled={step === 1 && !name} onClick={() => setStep(step + 1)}>Next →</button>
-            ) : (
-              <button className="j-btn" disabled={saving || !name} onClick={save}>
-                {saving ? <span className="inline-flex items-center gap-2"><span className="j-spinner" /> Forging…</span> : "Create Character"}
-              </button>
-            )}
-          </div>
+          {stepIdx >= 0 && (
+            <div className="flex justify-between mt-8">
+              <button className="j-btn j-btn-ghost" onClick={goBack}>← Back</button>
+              {stepIdx < lastStep - 1 ? (
+                <button className="j-btn" disabled={page === "basics" && !name.trim()} onClick={goNext}>Next →</button>
+              ) : (
+                <button className="j-btn" disabled={saving || !name.trim()} onClick={save}>
+                  {saving ? <span className="inline-flex items-center gap-2"><span className="j-spinner" /> Forging…</span> : "Create Character"}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -375,13 +594,153 @@ export function CreateWizard({
   );
 }
 
-const WIZARD_ORDER = ["type", "1", "2", "3", "4", "5"];
-
-function Field({ label, v, set, placeholder }: { label: string; v: string; set: (s: string) => void; placeholder?: string }) {
+function SkillsAndGear({ template, fill, useAuto, setUseAuto, onPicks }: {
+  template: ClassTemplate | null;
+  fill: AutoFillResult | null;
+  useAuto: boolean;
+  setUseAuto: (v: boolean) => void;
+  onPicks: (p: string[]) => void;
+}) {
+  if (!template) {
+    return (
+      <p className="text-sm italic text-[var(--color-muted)]">
+        I can fill this page in for the {STARTER_CLASSES.length} classes in the list. For your class, you'll add skills, gear and spells on your sheet after you create it.
+      </p>
+    );
+  }
   return (
-    <label className="block">
-      <span className="text-xs uppercase tracking-widest text-[var(--color-muted)] block mb-1">{label}</span>
-      <input className="j-input" value={v} onChange={(e) => set(e.target.value)} placeholder={placeholder} maxLength={120} />
-    </label>
+    <div className="space-y-4">
+      <label className="flex items-center gap-3 j-card !py-3 cursor-pointer">
+        <input type="checkbox" className="h-5 w-5 accent-[var(--color-ember)]" checked={useAuto} onChange={(e) => setUseAuto(e.target.checked)} />
+        <span>
+          <span className="j-h block">Fill these in for me</span>
+          <span className="text-xs text-[var(--color-muted)]">Skills, hit points, armor, weapons, gear and starting spells for a {template.name}. You can change any of it later.</span>
+        </span>
+      </label>
+      {!useAuto && <p className="text-sm italic text-[var(--color-muted)]">Okay, your sheet will start empty apart from what you typed.</p>}
+      {fill && <AutoFillPreview fill={fill} onPicks={onPicks} />}
+    </div>
   );
+}
+
+function AutoFillPreview({ fill, onPicks }: { fill: AutoFillResult; onPicks: (p: string[]) => void }) {
+  const t = fill.template;
+  const choice = skillChoice(t, fill.race);
+  const fixed = fixedSkills(fill.race, fill.background);
+  const options = (choice.anyCount ? [...ALL_SKILLS] : [...choice.options]).sort();
+  const picks = fill.skillPicks;
+  const full = picks.length >= choice.count;
+
+  function toggle(skill: string) {
+    if (picks.includes(skill)) onPicks(picks.filter((s) => s !== skill));
+    else if (!full) onPicks([...picks, skill]);
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <Stat label="Hit points" value={String(fill.hpMax)} help="hp" />
+        <Stat label="Armor Class" value={String(fill.ac)} help="ac" />
+        <Stat label="Speed" value={`${fill.speed} ft`} help="speed" />
+      </div>
+
+      <div>
+        <div className="flex items-center gap-2 mb-1">
+          <h3 className="j-h text-lg">Skills</h3>
+          <HelpTip k="skills" />
+          <div className="flex-1" />
+          <span className="text-xs text-[var(--color-muted)]">Pick {choice.count} ({picks.length}/{choice.count})</span>
+        </div>
+        {fixed.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {fixed.map((s) => <span key={s} className="j-chip" data-locked="true" title={SKILL_HELP[s]}>✓ {s}</span>)}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-1.5">
+          {options.filter((s) => !fixed.includes(s)).map((s) => {
+            const on = picks.includes(s);
+            return (
+              <button key={s} type="button" className="j-chip" aria-pressed={on} disabled={!on && full}
+                title={SKILL_HELP[s]} onClick={() => toggle(s)}>
+                {on ? "✓ " : ""}{s}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] italic text-[var(--color-muted)] mt-1">
+          {choice.anyCount
+            ? `${t.name}s pick ${choice.classCount} from their own list, and your race adds ${choice.anyCount} more from any skill.`
+            : `${t.name}s pick ${choice.classCount} from this list.`}
+          {fixed.length > 0 && " The dashed ones come free from your race or background."}
+        </p>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-3 text-sm">
+        <div className="j-card">
+          <div className="flex items-center gap-2 mb-1"><span className="j-h">⚔ Attacks</span><HelpTip k="attacks" /></div>
+          {fill.attacks.map((a) => <div key={a.weapon_name}>{a.weapon_name}: <span className="text-[var(--color-flame)]">{a.attack_bonus}</span> to hit, {a.damage_dice} {a.damage_type}</div>)}
+        </div>
+        <div className="j-card">
+          <div className="flex items-center gap-2 mb-1"><span className="j-h">🎒 Gear</span><HelpTip k="equipment" /></div>
+          <div>{fill.equipment.map((g) => `${g.emoji} ${g.name}${g.quantity > 1 ? ` ×${g.quantity}` : ""}`).join(", ")}</div>
+          <div className="text-[var(--color-muted)] mt-1">💰 {fill.gold} gold</div>
+        </div>
+        {fill.spellMeta && (
+          <div className="j-card sm:col-span-2">
+            <div className="flex items-center gap-2 mb-1"><span className="j-h">✨ Spells</span><HelpTip k="spell_slots" /></div>
+            <div className="text-[var(--color-muted)] text-xs mb-1">
+              Cast with {fill.spellMeta.spellcasting_ability} · save DC {fill.spellMeta.spell_save_dc} · spell attack {fmtMod(fill.spellMeta.spell_attack_bonus)}
+            </div>
+            <div>{fill.spells.map((s) => `${s.name}${s.level === 0 ? " (cantrip)" : ""}`).join(", ")}</div>
+          </div>
+        )}
+        <div className="j-card sm:col-span-2">
+          <div className="flex items-center gap-2 mb-1"><span className="j-h">🛡 Trained in</span><HelpTip k="saves" /></div>
+          <div>Saving throws: {fill.saves.map((s) => ABILITY_NAMES[s]).join(", ")}</div>
+          {fill.armorProf && <div>Armor: {fill.armorProf}</div>}
+          <div>Weapons: {fill.weaponsProf}</div>
+          {fill.toolsProf && <div>Tools: {fill.toolsProf}</div>}
+          <div>Languages: {fill.languages}</div>
+        </div>
+      </div>
+
+      {fill.notes.length > 0 && (
+        <div className="j-check text-xs space-y-1">
+          {fill.notes.map((n) => <p key={n}>• {n}</p>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, help }: { label: string; value: string; help: HelpKey }) {
+  return (
+    <div className="j-card !py-2">
+      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">{label} <HelpTip k={help} /></div>
+      <div className="j-h text-2xl">{value}</div>
+    </div>
+  );
+}
+
+function Field({ id, label, v, set, placeholder, list, help }: {
+  id: string; label: string; v: string; set: (s: string) => void; placeholder?: string; list?: string; help?: HelpKey;
+}) {
+  return (
+    <div className="block">
+      <span className="text-xs uppercase tracking-widest text-[var(--color-muted)] flex items-center gap-1.5 mb-1">
+        <label htmlFor={`wiz-${id}`}>{label}</label>
+        {help && <HelpTip k={help} />}
+      </span>
+      <input id={`wiz-${id}`} className="j-input" value={v} onChange={(e) => set(e.target.value)} placeholder={placeholder} maxLength={120} list={list} />
+    </div>
+  );
+}
+
+function uniq(list: readonly string[]) {
+  return Array.from(new Set(list));
+}
+
+function clampScore(n: number) {
+  if (!Number.isFinite(n)) return 10;
+  return Math.max(1, Math.min(30, n));
 }

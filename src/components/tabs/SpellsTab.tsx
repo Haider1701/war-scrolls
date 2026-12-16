@@ -4,6 +4,8 @@ import type { Spell, SpellMeta } from "@/lib/types";
 import { abilityMod, profBonusForLevel, totalLevel } from "@/lib/types";
 import { loadSpells, searchSpells, type ApiSpell } from "@/lib/spellSearch";
 import { SpellCardModal } from "@/components/SpellCardModal";
+import { HelpTip } from "@/components/HelpTip";
+import type { HelpKey } from "@/lib/fieldHelp";
 
 const db = supabase as any;
 
@@ -105,20 +107,20 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
       </div>
       {cardsOpen && <SpellCardModal characterId={characterId} spells={spells} onClose={() => setCardsOpen(false)} />}
       <div className="j-card grid grid-cols-2 md:grid-cols-4 gap-4">
-        <MetaField label="Ability" value={meta.spellcasting_ability} readOnly={readOnly}
+        <MetaField label="Ability" help="spell_ability" value={meta.spellcasting_ability} readOnly={readOnly}
           onChange={(v) => updateMeta({ spellcasting_ability: v })} />
         <div>
-          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Save DC</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">Save DC <HelpTip k="spell_dc" /></div>
           <div className="j-h text-2xl">{abilityKey ? derivedDC : "—"}</div>
           <div className="text-[10px] italic text-[var(--color-muted)]">8 + prof + mod</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Atk Bonus</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">Atk Bonus <HelpTip k="spell_attack" /></div>
           <div className="j-h text-2xl">{abilityKey ? (derivedAtk >= 0 ? `+${derivedAtk}` : derivedAtk) : "—"}</div>
           <div className="text-[10px] italic text-[var(--color-muted)]">prof + mod</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Slot Setup</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">Slot Setup <HelpTip k="spell_slots" /></div>
           <div className="text-xs text-[var(--color-muted)]">Edit max in tracker below</div>
         </div>
       </div>
@@ -129,8 +131,9 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
         return (
           <div key={lvl}>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="j-h" style={{ fontSize: "1.05rem" }}>
+              <h3 className="j-h flex items-center gap-2" style={{ fontSize: "1.05rem" }}>
                 {lvl === 0 ? "✦ Cantrips" : `✦ Level ${lvl}`}
+                <HelpTip k={lvl === 0 ? "cantrip" : "spell_slots"} />
               </h3>
               <div className="flex items-center gap-3">
                 {lvl > 0 && (
@@ -209,10 +212,10 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
   );
 }
 
-function MetaField({ label, value, onChange, readOnly }: { label: string; value: string; onChange: (v: string) => void; readOnly: boolean }) {
+function MetaField({ label, value, onChange, readOnly, help }: { label: string; value: string; onChange: (v: string) => void; readOnly: boolean; help?: HelpKey }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">{label}</div>
+      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">{label}{help && <HelpTip k={help} />}</div>
       {readOnly ? <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>{value}</div> :
         <input className="j-input" value={value} onChange={(e) => onChange(e.target.value)} />}
     </div>
