@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/Toast";
+import { notifyDiscord } from "@/lib/discordClient";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { ZoomableImage } from "./ZoomableImage";
 
@@ -20,6 +21,7 @@ function handoutError(err: { message?: string; code?: string } | null): string {
 }
 
 export function DmHandoutPanel({ campaignId, members = [] }: { campaignId: string; members?: HandoutMember[] }) {
+  const toast = useToast();
   const [items, setItems] = useState<Handout[]>([]);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Handout | null | "new">(null);
@@ -71,7 +73,11 @@ export function DmHandoutPanel({ campaignId, members = [] }: { campaignId: strin
   }
   async function reveal(item: Handout, value: boolean) {
     const { error: updateError } = await db.from("handouts").update({ is_revealed: value, revealed_at: value ? new Date().toISOString() : null }).eq("id", item.id);
-    if (updateError) setError(updateError.message); else void load();
+    if (updateError) setError(updateError.message); else {
+      // Announce only handouts shown to everyone, and only by title.
+      if (value && !item.is_revealed && !item.recipient_ids?.length) notifyDiscord(campaignId, "handout", item.id, toast);
+      void load();
+    }
   }
   async function remove(item: Handout) {
     if (!window.confirm(`Delete “${item.title}”?`)) return;

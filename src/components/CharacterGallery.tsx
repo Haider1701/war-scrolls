@@ -3,17 +3,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { type CharacterImage, MAX_IMAGES } from "@/lib/types";
 import { useToast } from "./Toast";
 import { friendlyError } from "@/lib/friendlyError";
+import { AiPortraitModal } from "./AiPortraitModal";
 
 const db = supabase as any;
 
 export function CharacterGallery({
-  characterId, userId, readOnly, onPrimaryChange,
+  characterId, userId, readOnly, onPrimaryChange, allowAiPortrait = false,
 }: {
   characterId: string;
   userId: string;
   readOnly: boolean;
   onPrimaryChange?: (url: string) => void;
+  /** Show "✨ AI Portrait" (player characters only). */
+  allowAiPortrait?: boolean;
 }) {
+  const [aiOpen, setAiOpen] = useState(false);
   const [images, setImages] = useState<CharacterImage[]>([]);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,6 +90,9 @@ export function CharacterGallery({
         <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">
           Gallery · {images.length}/{MAX_IMAGES}
         </div>
+        {canAdd && allowAiPortrait && (
+          <button type="button" className="j-btn j-btn-ghost text-xs ml-auto mr-2" onClick={() => setAiOpen(true)}>✨ AI Portrait</button>
+        )}
         {canAdd && (
           <label className="j-btn j-btn-ghost text-xs cursor-pointer">
             + Add Image
@@ -121,6 +128,9 @@ export function CharacterGallery({
         )}
       </div>
 
+      {aiOpen && (
+        <AiPortraitModal characterId={characterId} onClose={() => setAiOpen(false)} onKeep={(file) => uploadFiles([file])} />
+      )}
       {lightbox && (
         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 j-fade" onClick={() => setLightbox(null)}>
           <img src={lightbox} alt="" className="max-w-full max-h-full rounded shadow-2xl" />

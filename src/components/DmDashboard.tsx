@@ -33,10 +33,12 @@ import { FirstRunTour } from "@/components/FirstRunTour";
 import { SideSwitch } from "@/components/SideSwitch";
 import { GmNotifications } from "@/components/GmNotifications";
 import { useToast } from "@/components/Toast";
+import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
+import { DiscordSettings } from "@/components/campaign/DiscordSettings";
 
-const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "schedule", "quests", "handouts", "lore", "loot", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
+const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "rolls", "schedule", "quests", "handouts", "lore", "loot", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
-const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
+const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
@@ -591,6 +593,8 @@ export function DmDashboard({ userId }: { userId: string }) {
                 {view === "map" && <WorldMapPanel campaignId={selected.campaign.id} userId={userId} />}
                  {view === "combat" && <CombatTracker campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "journal" && <div className="space-y-4"><div className="flex justify-end"><NpcGeneratorButton campaignId={selected.campaign.id} /></div><CampaignJournal campaignId={selected.campaign.id} userId={userId} isDm /></div>}
+                 {view === "rolls" && <PartyRollsFeed campaignId={selected.campaign.id} userId={userId} isDm />}
+                 <RollToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "rolls"} />
                  {view === "quests" && <DmQuestPanel campaignId={selected.campaign.id} />}
                  {view === "schedule" && <SessionScheduler campaignId={selected.campaign.id} userId={userId} isDm myName="DM" campaignName={selected.campaign.name} />}
                  {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} members={selected.members} />}
@@ -600,7 +604,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
                  {view === "monsters" && <MonsterLibrary campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "tools" && <DmToolsPanel campaignId={selected.campaign.id} userId={userId} members={selected.members} />}
-                 {view === "settings" && <section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your private DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Only you can read them.</p></section>}
+                 {view === "settings" && <div className="space-y-4"><section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your private DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Only you can read them.</p></section><DiscordSettings campaignId={selected.campaign.id} /></div>}
 
                 {view === "roster" && (<>
                 {/* Campaign Overview */}

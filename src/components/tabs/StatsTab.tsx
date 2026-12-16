@@ -4,6 +4,7 @@ import type { Abilities, Attack, Character, Skill } from "@/lib/types";
 import { SKILL_LIST, SAVE_LIST, abilityMod, fmtMod } from "@/lib/types";
 import { useDiceRoller } from "@/components/DiceRoller";
 import { parseModifier } from "@/lib/dice";
+import { damageDice } from "@/lib/sharedRolls";
 import { computeAverageHP } from "@/lib/dnd-data";
 import { LevelUpButton } from "@/components/LevelUpModal";
 import { ClassResourcesPanel } from "@/components/ClassResourcesPanel";
@@ -96,7 +97,7 @@ export function StatsTab({ character, onChange, readOnly }: {
   function ProfRow({ name, ability, emoji, kind }: { name: string; ability: keyof Abilities; emoji: string; kind: "skill" | "save" }) {
     const prof = skillProf[`${kind}:${name}`]?.proficient ?? false;
     const mod = abilityMod((abilities as any)[ability]) + (prof ? character.proficiency_bonus : 0);
-    const rollIt = () => openRoll({ kind, label: name, modifier: mod });
+    const rollIt = () => void openRoll({ kind, label: name, modifier: mod });
     return (
       <div
         className={`flex items-center gap-3 py-1.5 border-b border-[rgba(255,106,0,0.08)] ${readOnly ? "cursor-pointer hover:bg-[rgba(255,106,0,0.08)] rounded px-1 transition" : ""}`}
@@ -108,7 +109,10 @@ export function StatsTab({ character, onChange, readOnly }: {
         <span>{emoji}</span>
         <span className="flex-1" title={kind === "skill" ? SKILL_HELP[name] : undefined}>{name}</span>
         <span className="text-[var(--color-muted)] text-xs uppercase">{ability.slice(0,3)}</span>
-        {readOnly && <span className="text-[var(--color-muted)] text-xs">🎲</span>}
+        {readOnly ? <span className="text-[var(--color-muted)] text-xs">🎲</span> : (
+          <button type="button" className="text-xs px-1.5 rounded hover:bg-[rgba(255,106,0,0.12)] transition"
+            onClick={rollIt} aria-label={`Roll ${name} ${kind === "save" ? "save" : "check"} (${fmtMod(mod)})`} title={`Roll ${name} (${fmtMod(mod)})`}>🎲</button>
+        )}
       </div>
     );
   }
@@ -173,7 +177,9 @@ export function StatsTab({ character, onChange, readOnly }: {
             <div key={key} className="j-card text-center">
               <div className="text-2xl">{emoji}</div>
               <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">{label} <HelpTip k={key as HelpKey} /></div>
-              <div className="j-h text-3xl my-1">{fmtMod(abilityMod(score))}</div>
+              <button type="button" className="j-h text-3xl my-1 rounded px-2 hover:bg-[rgba(255,106,0,0.12)] transition"
+                onClick={() => void openRoll({ kind: "skill", label: key.charAt(0).toUpperCase() + key.slice(1), modifier: abilityMod(score) })}
+                aria-label={`Roll a ${label} check (${fmtMod(abilityMod(score))})`} title={`Roll a ${label} check`}>{fmtMod(abilityMod(score))}</button>
               {readOnly ? <div className="text-[var(--color-muted)]">{score}</div> :
                 <input type="number" className="j-num" value={score} onChange={(e) => setAbility(key, parseInt(e.target.value) || 0)} />}
             </div>
@@ -198,8 +204,8 @@ export function StatsTab({ character, onChange, readOnly }: {
               {attacks.map((a) => {
                 const attackBonus = parseModifier(a.attack_bonus);
                 // Extract damage formula: split on space; take first token that looks like NdN
-                const dmg = (a.damage_dice || "").trim();
-                const rollAttack = () => openRoll({ kind: "attack", label: a.weapon_name || "Attack", attackBonus, damageFormula: dmg || "1d4" });
+                const dmg = damageDice(a.damage_dice);
+                const rollAttack = () => void openRoll({ kind: "attack", label: a.weapon_name || "Attack", attackBonus, damageFormula: dmg || "1d4" });
                 return (
                   <tr key={a.id}
                     className={`border-t border-[rgba(255,106,0,0.1)] ${readOnly ? "cursor-pointer hover:bg-[rgba(255,106,0,0.08)] transition" : ""}`}
@@ -209,7 +215,12 @@ export function StatsTab({ character, onChange, readOnly }: {
                     <td><input className="j-input text-center" value={a.attack_bonus} disabled={readOnly} onChange={(e) => updateAttack(a, { attack_bonus: e.target.value })} /></td>
                     <td><input className="j-input text-center" value={a.damage_dice} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_dice: e.target.value })} /></td>
                     <td><input className="j-input text-center" value={a.damage_type} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_type: e.target.value })} /></td>
-                    <td className="text-right">{readOnly ? <span className="text-[var(--color-muted)] text-xs pr-2">🎲</span> : <button className="text-[var(--color-blood)] px-2" onClick={(e) => { e.stopPropagation(); removeAttack(a.id); }} aria-label="Remove attack" title="Remove attack">✕</button>}</td>
+                    <td className="text-right">{readOnly ? <span className="text-[var(--color-muted)] text-xs pr-2">🎲</span> : (
+                      <span className="inline-flex items-center whitespace-nowrap">
+                        <button type="button" className="px-2 rounded hover:bg-[rgba(255,106,0,0.12)] transition" onClick={(e) => { e.stopPropagation(); rollAttack(); }} aria-label={`Roll ${a.weapon_name || "attack"} attack and damage`} title="Roll attack + damage">🎲</button>
+                        <button className="text-[var(--color-blood)] px-2" onClick={(e) => { e.stopPropagation(); removeAttack(a.id); }} aria-label="Remove attack" title="Remove attack">✕</button>
+                      </span>
+                    )}</td>
                   </tr>
                 );
               })}
