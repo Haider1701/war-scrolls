@@ -1,3 +1,4 @@
+import { MemorialWall } from "@/components/legacy/MemorialWall";
 import { PartyDashboard } from "./party/PartyDashboard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -673,6 +674,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                 {view === "party" && <PartyDashboard campaignId={selected.campaign.id} userId={userId} isDm
                   onGrantLevelUp={async (cid) => { await db.rpc("dm_set_level_up", { _character_id: cid, _pending: true }); load(); }}
                   onViewSheet={(cid) => { const m = selected.members.find((x) => x.character_id === cid); if (m?.character && m.share_sheet_with_dm) setSelectedSheet({ character: m.character, playerName: m.player_name, campaignName: selected.campaign.name, campaignId: selected.campaign.id }); else alert("This player hasn't shared their sheet with you yet. Request access from the Player Roster."); }} />}
+                {view === "party" && <MemorialWall campaignId={selected.campaign.id} isDm />}
                 {view === "map" && <WorldMapPanel campaignId={selected.campaign.id} userId={userId} />}
                 {view === "battle" && <DmBattleMapPanel campaignId={selected.campaign.id} userId={userId} />}
                  {view === "combat" && <CombatTracker campaignId={selected.campaign.id} members={selected.members} />}

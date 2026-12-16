@@ -20,6 +20,7 @@ import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { CompanionsTab } from "./tabs/CompanionsTab";
 import { CraftingTab } from "./tabs/CraftingTab";
+import { LegacyCard } from "./legacy/LegacyCard";
 import { DiceTrayTab } from "./tabs/DiceTrayTab";
 import { SheetChecklist } from "./SheetChecklist";
 import { SheetReviewBanner } from "./SheetReviewBanner";
@@ -300,7 +301,7 @@ export function Journal({
     }} readOnly={readOnly} />;
     if (id === "table") return <TableModeTab character={character} onChange={setCharacter} readOnly={readOnly} />;
     if (id === "stats") return <StatsTab key={`${character.class_level}|${character.class_level_2}|${character.hp_max}`} character={character} onChange={setCharacter} readOnly={readOnly} />;
-    if (id === "backstory") return <BackstoryTab character={character} onChange={setCharacter} readOnly={readOnly} />;
+    if (id === "backstory") return <><BackstoryTab character={character} onChange={setCharacter} readOnly={readOnly} /><LegacyCard character={character} onChange={setCharacter} readOnly={readOnly} /></>;
     if (id === "spells") return <SpellsTab characterId={character.id} readOnly={readOnly} />;
     if (id === "sessions") return <SessionsTab characterId={character.id} readOnly={readOnly} />;
     if (id === "npcs") return <NpcsGearTab characterId={character.id} readOnly={readOnly} />;

@@ -176,6 +176,13 @@
       "when": 1798406400000,
       "tag": "0052_companions",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798492800000,
+      "tag": "0053_character_legacy",
+      "breakpoints": true
     }
   ]
 }
