@@ -1265,3 +1265,38 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
   padding: 0 4px;
   white-space: nowrap;
 }
+
+/* Battle map round 3: height and conditions on tokens */
+.bt-token-elev {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  transform-origin: top right;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #1e3a5f;
+  color: #dff1ff;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.bt-token-elev.is-down { background: #4a2f1a; color: #ffe2c4; }
+.bt-token-conds {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform-origin: bottom center;
+  display: flex;
+  gap: 1px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: rgba(10, 8, 6, 0.8);
+  font-size: 11px;
+  line-height: 16px;
+  pointer-events: none;
+  white-space: nowrap;
+}

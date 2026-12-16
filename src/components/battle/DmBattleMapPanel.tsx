@@ -2,6 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BattleBoard, type BoardPing, type BoardTool } from "./BattleBoard";
 import {
+  clearMoves,
+  cutHandout,
+  deleteSnapshot,
+  listMoves,
+  listSnapshots,
+  restoreSnapshot,
+  saveSnapshot,
+  type BattleSnapshot,
+  type CutMode,
   activeCombat,
   addFeature,
   createBuiltMap,
@@ -63,6 +72,19 @@ import {
   type Pt,
 } from "@/lib/battleMap";
 import { fillTilesRect, MAX_BUILD_SIDE, paintTiles, TILE_TYPES, tileById } from "@/lib/battleTiles";
+import { blockingSegments, openCells, sightCells } from "@/lib/battleSight";
+import {
+  CONDITIONS,
+  describeRoute,
+  formatDays,
+  formatDistance,
+  positionsAt,
+  replayLabel,
+  routeLength,
+  toggleCondition,
+  travelDays,
+  type Move,
+} from "@/lib/battleStory";
 
 type Props = { campaignId: string; userId?: string };
 
@@ -70,7 +92,7 @@ const TOOLS: {
   id: BoardTool;
   icon: string;
   label: string;
-  group: "play" | "fog" | "place" | "world" | "draw" | "build";
+  group: "play" | "fog" | "place" | "world" | "draw" | "build" | "story";
 }[] = [
   { id: "move", icon: "✋", label: "Move and pan", group: "play" },
   { id: "measure", icon: "📏", label: "Measure", group: "play" },
@@ -85,6 +107,7 @@ const TOOLS: {
   { id: "secretDoor", icon: "🕳️", label: "Add a secret door", group: "world" },
   { id: "trap", icon: "⚠️", label: "Add a trap", group: "world" },
   { id: "link", icon: "🪜", label: "Add stairs or a way to another map", group: "world" },
+  { id: "wall", icon: "▬", label: "Draw a wall that blocks sight", group: "world" },
   { id: "free", icon: "✏️", label: "Draw", group: "draw" },
   { id: "line", icon: "╱", label: "Line", group: "draw" },
   { id: "circle", icon: "◯", label: "Circle area", group: "draw" },
@@ -93,6 +116,8 @@ const TOOLS: {
   { id: "ray", icon: "━", label: "Line area", group: "draw" },
   { id: "build", icon: "🧱", label: "Paint squares", group: "build" },
   { id: "buildBox", icon: "▦", label: "Fill a box of squares", group: "build" },
+  { id: "route", icon: "🧭", label: "Plan a route", group: "story" },
+  { id: "cut", icon: "✂️", label: "Cut out a handout", group: "story" },
 ];
 
 const LIGHTING_LABEL: Record<Lighting, string> = {
@@ -116,6 +141,7 @@ const FEATURE_LABEL: Record<BattleFeature["kind"], string> = {
   secret_door: "Secret door",
   trap: "Trap",
   link: "Stairs / way out",
+  wall: "Wall",
 };
 
 const PING_DM = "#ffd27a";
@@ -155,9 +181,24 @@ export function DmBattleMapPanel({ campaignId }: Props) {
   const [saving, setSaving] = useState(false);
   const [newName, setNewName] = useState("");
   const [showUpload, setShowUpload] = useState(false);
-  const [side, setSide] = useState<"board" | "tokens" | "pins" | "world" | "build" | "grid">(
-    "board",
-  );
+  const [side, setSide] = useState<
+    "board" | "tokens" | "pins" | "world" | "sight" | "moments" | "build" | "grid"
+  >("board");
+  // Round 3
+  const [showSight, setShowSight] = useState(false);
+  const [route, setRoute] = useState<Pt[]>([]);
+  const [routeSecret, setRouteSecret] = useState(true);
+  const [moves, setMoves] = useState<Move[]>([]);
+  const [replayStep, setReplayStep] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [snaps, setSnaps] = useState<BattleSnapshot[]>([]);
+  const [snapName, setSnapName] = useState("");
+  const [cut, setCut] = useState<{ a: Pt; b: Pt } | null>(null);
+  const [cutForm, setCutForm] = useState<{ title: string; mode: CutMode; show: boolean }>({
+    title: "",
+    mode: "players",
+    show: false,
+  });
   const [features, setFeatures] = useState<BattleFeature[]>([]);
   const [selFeatureId, setSelFeatureId] = useState<string | null>(null);
   const [pings, setPings] = useState<BoardPing[]>([]);
@@ -230,6 +271,12 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     setPings([]);
     setTiles(null);
     setTilesDirty(false);
+    setRoute([]);
+    setMoves([]);
+    setReplayStep(null);
+    setPlaying(false);
+    setSnaps([]);
+    setCut(null);
     imgRef.current = null;
     if (!mapId) return;
     void (async () => {
@@ -744,6 +791,12 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     if (!map) return;
     if (tool === "pin") return placePin(p);
     if (tool === "token") return placeToken(p);
+    if (tool === "route") {
+      setRoute((r) =>
+        r.length >= 60 ? r : [...r, { x: clamp(p.x, 0, map.cols), y: clamp(p.y, 0, map.rows) }],
+      );
+      return;
+    }
     if (tool === "ping") {
       showPing({ id: `local-${Date.now()}`, x: p.x, y: p.y, color: PING_DM });
       const err = await pingMap(map.id, p, PING_DM);
@@ -794,6 +847,24 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     }
     setFeatures((fs) => [...fs, feature]);
     say(secret ? "Secret door added. Players can't see it until it's found." : "Door added.");
+  }
+
+  async function placeWall(a: Pt, b: Pt) {
+    if (!map) return;
+    const { feature, error } = await addFeature(map, {
+      kind: "wall",
+      x: a.x,
+      y: a.y,
+      x2: b.x,
+      y2: b.y,
+      state: "closed",
+      revealed: false,
+    });
+    if (error || !feature) {
+      say(error ?? "Couldn't add the wall.", true);
+      return;
+    }
+    setFeatures((fs) => [...fs, feature]);
   }
 
   async function saveFeature(id: string, patch: Partial<BattleFeature>) {
@@ -890,6 +961,218 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     say("Picture saved. Players see the new map, with the fog still on.");
   }
 
+  // ------------------------------------------------------------ round 3: line of sight
+
+  const lighting = map?.lighting ?? "day";
+  const wantSight = !!map && (showSight || side === "sight" || !!map.auto_reveal);
+  const sight = useMemo(() => {
+    if (!map || !wantSight) return null;
+    const segs = blockingSegments(map.cols, map.rows, features, tiles);
+    const per = Math.max(0.0001, map.feet_per_cell);
+    const dark = lighting === "dark";
+    const viewers = tokens
+      .filter((t) => (t.kind === "pc" || !!t.owner_user_id) && !t.hidden)
+      .map((t) => ({
+        x: t.x,
+        y: t.y,
+        range: dark ? Math.max(t.vision_ft ?? 0, t.light_ft ?? 0, per) / per : null,
+      }));
+    const lights = dark
+      ? tokens
+          .filter((t) => !t.hidden && (t.light_ft ?? 0) > 0)
+          .map((t) => ({ x: t.x, y: t.y, r: (t.light_ft ?? 0) / per }))
+      : [];
+    return {
+      ...sightCells(viewers, map.cols, map.rows, segs, { tiles, lights }),
+      viewers: viewers.length,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    wantSight,
+    map?.id,
+    map?.cols,
+    map?.rows,
+    map?.feet_per_cell,
+    lighting,
+    features,
+    tiles,
+    tilesVersion,
+    tokens,
+  ]);
+
+  function revealSight(quiet = false) {
+    const m = mapRef.current;
+    const f = fogRefCur.current;
+    if (!m || !f || !sight) return;
+    if (!sight.viewers) {
+      if (!quiet) say("There are no party tokens on the map yet.", true);
+      return;
+    }
+    const r = openCells(f, sight.cells);
+    if (r.changed) {
+      setFog(r.fog);
+      fogRefCur.current = r.fog;
+      queueFogSave(quiet ? 600 : 100);
+    }
+    if (!quiet)
+      say(
+        r.changed
+          ? `Showed ${r.changed} more square${r.changed === 1 ? "" : "s"} the party can see.`
+          : "The party can't see any new squares.",
+      );
+  }
+
+  // Auto: open the fog as the party walks, while this map is open here.
+  useEffect(() => {
+    if (map?.auto_reveal && map.fog_enabled && replayStep == null) revealSight(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sight, map?.auto_reveal, map?.fog_enabled]);
+
+  // ------------------------------------------------------------ round 3: replay
+
+  const loadMoves = useCallback(async () => {
+    const m = mapRef.current;
+    if (!m) return;
+    const list = await listMoves(m.id);
+    if (mapRef.current?.id === m.id) setMoves(list);
+  }, []);
+
+  useEffect(() => {
+    if (side !== "moments" || !map || replayStep != null) return;
+    const t = window.setTimeout(() => void loadMoves(), 300);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [side, map?.id, tokens, loadMoves]);
+
+  useEffect(() => {
+    if (!playing) return;
+    const t = window.setInterval(() => {
+      setReplayStep((s) => {
+        const next = (s ?? 0) + 1;
+        if (next >= moves.length) {
+          setPlaying(false);
+          return moves.length;
+        }
+        return next;
+      });
+    }, 650);
+    return () => window.clearInterval(t);
+  }, [playing, moves.length]);
+
+  const shownTokens = useMemo(
+    () => (replayStep == null ? tokens : positionsAt(tokens, moves, replayStep)),
+    [tokens, moves, replayStep],
+  );
+
+  function stopReplay() {
+    setPlaying(false);
+    setReplayStep(null);
+  }
+
+  // ------------------------------------------------------------ round 3: saved moments
+
+  const loadSnaps = useCallback(async () => {
+    const m = mapRef.current;
+    if (!m) return;
+    const list = await listSnapshots(m.id);
+    if (mapRef.current?.id === m.id) setSnaps(list);
+  }, []);
+
+  useEffect(() => {
+    if (side === "moments" && map) void loadSnaps();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [side, map?.id, loadSnaps]);
+
+  async function onSaveMoment() {
+    if (!map || !fog) return;
+    setBusy(true);
+    const { snapshot, error } = await saveSnapshot(map, snapName, fog, tokens, features);
+    setBusy(false);
+    if (error || !snapshot) {
+      say(error ?? "Couldn't save this moment.", true);
+      return;
+    }
+    setSnaps((ss) => [snapshot, ...ss]);
+    setSnapName("");
+    say(`Saved "${snapshot.name}".`);
+  }
+
+  async function onRestore(snap: BattleSnapshot) {
+    if (!map) return;
+    if (
+      !window.confirm(
+        `Put the map back to "${snap.name}"? Fog, token spots, doors, light and weather go back, and players see it at once.`,
+      )
+    )
+      return;
+    stopReplay();
+    setBusy(true);
+    const res = await restoreSnapshot(map, snap, { tokens, features }, imgRef.current ?? undefined);
+    setBusy(false);
+    if (res.map) {
+      setMap(res.map);
+      mapRef.current = res.map;
+      setFog(mapFog(res.map));
+    }
+    await loadLayers(map.id);
+    if (res.error) say(res.error, true);
+    else say(`Back to "${snap.name}".`);
+  }
+
+  // ------------------------------------------------------------ round 3: cut out a handout
+
+  async function onCutSave() {
+    if (!map || !fog || !cut) return;
+    setBusy(true);
+    const res = await cutHandout(map, cut.a, cut.b, {
+      ...cutForm,
+      fog,
+      img: imgRef.current ?? undefined,
+    });
+    setBusy(false);
+    if (res.error) {
+      say(res.error, true);
+      return;
+    }
+    setCut(null);
+    setTool("move");
+    say(
+      cutForm.show
+        ? "Handout saved and shown to players. It's in Handouts."
+        : "Handout saved in Handouts. Players can't see it until you reveal it there.",
+    );
+  }
+
+  // ------------------------------------------------------------ round 3: routes on travel maps
+
+  const unit = map?.unit ?? "ft";
+  const routeUnits = map ? routeLength(route, map.feet_per_cell) : 0;
+  const routeText =
+    route.length < 2
+      ? ""
+      : unit === "mi"
+        ? `${formatDistance(routeUnits, "mi")} · ${formatDays(travelDays(routeUnits, 24))}`
+        : formatDistance(routeUnits, "ft");
+
+  async function saveRoute() {
+    if (!map || route.length < 2) return;
+    const { mark, error } = await addDmMark(map, {
+      kind: "free",
+      points: toStoredPoints(route, map.cols, map.rows),
+      color: "#ffd27a",
+      width: 0.12,
+      label: routeText.slice(0, 60),
+      dm_only: routeSecret,
+    });
+    if (error || !mark) {
+      say(error ?? "Couldn't save the route.", true);
+      return;
+    }
+    setMarks((ms) => [...ms, mark]);
+    setRoute([]);
+    say(routeSecret ? "Route saved. Only you can see it." : "Route saved and shown to players.");
+  }
+
   // ------------------------------------------------------------ render
 
   const fogTool =
@@ -918,6 +1201,9 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     link: "Tap where the stairs or exit are, then pick the map it leads to.",
     build: "Paint squares with the chosen ground.",
     buildBox: "Drag a box to fill it with the chosen ground.",
+    wall: "Drag along grid lines to draw a wall. Walls block sight. Players never see them.",
+    route: "Tap stop after stop to plan a journey. The total shows as you go.",
+    cut: "Drag a box around the part of the map to hand out.",
   };
   const visibleTools = TOOLS.filter((t) => t.group !== "build" || !!tiles);
 
@@ -1126,7 +1412,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                 fog={fog}
                 fogEnabled={map.fog_enabled}
                 fogStyle="dm"
-                tokens={tokens}
+                tokens={shownTokens}
                 pins={pins}
                 marks={marks}
                 activeCombatantId={activeId}
@@ -1134,7 +1420,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                 tool={tool}
                 brushRadius={brush}
                 drawColor={drawColor}
-                canDragToken={() => true}
+                canDragToken={() => replayStep == null}
                 onTokenMove={(t, p) => void onTokenMove(t, p)}
                 onTokenTap={(t) => {
                   setSelTokenId(t.id);
@@ -1170,7 +1456,17 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                   setSelMarkId(null);
                   setSide("world");
                 }}
-                onDoor={(a, b) => void placeDoor(a, b, tool === "secretDoor")}
+                onDoor={(a, b) =>
+                  void (tool === "wall" ? placeWall(a, b) : placeDoor(a, b, tool === "secretDoor"))
+                }
+                unit={unit}
+                sight={showSight && sight ? sight.polygons : null}
+                route={route}
+                routeLabel={routeText}
+                onCut={(a, b) => {
+                  setCut({ a, b });
+                  setCutForm((f) => ({ ...f, title: f.title || `Part of ${map.name}` }));
+                }}
                 onTilePaint={paintTile}
                 onTilePaintEnd={() => undefined}
                 onTileBox={boxTile}
@@ -1182,6 +1478,118 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                   if (map) void pictureUrl(map.image_path).then(setImageUrl);
                 }}
               />
+              {replayStep != null && (
+                <div
+                  className="j-card mt-2 flex flex-wrap items-center gap-2 text-sm"
+                  role="status"
+                >
+                  <span className="flex-1">
+                    ⏪ Replay: {replayLabel(moves, replayStep)}. Players don't see this.
+                  </span>
+                  <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={stopReplay}>
+                    Back to now
+                  </button>
+                </div>
+              )}
+              {route.length > 0 && (
+                <div className="j-card mt-2 space-y-2 text-sm" aria-label="Route">
+                  <div>
+                    🧭 <b>{route.length < 2 ? "Tap the next stop." : routeText}</b>
+                  </div>
+                  {unit === "mi" && route.length >= 2 && (
+                    <div className="text-xs text-[var(--color-muted)]">
+                      {describeRoute(routeUnits)}
+                    </div>
+                  )}
+                  {unit === "ft" && route.length >= 2 && (
+                    <div className="text-xs text-[var(--color-muted)]">
+                      For travel days, set this map to miles on the Grid tab.
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      className="j-btn j-btn-ghost !py-1 text-xs"
+                      onClick={() => setRoute((r) => r.slice(0, -1))}
+                    >
+                      ↶ Undo stop
+                    </button>
+                    <label className="flex items-center gap-1 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={routeSecret}
+                        onChange={(e) => setRouteSecret(e.target.checked)}
+                      />{" "}
+                      Only me
+                    </label>
+                    <button
+                      className="j-btn !py-1 text-xs"
+                      disabled={route.length < 2}
+                      onClick={() => void saveRoute()}
+                    >
+                      Save on the map
+                    </button>
+                    <button
+                      className="j-btn j-btn-ghost !py-1 text-xs"
+                      onClick={() => setRoute([])}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+              {cut && (
+                <div className="j-card mt-2 space-y-2 text-sm" aria-label="Cut out a handout">
+                  <b>✂️ Make a handout from this part of the map</b>
+                  <input
+                    className="j-input !py-1"
+                    aria-label="Handout title"
+                    maxLength={120}
+                    value={cutForm.title}
+                    onChange={(e) => setCutForm((f) => ({ ...f, title: e.target.value }))}
+                  />
+                  <label className="flex items-center gap-2 text-xs">
+                    <input
+                      type="radio"
+                      name="cut-mode"
+                      checked={cutForm.mode === "players"}
+                      onChange={() => setCutForm((f) => ({ ...f, mode: "players" }))}
+                    />{" "}
+                    As players see it now (hidden squares stay black)
+                  </label>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input
+                      type="radio"
+                      name="cut-mode"
+                      checked={cutForm.mode === "all"}
+                      onChange={() => setCutForm((f) => ({ ...f, mode: "all" }))}
+                    />{" "}
+                    The whole picture, hidden parts too
+                  </label>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={cutForm.show}
+                      onChange={(e) => setCutForm((f) => ({ ...f, show: e.target.checked }))}
+                    />{" "}
+                    Show it to players now
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      className="j-btn !py-1 text-xs"
+                      disabled={busy}
+                      onClick={() => void onCutSave()}
+                    >
+                      {busy ? "Saving…" : "Save handout"}
+                    </button>
+                    <button
+                      className="j-btn j-btn-ghost !py-1 text-xs"
+                      onClick={() => setCut(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
               {selMark && (
                 <div className="j-card mt-2 flex flex-wrap items-center gap-2 text-sm">
                   <span>Drawing{selMark.dm_only ? " (only you)" : ""}</span>
@@ -1227,6 +1635,8 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                     ["tokens", `Tokens (${tokens.length})`],
                     ["pins", `Pins (${pins.length})`],
                     ["world", "Light & doors"],
+                    ["sight", "Sight"],
+                    ["moments", "Replay & saves"],
                     ...(tiles ? ([["build", "Build"]] as const) : []),
                     ["grid", "Grid"],
                   ] as const
@@ -1519,8 +1929,8 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                   ) : (
                     <>
                       <div className="text-xs text-[var(--color-muted)]">
-                        Use 🚪 🕳️ ⚠️ 🪜 on the toolbar to add doors, secret doors, traps and stairs.
-                        Tap one on the map to change it.
+                        Use 🚪 🕳️ ⚠️ 🪜 ▬ on the toolbar to add doors, secret doors, traps, stairs
+                        and walls. Tap one on the map to change it.
                       </div>
                       <ul className="space-y-1 max-h-[16rem] overflow-y-auto">
                         {features.map((f) => (
@@ -1530,19 +1940,25 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                               onClick={() => setSelFeatureId(f.id)}
                             >
                               <span>
-                                {f.kind === "trap"
-                                  ? "⚠️"
-                                  : f.kind === "link"
-                                    ? "🪜"
-                                    : f.kind === "secret_door"
-                                      ? "🕳️"
-                                      : "🚪"}
+                                {f.kind === "wall"
+                                  ? "▬"
+                                  : f.kind === "trap"
+                                    ? "⚠️"
+                                    : f.kind === "link"
+                                      ? "🪜"
+                                      : f.kind === "secret_door"
+                                        ? "🕳️"
+                                        : "🚪"}
                               </span>
                               <span className="flex-1 truncate">
                                 {f.label || FEATURE_LABEL[f.kind]}
                               </span>
                               <span className="text-[10px] text-[var(--color-muted)]">
-                                {f.state && f.kind !== "trap" && f.kind !== "link" ? f.state : ""}
+                                {f.kind === "wall"
+                                  ? "only you"
+                                  : f.state && f.kind !== "trap" && f.kind !== "link"
+                                    ? f.state
+                                    : ""}
                                 {(f.kind === "trap" || f.kind === "secret_door") && !f.revealed
                                   ? " · hidden"
                                   : ""}
@@ -1553,6 +1969,177 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                       </ul>
                     </>
                   )}
+                </div>
+              )}
+
+              {side === "sight" && (
+                <div className="j-card space-y-3 text-sm">
+                  <div className="text-xs text-[var(--color-muted)]">
+                    Walls (▬), wall squares and closed doors block sight. In darkness the party sees
+                    as far as their darkvision or light, plus anything lit.
+                  </div>
+                  <label className="flex items-center justify-between gap-2">
+                    <b>Show what the party sees</b>
+                    <input
+                      type="checkbox"
+                      checked={showSight}
+                      onChange={(e) => setShowSight(e.target.checked)}
+                    />
+                  </label>
+                  <button
+                    className="j-btn !py-1 text-xs"
+                    disabled={!map.fog_enabled}
+                    onClick={() => revealSight()}
+                  >
+                    🔦 Reveal what the party can see
+                  </button>
+                  <label className="flex items-center justify-between gap-2">
+                    <span>
+                      <b>Reveal as they move</b>
+                      <br />
+                      <span className="text-xs text-[var(--color-muted)]">
+                        Works while this map is open on your screen.
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={!!map.auto_reveal}
+                      disabled={!map.fog_enabled}
+                      onChange={() => void patchMap({ auto_reveal: !map.auto_reveal })}
+                    />
+                  </label>
+                  {!map.fog_enabled && (
+                    <div className="text-xs text-[var(--color-muted)]">
+                      Fog of war is off, so players already see everything.
+                    </div>
+                  )}
+                  {sight && (
+                    <div className="text-xs text-[var(--color-muted)]">
+                      {sight.viewers
+                        ? `${sight.viewers} party token${sight.viewers === 1 ? "" : "s"} can see ${sight.cells.size} squares.`
+                        : "No party tokens on the map yet. Add the party on the Tokens tab."}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {side === "moments" && (
+                <div className="j-card space-y-3 text-sm">
+                  <div>
+                    <b>⏪ Replay the fight</b>
+                    <div className="text-xs text-[var(--color-muted)]">
+                      Every token move is kept (the latest 3000). Only you see the replay.
+                    </div>
+                  </div>
+                  {moves.length ? (
+                    <>
+                      <input
+                        type="range"
+                        className="w-full"
+                        min={0}
+                        max={moves.length}
+                        value={replayStep ?? moves.length}
+                        aria-label="Replay position"
+                        onChange={(e) => {
+                          setPlaying(false);
+                          setReplayStep(Number(e.target.value));
+                        }}
+                      />
+                      <div className="text-xs">
+                        {replayLabel(moves, replayStep ?? moves.length)}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          className="j-btn !py-1 text-xs"
+                          onClick={() => {
+                            if (playing) {
+                              setPlaying(false);
+                              return;
+                            }
+                            if (replayStep == null || replayStep >= moves.length) setReplayStep(0);
+                            setPlaying(true);
+                          }}
+                        >
+                          {playing ? "⏸ Pause" : "▶ Play"}
+                        </button>
+                        {replayStep != null && (
+                          <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={stopReplay}>
+                            Back to now
+                          </button>
+                        )}
+                        <button
+                          className="j-btn j-btn-ghost !py-1 text-xs"
+                          onClick={async () => {
+                            if (!window.confirm("Forget every move on this map?")) return;
+                            stopReplay();
+                            const err = await clearMoves(map.id);
+                            if (err) say(err, true);
+                            else setMoves([]);
+                          }}
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-xs italic text-[var(--color-muted)]">
+                      No moves yet. Moves are kept from now on.
+                    </div>
+                  )}
+
+                  <div className="border-t border-[rgba(255,255,255,0.08)] pt-3 space-y-2">
+                    <b>💾 Saved moments</b>
+                    <div className="text-xs text-[var(--color-muted)]">
+                      Save the fog, token spots, doors, light and weather, and go back to them next
+                      session.
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        className="j-input !py-1 flex-1"
+                        placeholder="e.g. End of session 4"
+                        aria-label="Name of this moment"
+                        maxLength={80}
+                        value={snapName}
+                        onChange={(e) => setSnapName(e.target.value)}
+                      />
+                      <button
+                        className="j-btn !py-1 text-xs"
+                        disabled={busy}
+                        onClick={() => void onSaveMoment()}
+                      >
+                        Save
+                      </button>
+                    </div>
+                    <ul className="space-y-1 max-h-[14rem] overflow-y-auto">
+                      {snaps.map((sn) => (
+                        <li key={sn.id} className="flex items-center gap-2">
+                          <span className="flex-1 truncate" title={sn.name}>
+                            {sn.name}
+                            <span className="block text-[10px] text-[var(--color-muted)]">
+                              {new Date(sn.created_at).toLocaleString()}
+                            </span>
+                          </span>
+                          <button
+                            className="j-btn j-btn-ghost !py-0 !px-2 text-xs"
+                            disabled={busy}
+                            onClick={() => void onRestore(sn)}
+                          >
+                            Go back
+                          </button>
+                          <button
+                            className="j-btn j-btn-ghost !py-0 !px-2 text-xs"
+                            aria-label={`Delete ${sn.name}`}
+                            onClick={async () => {
+                              await deleteSnapshot(sn.id);
+                              setSnaps((ss) => ss.filter((x) => x.id !== sn.id));
+                            }}
+                          >
+                            🗑
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               )}
 
@@ -1613,7 +2200,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                       />
                     </label>
                     <label className="block text-xs text-[var(--color-muted)]">
-                      Feet per square
+                      {unit === "mi" ? "Miles per square" : "Feet per square"}
                       <input
                         type="number"
                         className="j-input mt-1"
@@ -1658,6 +2245,24 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                   <button className="j-btn !py-1 text-xs" onClick={() => void applyGrid()}>
                     Save grid
                   </button>
+                  <label className="block text-xs text-[var(--color-muted)]">
+                    Measure in
+                    <select
+                      className="j-input mt-1"
+                      value={unit}
+                      onChange={(e) =>
+                        void patchMap(
+                          { unit: e.target.value as "ft" | "mi" },
+                          e.target.value === "mi"
+                            ? "Travel map: measuring and routes now show miles and days. Set miles per square above."
+                            : "Battle map: measuring shows feet.",
+                        )
+                      }
+                    >
+                      <option value="ft">Feet (a battle map)</option>
+                      <option value="mi">Miles (a travel or world map)</option>
+                    </select>
+                  </label>
                 </div>
               )}
             </aside>
@@ -1687,6 +2292,7 @@ function TokenEditor({
 }) {
   const [name, setName] = useState(token.name);
   const [icon, setIcon] = useState(token.icon ?? "");
+  const [height, setHeight] = useState(String(token.elevation_ft ?? 0));
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -1839,6 +2445,74 @@ function TokenEditor({
             <option value="300">300 ft</option>
           </select>
         </label>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block text-xs text-[var(--color-muted)]">
+          Height (ft, flying or below)
+          <input
+            type="number"
+            className="j-input mt-1"
+            step={5}
+            min={-1000}
+            max={10000}
+            value={height}
+            onChange={(e) => setHeight(e.target.value)}
+            onBlur={() => {
+              const n = Math.round(Number(height) || 0);
+              const v = Math.max(-1000, Math.min(10000, n));
+              setHeight(String(v));
+              if (v !== (token.elevation_ft ?? 0)) onSave({ elevation_ft: v });
+            }}
+          />
+        </label>
+        <label className="block text-xs text-[var(--color-muted)]">
+          Aura or spell zone
+          <div className="flex gap-1 mt-1">
+            <select
+              className="j-input flex-1"
+              value={String(token.aura_ft ?? 0)}
+              onChange={(e) => onSave({ aura_ft: Number(e.target.value) })}
+            >
+              <option value="0">None</option>
+              <option value="5">5 ft</option>
+              <option value="10">10 ft (Paladin)</option>
+              <option value="15">15 ft (Spirit Guardians)</option>
+              <option value="20">20 ft</option>
+              <option value="30">30 ft (Paladin 18)</option>
+              <option value="60">60 ft</option>
+            </select>
+            <input
+              type="color"
+              aria-label="Aura colour"
+              className="h-8 w-8 bg-transparent"
+              value={token.aura_color ?? "#7fd1ff"}
+              onChange={(e) => onSave({ aura_color: e.target.value })}
+            />
+          </div>
+        </label>
+      </div>
+      <div className="text-xs text-[var(--color-muted)]">
+        Conditions (players see these)
+        <div className="flex flex-wrap gap-1 mt-1" role="group" aria-label="Conditions">
+          {CONDITIONS.map((c) => {
+            const on = (token.conditions ?? []).includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={on}
+                className={`rounded-full border px-2 py-0.5 text-[11px] ${on ? "border-[var(--color-ember,#ff6a00)] bg-[rgba(255,106,0,0.18)] text-[var(--color-ink,#fff)]" : "border-[rgba(255,255,255,0.15)]"}`}
+                onClick={() => {
+                  const next = toggleCondition(token.conditions ?? [], c.id);
+                  if (!on && next.length === (token.conditions ?? []).length) return;
+                  onSave({ conditions: next });
+                }}
+              >
+                {c.icon} {c.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <label className="flex items-center gap-2 text-xs">
         <input
@@ -2005,18 +2679,25 @@ function FeatureEditor({
           ✕
         </button>
       </div>
-      <label className="block text-xs text-[var(--color-muted)]">
-        Label players see
-        <input
-          className="j-input mt-1"
-          value={label}
-          maxLength={60}
-          onChange={(e) => setLabel(e.target.value)}
-          onBlur={() => {
-            if (label !== (feature.label ?? "")) onSave({ label: label.slice(0, 60) });
-          }}
-        />
-      </label>
+      {feature.kind === "wall" && (
+        <div className="text-xs text-[var(--color-muted)]">
+          Blocks sight for the party. Players never see walls.
+        </div>
+      )}
+      {feature.kind !== "wall" && (
+        <label className="block text-xs text-[var(--color-muted)]">
+          Label players see
+          <input
+            className="j-input mt-1"
+            value={label}
+            maxLength={60}
+            onChange={(e) => setLabel(e.target.value)}
+            onBlur={() => {
+              if (label !== (feature.label ?? "")) onSave({ label: label.slice(0, 60) });
+            }}
+          />
+        </label>
+      )}
       {isDoor && (
         <div className="flex flex-wrap items-center gap-2">
           <select
