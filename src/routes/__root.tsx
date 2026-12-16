@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { registerServiceWorker } from "../lib/pwa";
+import { UpdateBanner } from "../components/UpdateBanner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -90,6 +91,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
+      <UpdateBanner />
     </QueryClientProvider>
   );
 }

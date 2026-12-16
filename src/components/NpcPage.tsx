@@ -5,6 +5,7 @@ import { abilityMod, fmtMod } from "@/lib/types";
 import { Embers } from "./Embers";
 import { CharacterGallery } from "./CharacterGallery";
 import { useToast } from "./Toast";
+import { SideSwitch } from "./SideSwitch";
 
 const db = supabase as any;
 const DISPS = ["ally", "neutral", "hostile", "missing", "deceased"] as const;
@@ -68,6 +69,7 @@ export function NpcPage({
           <div className="j-h text-xl truncate">🎭 NPC Codex</div>
           <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--color-muted)] text-[var(--color-muted)]">NPC</span>
           <div className="flex-1" />
+          <SideSwitch current="player" compact />
           <button className="j-btn j-btn-ghost" onClick={() => setReadOnly(!readOnly)}>
             {readOnly ? "Edit Mode" : "Preview Mode"}
           </button>
