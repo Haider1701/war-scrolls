@@ -1,5 +1,6 @@
 import { Component, createRef, useEffect, useState, type ReactNode } from "react";
 import { currentTurnStyle, leafSlice, type TurnStyle } from "@/lib/pageTurn";
+import { cornerAt, easeTurn, foldAt, polygonCss } from "@/lib/pageCurl";
 
 type Props = {
   pageKey: string;
@@ -13,9 +14,9 @@ type Props = {
 /**
  * Turns a page like a book when `pageKey` changes.
  *
- * Forward: the old page lifts off at the spine and turns over to the left,
- * showing the new page underneath. Back: the earlier page turns in from the
- * left and lands on top. The turning pages are still copies of the page's
+ * Forward: the old page peels up from its bottom-right corner and curls over
+ * to the spine, showing the new page underneath. Back: the earlier page curls
+ * back over onto this one. The turning pages are still copies of the page's
  * HTML (no React, no listeners), only the part on screen, and they are
  * removed the moment the turn ends. Very large pages, weak phones and
  * reduced-motion settings get a short slide instead.
@@ -40,8 +41,6 @@ export function PageTurn(props: Props) {
 
 /** Pages bigger than this slide instead of turning, so phones stay smooth. */
 const MAX_NODES = 2500;
-const EASE = "cubic-bezier(0.37, 0, 0.2, 1)";
-const PERSPECTIVE = "perspective(2400px)";
 
 type Snapshot = {
   clone: HTMLElement;
@@ -56,6 +55,7 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
   private content = createRef<HTMLDivElement>();
   private overlay = createRef<HTMLDivElement>();
   private anims: Animation[] = [];
+  private frame = 0;
 
   getSnapshotBeforeUpdate(prev: Props): Snapshot | null {
     if (prev.pageKey === this.props.pageKey || this.props.turnStyle !== "book") return null;
@@ -78,6 +78,8 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
   componentWillUnmount() { this.stop(); }
 
   private stop() {
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.frame = 0;
     this.anims.forEach((a) => a.cancel());
     this.anims = [];
     const host = this.overlay.current;
@@ -96,6 +98,12 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
     this.anims.push(el.animate(frames, { duration: reduced ? 150 : 320, easing: "ease-out" }));
   }
 
+  /**
+   * The book turn: the page peels up from its bottom-right corner, curls
+   * over toward the spine showing the paper's back, and settles on the far
+   * side, the way a page of a printed book turns. Going back plays the same
+   * turn in reverse with the earlier page coming over onto this one.
+   */
   private playBook(snap: Snapshot) {
     const host = this.overlay.current;
     const content = this.content.current;
@@ -104,55 +112,74 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
     const slice = leafSlice({ newTop: now.top, newHeight: now.height, oldHeight: snap.height - snap.hiddenAbove, viewport: window.innerHeight });
     if (slice.height <= 0) { this.playSlide(); return; }
 
+    const w = Math.max(1, snap.width);
+    const h = slice.height;
+    const back = this.props.direction === "prev";
     const phone = window.innerWidth <= 720;
-    const duration = phone ? 560 : 760;
+    const duration = phone ? 820 : 1050;
+
     host.hidden = false;
     host.style.top = `${slice.top}px`;
-    host.style.height = `${slice.height}px`;
+    host.style.height = `${h}px`;
 
-    const oldLeafHeight = Math.min(slice.height, snap.height - snap.hiddenAbove);
-    // Opacity never goes on the leaf itself: that would flatten it, and the
-    // back of the page would show a mirror image instead of plain paper.
-    const turned = [
-      { transform: `${PERSPECTIVE} rotateY(0deg)` },
-      { transform: `${PERSPECTIVE} rotateY(-70deg) skewY(-2deg)`, offset: 0.45 },
-      { transform: `${PERSPECTIVE} rotateY(-178deg)` },
-    ];
-
-    if (this.props.direction !== "prev") {
-      // The old page lifts off at the spine and turns away to the left.
-      const shade = makeShade("j-leaf-under-shade");
-      const leaf = makeLeaf(snap.clone, snap.hiddenAbove, snap.width, oldLeafHeight);
-      host.append(shade, leaf);
-      this.anims.push(
-        leaf.animate(turned, { duration, easing: EASE, fill: "forwards" }),
-        leaf.querySelector<HTMLElement>(".j-leaf-front-shade")!.animate(
-          [{ opacity: 0 }, { opacity: 0.6, offset: 0.45 }, { opacity: 0.9 }], { duration, easing: EASE, fill: "forwards" }),
-        shade.animate([{ opacity: 0.7 }, { opacity: 0 }], { duration, easing: "ease-out", fill: "forwards" }),
-        // The paper back fades as it lands on the far side of the spine.
-        leaf.querySelector<HTMLElement>(".j-leaf-back")!.animate(
-          [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration, fill: "forwards" }),
-      );
-    } else {
-      // Back: the old page stays still and the earlier page turns in from the
-      // left, landing on top of it. That page's face is a copy of the new page.
+    // The page lying flat: the old page going forward, the earlier page coming back.
+    let under: HTMLElement | null = null;
+    let flatFace: HTMLElement;
+    if (back) {
+      under = makeFace(snap.clone, snap.hiddenAbove, w);
       const newHidden = Math.max(0, -now.top);
-      const still = makeLeaf(snap.clone, snap.hiddenAbove, snap.width, oldLeafHeight, false);
-      const shade = makeShade("j-leaf-under-shade");
-      still.append(shade);
-      const incoming = makeLeaf(copyPage(content), newHidden, now.width, Math.min(slice.height, now.height - newHidden));
-      host.append(still, incoming);
-      this.anims.push(
-        incoming.animate([...turned].reverse().map((f) => ("offset" in f ? { ...f, offset: 0.55 } : f)),
-          { duration, easing: EASE, fill: "forwards" }),
-        incoming.querySelector<HTMLElement>(".j-leaf-back")!.animate(
-          [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1 }], { duration, fill: "forwards" }),
-        incoming.querySelector<HTMLElement>(".j-leaf-front-shade")!.animate(
-          [{ opacity: 0.9 }, { opacity: 0.6, offset: 0.55 }, { opacity: 0 }], { duration, easing: EASE, fill: "forwards" }),
-        shade.animate([{ opacity: 0 }, { opacity: 0.6 }], { duration, easing: "ease-in", fill: "forwards" }),
-      );
+      flatFace = makeFace(copyPage(content), newHidden, w);
+    } else {
+      flatFace = makeFace(snap.clone, snap.hiddenAbove, w);
     }
-    this.anims[0].finished.then(() => this.stop(), () => { /* cancelled by a newer turn */ });
+    const flat = div("j-curl-flat");
+    flat.append(flatFace);
+    const reveal = div("j-curl-reveal-shade");
+    const flapWrap = div("j-curl-flap-wrap");
+    const flap = div("j-curl-flap");
+    const flapShade = div("j-curl-flap-shade");
+    flap.append(flapShade);
+    flapWrap.append(flap);
+    if (under) host.append(under);
+    host.append(flat, reveal, flapWrap);
+
+    const reach = Math.hypot(w, h) * 2;
+    for (const strip of [reveal, flapShade]) {
+      strip.style.width = `${reach}px`;
+      strip.style.transformOrigin = `${reach / 2}px 0px`;
+    }
+
+    const draw = (progress: number) => {
+      const fold = foldAt(w, h, cornerAt(progress, w, h));
+      if (!fold) {
+        flat.style.clipPath = "none";
+        flapWrap.style.visibility = reveal.style.visibility = "hidden";
+        return;
+      }
+      flapWrap.style.visibility = reveal.style.visibility = "visible";
+      flat.style.clipPath = polygonCss(fold.flat);
+      flap.style.clipPath = polygonCss(fold.lifted);
+      flap.style.transform = `matrix(${fold.mirror.join(",")})`;
+      const lift = Math.sin(Math.PI * progress);
+      for (const strip of [reveal, flapShade]) {
+        strip.style.left = `${fold.mid.x - reach / 2}px`;
+        strip.style.top = `${fold.mid.y}px`;
+        strip.style.transform = `rotate(${fold.angle}deg)`;
+      }
+      reveal.style.opacity = String(0.35 + 0.65 * lift);
+      flapShade.style.opacity = String(0.5 + 0.5 * lift);
+    };
+
+    const start = performance.now();
+    const step = (t: number) => {
+      const raw = Math.min(1, (t - start) / duration);
+      const eased = easeTurn(raw);
+      draw(back ? 1 - eased : eased);
+      if (raw < 1) this.frame = requestAnimationFrame(step);
+      else this.stop();
+    };
+    draw(back ? 1 : 0);
+    this.frame = requestAnimationFrame(step);
   }
 
   render() {
@@ -190,30 +217,17 @@ function copyPage(el: HTMLElement): HTMLElement {
   return clone;
 }
 
-/**
- * One page of paper: the copied page on the front, plain paper on the back,
- * hinged at its left edge (the spine).
- */
-function makeLeaf(clone: HTMLElement, hiddenAbove: number, width: number, height: number, turning = true): HTMLElement {
-  const leaf = document.createElement("div");
-  leaf.className = turning ? "j-leaf" : "j-leaf j-leaf-still";
-  leaf.style.height = `${Math.max(0, height)}px`;
-  const front = document.createElement("div");
-  front.className = "j-leaf-front";
-  const face = document.createElement("div");
-  face.className = "j-leaf-face";
+/** A copy of a page, lined up with the part of it that is on screen. */
+function makeFace(clone: HTMLElement, hiddenAbove: number, width: number): HTMLElement {
+  const face = div("j-curl-face");
   face.style.width = `${width}px`;
   face.style.transform = `translateY(${-hiddenAbove}px)`;
   face.append(clone);
-  front.append(face);
-  if (turning) front.append(makeShade("j-leaf-front-shade"));
-  leaf.append(front);
-  if (turning) leaf.append(makeShade("j-leaf-back"));
-  return leaf;
+  return face;
 }
 
-function makeShade(className: string): HTMLElement {
-  const s = document.createElement("div");
-  s.className = className;
-  return s;
+function div(className: string): HTMLElement {
+  const d = document.createElement("div");
+  d.className = className;
+  return d;
 }

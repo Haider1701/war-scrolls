@@ -182,7 +182,7 @@ export function TableModeTab({ character, onChange, readOnly }: {
         </div>
       </div>
 
-      {readOnly && <p className="text-sm text-[var(--color-muted)] italic">Reading mode is on, so taps won't change anything. Turn it off in the menu to play.</p>}
+      {readOnly && <p className="text-sm text-[var(--color-muted)] italic">Reading mode is on, so taps won't change anything. Turn it off in ☰ Settings to play.</p>}
       {error && <p role="alert" className="text-sm text-[var(--color-blood)]">{error}</p>}
       {notice && !error && <p role="status" className="text-sm j-glow-text">{notice}</p>}
 
