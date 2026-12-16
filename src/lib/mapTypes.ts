@@ -10,6 +10,12 @@ export type CampaignMap = {
   width_px: number;
   height_px: number;
   is_active: boolean;
+  /** Where the party is on this map, in percent of the image (DM sets it). */
+  party_x?: number | null;
+  party_y?: number | null;
+  /** Short place name the DM gives the spot, e.g. "Near Waterdeep". */
+  party_label?: string | null;
+  party_moved_at?: string | null;
   created_at?: string;
 };
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PLAYER_PIN_TYPES, type CampaignMap, type MapPin } from "@/lib/mapTypes";
 import { listPins, resolveMapUrl } from "@/lib/mapApi";
+import { movedAgo, partySpot } from "@/lib/partyMap";
 import { MapCanvas } from "./MapCanvas";
 import { PinEditor, type SessionOption } from "./PinEditor";
 
@@ -88,6 +89,7 @@ export function PlayerMapTab({
 
   const highlightIds = highlightSessionId ? pins.filter((p) => p.session_id === highlightSessionId).map((p) => p.id) : [];
   const mine = (p: MapPin) => p.placed_by === "player" && p.player_user_id === userId;
+  const party = partySpot(map);
 
   return (
     <div className="j-fade space-y-2">
@@ -98,6 +100,13 @@ export function PlayerMapTab({
           {readOnly ? "Reading mode" : "Click the map to mark a place you’ve visited."}
         </span>
       </div>
+      {party && (
+        <div className="text-sm" role="status">
+          <span aria-hidden>🧭 </span>
+          The party is {party.label ? <>at <b className="text-[#ffe7a6]">{party.label}</b></> : "at the gold marker"}
+          {party.movedAt && <span className="text-[var(--color-muted)] text-xs"> · moved {movedAgo(party.movedAt)}</span>}
+        </div>
+      )}
       <div className="h-[68vh] min-h-[480px]">
         {url && (
           <MapCanvas
@@ -106,6 +115,7 @@ export function PlayerMapTab({
             allowPinTool={!readOnly}
             freshIds={fresh}
             highlightIds={highlightIds}
+            party={party}
             onRetry={loadMap}
             onPlace={(x, y) => setEditing({ x_percent: x, y_percent: y })}
             onPinClick={(p) => setEditing(p)}

@@ -90,3 +90,22 @@ export async function deleteMap(map: CampaignMap) {
   await db.from("map_pins").delete().eq("map_id", map.id);
   await db.from("campaign_maps").delete().eq("id", map.id);
 }
+
+/** DM: move the party marker on a map (percent of the image). */
+export async function setPartySpot(mapId: string, x: number, y: number): Promise<{ error?: unknown }> {
+  const clampPct = (n: number) => Math.round(Math.max(0, Math.min(100, n)) * 100) / 100;
+  const { error } = await db.from("campaign_maps").update({ party_x: clampPct(x), party_y: clampPct(y) }).eq("id", mapId);
+  return { error: error ?? undefined };
+}
+
+/** DM: name the place the party is at. */
+export async function setPartyLabel(mapId: string, label: string): Promise<{ error?: unknown }> {
+  const { error } = await db.from("campaign_maps").update({ party_label: label }).eq("id", mapId);
+  return { error: error ?? undefined };
+}
+
+/** DM: take the party marker off a map. */
+export async function clearPartySpot(mapId: string): Promise<{ error?: unknown }> {
+  const { error } = await db.from("campaign_maps").update({ party_x: null, party_y: null, party_label: "" }).eq("id", mapId);
+  return { error: error ?? undefined };
+}

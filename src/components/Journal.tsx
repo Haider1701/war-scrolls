@@ -31,6 +31,7 @@ import { useIsDm } from "@/lib/dmAccess";
 import { peekPendingJoin } from "@/lib/pendingJoin";
 import { Codex } from "./codex/Codex";
 import { PlayerMapTab } from "./map/PlayerMapTab";
+import { PartyMiniMapDock } from "./map/PartyMiniMap";
 import { PlayerBattleMapTab } from "./battle/PlayerBattleMapTab";
 import { useSharedBattleMap } from "./battle/useSharedBattleMap";
 import { PlayerPartyTab } from "./party/PlayerPartyTab";
@@ -339,6 +340,7 @@ export function Journal({
       {hasCampaign && <PlayerHandoutWatcher campaignIds={campaignIds} userId={userId} />}
       {hasCampaign && <RollToastWatcher campaignIds={campaignIds.slice(0, 1)} userId={userId} paused={tab === "rolls"} />}
       {hasCampaign && <ChatToastWatcher campaignIds={campaignIds} userId={userId} paused={tab === "chat"} />}
+      {hasMap && <PartyMiniMapDock campaignIds={campaignIds} hidden={tab === "map" || tab === "battle"} onOpenMap={() => go("map")} />}
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
           <div className="j-h text-lg md:text-xl shrink-0 j-glow-text hidden sm:block">Ember Codex</div>

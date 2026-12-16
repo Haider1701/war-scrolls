@@ -148,6 +148,13 @@
       "when": 1798060800000,
       "tag": "0020_party_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798147200000,
+      "tag": "0021_party_map_marker",
+      "breakpoints": true
     }
   ]
 }
