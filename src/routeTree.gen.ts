@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiAuthCodeRouteImport } from './routes/api/auth-code'
 import { Route as ApiDmAiRouteImport } from './routes/api/dm-ai'
 import { Route as ApiGenerateBackstoryRouteImport } from './routes/api/generate-backstory'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthCodeRoute = ApiAuthCodeRouteImport.update({
+  id: '/api/auth-code',
+  path: '/api/auth-code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDmAiRoute = ApiDmAiRouteImport.update({
@@ -31,30 +37,39 @@ const ApiGenerateBackstoryRoute = ApiGenerateBackstoryRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/auth-code': typeof ApiAuthCodeRoute
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/auth-code': typeof ApiAuthCodeRoute
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/auth-code': typeof ApiAuthCodeRoute
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/dm-ai' | '/api/generate-backstory'
+  fullPaths: '/' | '/api/auth-code' | '/api/dm-ai' | '/api/generate-backstory'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/dm-ai' | '/api/generate-backstory'
-  id: '__root__' | '/' | '/api/dm-ai' | '/api/generate-backstory'
+  to: '/' | '/api/auth-code' | '/api/dm-ai' | '/api/generate-backstory'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/auth-code'
+    | '/api/dm-ai'
+    | '/api/generate-backstory'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiAuthCodeRoute: typeof ApiAuthCodeRoute
   ApiDmAiRoute: typeof ApiDmAiRoute
   ApiGenerateBackstoryRoute: typeof ApiGenerateBackstoryRoute
 }
@@ -66,6 +81,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth-code': {
+      id: '/api/auth-code'
+      path: '/api/auth-code'
+      fullPath: '/api/auth-code'
+      preLoaderRoute: typeof ApiAuthCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/dm-ai': {
@@ -87,6 +109,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiAuthCodeRoute: ApiAuthCodeRoute,
   ApiDmAiRoute: ApiDmAiRoute,
   ApiGenerateBackstoryRoute: ApiGenerateBackstoryRoute,
 }
