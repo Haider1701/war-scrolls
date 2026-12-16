@@ -37,7 +37,11 @@ export const FIELD_HELP = {
   },
   score_methods: {
     title: "Ways to pick scores",
-    text: "Standard set: use 15, 14, 13, 12, 10 and 8 once each. Point buy: every score 8 to 15, spending up to 27 points. Roll dice: the app rolls 4d6 six times and drops the lowest die, and you place each roll. Type my own: for real dice at the table, 3 to 18. After your race's bonus a new character's scores stop at 20.",
+    text: "Standard set: use 15, 14, 13, 12, 10 and 8 once each. Point buy: every score 8 to 15, spending up to 27 points. Roll all 6: one tap rolls 4d6 six times and drops the lowest die, and you place each roll. Type my own: for real dice at the table, 3 to 18. After your race's bonus a new character's scores stop at 20.",
+  },
+  quick_stats: {
+    title: "Quick stats",
+    text: "Fill all six scores in one go. Roll all 6: the app rolls 4d6 six times and drops the lowest die each time; you get one set per character. Standard set: 15, 14, 13, 12, 10 and 8. Either way the best numbers go where your class needs them, your race's bonus is added, and you can swap any two. Only for levels 1 to 3, before score increases start.",
   },
   strength: { title: "Strength (STR)", text: "Muscle. Hitting with heavy weapons, lifting, climbing, jumping and grappling." },
   dexterity: { title: "Dexterity (DEX)", text: "Speed and balance. Bows, light weapons, sneaking, dodging. It also helps your Armor Class and who goes first in a fight." },

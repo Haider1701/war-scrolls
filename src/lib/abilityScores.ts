@@ -31,7 +31,7 @@ export const POINT_BUY_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3
 export const METHOD_LABELS: Record<ScoreMethod, string> = {
   standard: "Standard set",
   pointbuy: "Point buy",
-  rolled: "Roll dice",
+  rolled: "Roll all 6",
   manual: "Type my own",
 };
 
@@ -172,4 +172,44 @@ export function scoreKeystroke(raw: string, min: number, max: number): { draft: 
   const n = parseInt(digits, 10);
   if (n > max) return { draft: String(max), commit: max };
   return { draft: digits, commit: n >= min ? n : null };
+}
+
+// ---- Quick stats on the sheet ----------------------------------------------------------
+// Players who made a character before the wizard had these methods (or typed their scores
+// in by hand) can fill all six at once from the sheet: roll all six, or the standard set.
+
+/** The sheet's quick-stats helper sets starting scores, so it stops once score increases begin (level 4). */
+export const QUICK_STATS_MAX_LEVEL = 3;
+
+export function canUseQuickStats(opts: { isNpc: boolean; classLevel?: string | null; classLevel2?: string | null }): boolean {
+  if (opts.isNpc) return false;
+  const level = classStringLevel(opts.classLevel) + classStringLevel(opts.classLevel2);
+  return level <= QUICK_STATS_MAX_LEVEL;
+}
+
+/** Base scores plus racial bonuses, each kept inside 1..cap. */
+export function withBonuses(base: Scores, bonus: Partial<Scores>, cap: number = PLAYER_SCORE_CAP): Scores {
+  const out = { ...base };
+  for (const k of ABILITY_KEYS) out[k] = clampInt((base[k] ?? 10) + (bonus[k] ?? 0), SCORE_FLOOR, cap, 10);
+  return out;
+}
+
+/** Where the sheet keeps one character's single set of rolls on this device. */
+export const quickRollsKey = (characterId: string) => `ember:quick-stat-rolls:${characterId}`;
+
+/** Read saved rolls back; anything that isn't six real 4d6 rolls counts as no rolls. */
+export function parseSavedRolls(raw: string | null | undefined): AbilityRoll[] | null {
+  if (!raw) return null;
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(data) || data.length !== 6) return null;
+  const out: AbilityRoll[] = [];
+  for (const r of data) {
+    const dice = (r as AbilityRoll)?.dice;
+    if (!Array.isArray(dice) || dice.length !== 4 || !dice.every((d) => Number.isInteger(d) && d >= 1 && d <= 6)) return null;
+    // Work the dropped die and total out again rather than trusting what was stored.
+    const dropped = dice.indexOf(Math.min(...dice));
+    out.push({ dice: [...dice], dropped, total: dice.reduce((s, d, i) => (i === dropped ? s : s + d), 0) });
+  }
+  return out;
 }
