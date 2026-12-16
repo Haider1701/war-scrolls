@@ -4,6 +4,7 @@ import type { Character, SpellMeta } from "@/lib/types";
 import { abilityMod, fmtMod } from "@/lib/types";
 import { CONDITIONS } from "@/components/party/PartyDashboard";
 import { useDiceRoller } from "@/components/DiceRoller";
+import { TableSpellsPanel } from "@/components/tabs/TableSpellsPanel";
 import { rollDie } from "@/lib/dice";
 import { hpTier } from "@/lib/party";
 import {
@@ -36,8 +37,8 @@ function fromCharacter(c: Character): Live {
 
 /**
  * Table Mode: one phone-sized screen for play at the table. Big buttons for
- * damage and healing, conditions, concentration checks, death saves, spell
- * slots and quick dice. Everything saves to the character as you tap.
+ * damage and healing, conditions, concentration checks, death saves, spells,
+ * spell slots and quick dice. Everything saves to the character as you tap.
  */
 export function TableModeTab({ character, onChange, readOnly }: {
   character: Character; onChange: (c: Character) => void; readOnly: boolean;
@@ -265,28 +266,17 @@ export function TableModeTab({ character, onChange, readOnly }: {
         </section>
       )}
 
-      {/* Conditions */}
-      <section className="j-card space-y-2">
-        <button type="button" className="w-full flex items-center justify-between j-tap" onClick={() => setCondOpen((o) => !o)} aria-expanded={condOpen}>
-          <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Conditions</span>
-          <span className="text-sm">{live.status_conditions.length ? live.status_conditions.join(", ") : "None"} {condOpen ? "▴" : "▾"}</span>
-        </button>
-        {condOpen && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {Object.keys(CONDITIONS).map((c) => {
-              const on = live.status_conditions.includes(c);
-              return (
-                <button key={c} type="button" title={CONDITIONS[c]} aria-pressed={on} disabled={readOnly}
-                  className={`j-tap rounded border text-sm ${on ? "border-[var(--color-ember)] bg-[rgba(255,106,0,0.18)] j-glow-text" : "border-[rgba(255,106,0,0.25)] text-[var(--color-muted)]"}`}
-                  onClick={() => toggleCondition(c)}>{c}</button>
-              );
-            })}
-          </div>
-        )}
-        {live.status_conditions.filter((c) => CONDITIONS[c]).map((c) => (
-          <p key={c} className="text-xs text-[var(--color-muted)]"><b className="text-[var(--color-flame)]">{c}:</b> {CONDITIONS[c]}</p>
-        ))}
-      </section>
+      {/* Spells */}
+      <TableSpellsPanel
+        characterId={character.id}
+        meta={meta}
+        onMetaChange={setMeta}
+        concentration={live.concentration_spell}
+        onConcentrate={(name, message) => { setConcCheck(null); save({ concentration_spell: name.trim().slice(0, 80) }, message); }}
+        readOnly={readOnly}
+        onNotice={(m) => { setError(null); setNotice(m); }}
+        onError={setError}
+      />
 
       {/* Spell slots */}
       {slotLevels.length > 0 && meta && (
@@ -309,6 +299,29 @@ export function TableModeTab({ character, onChange, readOnly }: {
           })}
         </section>
       )}
+
+      {/* Conditions */}
+      <section className="j-card space-y-2">
+        <button type="button" className="w-full flex items-center justify-between j-tap" onClick={() => setCondOpen((o) => !o)} aria-expanded={condOpen}>
+          <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Conditions</span>
+          <span className="text-sm">{live.status_conditions.length ? live.status_conditions.join(", ") : "None"} {condOpen ? "▴" : "▾"}</span>
+        </button>
+        {condOpen && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {Object.keys(CONDITIONS).map((c) => {
+              const on = live.status_conditions.includes(c);
+              return (
+                <button key={c} type="button" title={CONDITIONS[c]} aria-pressed={on} disabled={readOnly}
+                  className={`j-tap rounded border text-sm ${on ? "border-[var(--color-ember)] bg-[rgba(255,106,0,0.18)] j-glow-text" : "border-[rgba(255,106,0,0.25)] text-[var(--color-muted)]"}`}
+                  onClick={() => toggleCondition(c)}>{c}</button>
+              );
+            })}
+          </div>
+        )}
+        {live.status_conditions.filter((c) => CONDITIONS[c]).map((c) => (
+          <p key={c} className="text-xs text-[var(--color-muted)]"><b className="text-[var(--color-flame)]">{c}:</b> {CONDITIONS[c]}</p>
+        ))}
+      </section>
 
       {/* Quick dice */}
       <section className="j-card">
