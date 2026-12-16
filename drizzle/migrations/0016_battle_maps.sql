@@ -217,6 +217,19 @@ END $$;
 DROP TRIGGER IF EXISTS trg_battle_maps_guard ON public.battle_maps;
 CREATE TRIGGER trg_battle_maps_guard BEFORE UPDATE ON public.battle_maps FOR EACH ROW EXECUTE FUNCTION public.battle_map_guard();
 
+-- A change to the map itself (fog, grid, settings, the players' picture) also
+-- tells players' screens to refresh. The original picture's path doesn't count.
+CREATE OR REPLACE FUNCTION public.battle_map_rev()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF (to_jsonb(NEW) - ARRAY['rev', 'updated_at', 'image_path']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['rev', 'updated_at', 'image_path']) THEN
+    NEW.rev := OLD.rev + 1;
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS trg_battle_maps_rev ON public.battle_maps;
+CREATE TRIGGER trg_battle_maps_rev BEFORE UPDATE ON public.battle_maps FOR EACH ROW EXECUTE FUNCTION public.battle_map_rev();
+
 -- 7. Fog check: is this spot in a cell the players can see? -------------------------
 CREATE OR REPLACE FUNCTION public.battle_cell_open(_fog bytea, _cols integer, _rows integer, _x double precision, _y double precision)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
@@ -366,6 +379,7 @@ REVOKE EXECUTE ON FUNCTION public.share_battle_map(uuid, boolean) FROM PUBLIC, a
 REVOKE EXECUTE ON FUNCTION public.battle_child_fit() FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.battle_mark_fit() FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.battle_bump_rev() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.battle_map_rev() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.player_battle_view(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.move_battle_token(uuid, double precision, double precision) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.add_battle_mark(uuid, text, jsonb, text, real, text) TO authenticated;
