@@ -51,3 +51,18 @@ export const SHOP_TEMPLATES: { id: string; label: string; items: ShopItemInput[]
   { id: "magic", label: "Magic shop", items: [I("Potion of Healing", 50, 0.5, "🧪", "common"), I("Potion of Greater Healing", 150, 0.5, "🧪", "uncommon"), I("Spell Scroll (cantrip)", 25, 0, "📜", "common"), I("Spell Scroll (1st level)", 75, 0, "📜", "common"), I("Bag of Holding", 500, 15, "👜", "uncommon"), I("Cloak of Protection", 500, 1, "🧥", "uncommon"), I("+1 Weapon", 500, 0, "✨", "uncommon")] },
   { id: "inn", label: "Inn / tavern", items: [I("Ale (mug)", 0.04, 0, "🍺"), I("Wine (bottle)", 2, 1.5, "🍷"), I("Meal, modest", 0.3, 0, "🍲"), I("Meal, comfortable", 0.5, 0, "🍗"), I("Room, modest (night)", 0.5, 0, "🛏️"), I("Room, comfortable (night)", 0.8, 0, "🛏️")] },
 ];
+
+/** Same as the server's purse_pay: keep the biggest coins you can, change in gp/sp/cp. Null when short. */
+export function payFromPurse(c: Coins, costCp: number): Coins | null {
+  const worth = [1000, 100, 50, 10, 1];
+  const have = [c.pp, c.gp, c.ep, c.sp, c.cp].map((n) => Math.max(0, Math.trunc(Number(n) || 0)));
+  const total = have.reduce((s, n, i) => s + n * worth[i], 0);
+  const cost = Math.trunc(costCp);
+  if (cost < 0 || total < cost) return null;
+  let left = total - cost;
+  const keep = have.map((n, i) => { const k = Math.min(n, Math.floor(left / worth[i])); left -= k * worth[i]; return k; });
+  keep[1] += Math.floor(left / 100); left %= 100;
+  keep[3] += Math.floor(left / 10); left %= 10;
+  keep[4] += left;
+  return { pp: keep[0], gp: keep[1], ep: keep[2], sp: keep[3], cp: keep[4] };
+}
