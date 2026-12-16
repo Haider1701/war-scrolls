@@ -17,7 +17,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={push}>
       {children}
       <OfflineBanner onBackOnline={backOnline} />
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2" role="status" aria-live="polite">
+      <div className="fixed bottom-6 right-6 z-[90] flex flex-col gap-2" role="status" aria-live="polite">
         {items.map((t) => (
           <div key={t.id} className="j-card j-fade px-4 py-2 j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>
             {t.msg}
