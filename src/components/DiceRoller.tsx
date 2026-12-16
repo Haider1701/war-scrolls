@@ -1,5 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { rollDie, rollFormula, rollWithMode, type RollMode } from "@/lib/dice";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/components/Toast";
+import {
+  SHARE_KEY, popupLines, readShareSetting, rollTitle, shareErrorText, toShareArgs,
+  type SharedRoll, type ShareSetting,
+} from "@/lib/sharedRolls";
 
 export type RollRequest =
   | { kind: "skill"; label: string; modifier: number }
@@ -19,19 +25,60 @@ export type Displayed = {
     pair?: { picked: number; dropped: number; mode: "adv" | "dis" };
   }[];
   summary: string; // one-line summary for logs
+  /** Small line under the result, e.g. "Shown to your party". */
+  note?: string;
 };
 
-type Api = { roll: (req: RollRequest) => Displayed; mode: RollMode; setMode: (m: RollMode) => void };
+/** Where shared rolls go: a campaign, and the character rolling (null = the DM). */
+export type ShareTarget = { campaignId: string; characterId: string | null };
+
+type Api = {
+  roll: (req: RollRequest) => Promise<Displayed>;
+  mode: RollMode;
+  setMode: (m: RollMode) => void;
+  share: ShareSetting;
+  setShare: (s: ShareSetting) => void;
+  target: ShareTarget | null;
+  /** Makes this screen's rolls go to a campaign; returns a function that lets go again. */
+  claimTarget: (t: ShareTarget) => () => void;
+};
 const Ctx = createContext<Api>({
-  roll: () => ({ id: 0, title: "", lines: [], summary: "" }),
+  roll: async () => ({ id: 0, title: "", lines: [], summary: "" }),
   mode: "normal",
   setMode: () => {},
+  share: "party",
+  setShare: () => {},
+  target: null,
+  claimTarget: () => () => {},
 });
 export const useDiceRoller = () => useContext(Ctx).roll;
 export const useRollMode = () => {
   const { mode, setMode } = useContext(Ctx);
   return { mode, setMode };
 };
+/** Who sees this device's rolls: the party, only the DM, or nobody. */
+export const useRollSharing = () => {
+  const { share, setShare, target } = useContext(Ctx);
+  return { share, setShare, canShare: target !== null };
+};
+
+/**
+ * Sends rolls from this screen to a campaign while the component is shown.
+ * Pass null (or unmount) to keep rolls on this device again.
+ */
+export function useShareRollsTo(target: ShareTarget | null) {
+  const { claimTarget } = useContext(Ctx);
+  const campaignId = target?.campaignId ?? null;
+  const characterId = target?.characterId ?? null;
+  useEffect(() => {
+    if (!campaignId) return;
+    // Only the newest screen to claim it may let go, so a page that is turning
+    // away can't switch sharing off for the page that replaced it.
+    return claimTarget({ campaignId, characterId });
+  }, [campaignId, characterId, claimTarget]);
+}
+
+const SPIN_MS = 620;
 
 export function DiceRollerProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<Displayed | null>(null);
@@ -39,6 +86,37 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<RollMode>("normal");
   const modeRef = useRef<RollMode>("normal");
   modeRef.current = mode;
+  const [share, setShareState] = useState<ShareSetting>("party");
+  const shareRef = useRef<ShareSetting>("party");
+  shareRef.current = share;
+  const [target, setTargetState] = useState<ShareTarget | null>(null);
+  const targetRef = useRef<ShareTarget | null>(null);
+  targetRef.current = target;
+  const seqRef = useRef(0);
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+
+  useEffect(() => {
+    try { setShareState(readShareSetting(window.localStorage.getItem(SHARE_KEY))); } catch { /* private mode */ }
+  }, []);
+  const setShare = useCallback((s: ShareSetting) => {
+    setShareState(s);
+    try { window.localStorage.setItem(SHARE_KEY, s); } catch { /* private mode */ }
+  }, []);
+  const ownerRef = useRef<symbol | null>(null);
+  const claimTarget = useCallback((t: ShareTarget) => {
+    const token = Symbol("share-target");
+    ownerRef.current = token;
+    targetRef.current = t;
+    setTargetState(t);
+    return () => {
+      if (ownerRef.current !== token) return;
+      ownerRef.current = null;
+      targetRef.current = null;
+      setTargetState(null);
+    };
+  }, []);
   const timerRef = useRef<number | null>(null);
   const closeRef = useRef<number | null>(null);
 
@@ -48,10 +126,11 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
     timerRef.current = null; closeRef.current = null;
   };
 
-  const roll = useCallback((req: RollRequest): Displayed => {
+  const roll = useCallback(async (req: RollRequest): Promise<Displayed> => {
     clear();
-    // Compute the ACTUAL result ONCE — single source of truth for popup + history
-    const displayed = compute(req, modeRef.current);
+    const seq = ++seqRef.current;
+    const rollMode = modeRef.current;
+    const startedAt = Date.now();
 
     // Visual spin phase (does not affect result)
     setActive(null);
@@ -59,13 +138,45 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
     const spinTimer = window.setInterval(() => setSpin(rollDie(20)), 45);
     timerRef.current = spinTimer;
 
+    // With a campaign open and sharing on, the dice are rolled by the server so
+    // the party sees the same, untouchable result. Otherwise roll here.
+    const t = targetRef.current;
+    const vis = shareRef.current;
+    const args = t && vis !== "off" ? toShareArgs(req, rollMode, vis, t.campaignId, t.characterId) : null;
+    let displayed: Displayed;
+    if (args) {
+      const { data, error } = await (supabase as any).rpc("share_roll", args);
+      const row = (Array.isArray(data) ? data[0] : data) as SharedRoll | null;
+      if (!error && row && row.id) {
+        displayed = {
+          id: Date.now(),
+          title: rollTitle(row),
+          lines: popupLines(row),
+          summary: row.breakdown + (row.damage_total !== null ? ` · dmg ${row.damage_total}` : "") + (row.crit === "hit" ? " CRIT" : ""),
+          note: row.visibility === "dm" ? "Shown to your DM" : "Shown to your party",
+        };
+      } else {
+        displayed = compute(req, rollMode);
+        const why = shareErrorText(error?.message);
+        displayed.note = why;
+        toastRef.current(why);
+      }
+    } else {
+      // Compute the ACTUAL result ONCE — single source of truth for popup + history
+      displayed = compute(req, rollMode);
+    }
+
+    // A newer roll started while this one was on its way: let that one show.
+    if (seq !== seqRef.current) return displayed;
+    const wait = Math.max(0, SPIN_MS - (Date.now() - startedAt));
     window.setTimeout(() => {
       window.clearInterval(spinTimer);
-      timerRef.current = null;
+      if (timerRef.current === spinTimer) timerRef.current = null;
+      if (seq !== seqRef.current) return;
       setActive(displayed);
       setSpin(null);
       closeRef.current = window.setTimeout(() => setActive(null), 3600);
-    }, 620);
+    }, wait);
 
     return displayed;
   }, []);
@@ -99,6 +210,7 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
                 )}
               </div>
             ))}
+            {active.note && <div className="text-[11px] text-[var(--color-muted)] mt-2">{active.note}</div>}
             <div className="text-[10px] text-[var(--color-muted)] italic mt-3">tap to dismiss</div>
           </div>
         </div>
@@ -116,7 +228,7 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
     ) : null
   ), [active, spin]);
 
-  const api = useMemo<Api>(() => ({ roll, mode, setMode }), [roll, mode]);
+  const api = useMemo<Api>(() => ({ roll, mode, setMode, share, setShare, target, claimTarget }), [roll, mode, share, setShare, target, claimTarget]);
 
   return (
     <Ctx.Provider value={api}>

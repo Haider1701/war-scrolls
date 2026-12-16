@@ -117,9 +117,13 @@ function Corner({ p, pos }: { p: PdfPalette; pos: [string, string] }) {
 
 function Footer({ s, name, page, chapter, note }: { s: any; name: string; page: number; chapter: string; note?: string }) {
   return (
-    <Text style={s.footer} fixed>
-      {name} · Page {page} of 4 · {chapter} · {APP_NAME}{note ? ` · ${note}` : ""}
-    </Text>
+    <Text
+      style={s.footer}
+      fixed
+      render={({ pageNumber, totalPages }) =>
+        `${name} · Page ${pageNumber ?? page} of ${totalPages ?? 4} · ${chapter} · ${APP_NAME}${note ? ` · ${note}` : ""}`
+      }
+    />
   );
 }
 
