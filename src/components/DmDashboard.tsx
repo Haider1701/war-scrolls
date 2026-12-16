@@ -7,6 +7,7 @@ import type {
 } from "@/lib/types";
 import { abilityMod, fmtMod, formatMulticlass, totalLevel } from "@/lib/types";
 import { DmSheetView } from "./DmSheetView";
+import { loadCampaignReviews, reviewBadge, type CampaignReview } from "@/lib/sheetReview";
 import { WorldMapPanel } from "./map/WorldMapPanel";
 import { CombatTracker } from "./combat/CombatTracker";
 import { DmQuestPanel } from "./campaign/QuestPanels";
@@ -98,7 +99,9 @@ export function DmDashboard({ userId }: { userId: string }) {
   // True after the DM chose "no campaign" (New campaign form, phone list), so
   // a reload from live updates doesn't jump them back into the first campaign.
   const keepNoneRef = useRef(false);
-  const [selectedSheet, setSelectedSheet] = useState<{ character: Character; playerName: string; campaignName: string } | null>(null);
+  const [selectedSheet, setSelectedSheet] = useState<{ character: Character; playerName: string; campaignName: string; campaignId: string } | null>(null);
+  // Sheet reviews for the open campaign, by character. Null when reviews can't be read yet.
+  const [reviews, setReviews] = useState<Map<string, CampaignReview> | null>(null);
   const [requesting, setRequesting] = useState<string | null>(null);
   const [requested, setRequested] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
@@ -226,6 +229,18 @@ export function DmDashboard({ userId }: { userId: string }) {
     [rows, selectedCampaignId],
   );
   useSelectedTabVisible(tabRowRef, `${selected?.campaign.id ?? ""}:${view}`);
+
+  // Sheet reviews for the open campaign. Read again whenever the roster reloads,
+  // so "Changed since approved" shows up after a player edits their sheet.
+  const reloadReviews = useCallback(async () => {
+    if (!selectedCampaignId) { setReviews(null); return; }
+    const id = selectedCampaignId;
+    const map = await loadCampaignReviews(id);
+    setReviews((prev) => (selectedCampaignRef.current === id ? map : prev));
+  }, [selectedCampaignId]);
+  const selectedCampaignRef = useRef(selectedCampaignId);
+  selectedCampaignRef.current = selectedCampaignId;
+  useEffect(() => { reloadReviews(); }, [reloadReviews, rows]);
 
   // Ctrl+K / Cmd+K searches the open campaign. Captured first, so the journal
   // underneath doesn't open its own search too.
@@ -566,7 +581,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                 <PageTurn pageKey={view} direction={viewDir}><div className="space-y-5" id="dm-view">
                 {view === "party" && <PartyDashboard campaignId={selected.campaign.id} userId={userId} isDm
                   onGrantLevelUp={async (cid) => { await db.rpc("dm_set_level_up", { _character_id: cid, _pending: true }); load(); }}
-                  onViewSheet={(cid) => { const m = selected.members.find((x) => x.character_id === cid); if (m?.character && m.share_sheet_with_dm) setSelectedSheet({ character: m.character, playerName: m.player_name, campaignName: selected.campaign.name }); else alert("This player hasn't shared their sheet with you yet. Request access from the Player Roster."); }} />}
+                  onViewSheet={(cid) => { const m = selected.members.find((x) => x.character_id === cid); if (m?.character && m.share_sheet_with_dm) setSelectedSheet({ character: m.character, playerName: m.player_name, campaignName: selected.campaign.name, campaignId: selected.campaign.id }); else alert("This player hasn't shared their sheet with you yet. Request access from the Player Roster."); }} />}
                 {view === "map" && <WorldMapPanel campaignId={selected.campaign.id} userId={userId} />}
                  {view === "combat" && <CombatTracker campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "journal" && <div className="space-y-4"><div className="flex justify-end"><NpcGeneratorButton campaignId={selected.campaign.id} /></div><CampaignJournal campaignId={selected.campaign.id} userId={userId} isDm /></div>}
@@ -643,6 +658,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                         member={m}
                         requesting={requesting === m.membership_id}
                         requested={!!requested[m.membership_id]}
+                        review={reviews ? (m.character_id ? reviews.get(m.character_id) ?? null : null) : undefined}
                         onRequest={() => requestAccess(m, selected.campaign)}
                         onToggleLevelUp={async (v) => {
                           if (!m.character_id) return;
@@ -655,6 +671,7 @@ export function DmDashboard({ userId }: { userId: string }) {
                             character: m.character,
                             playerName: m.player_name,
                             campaignName: selected.campaign.name,
+                            campaignId: selected.campaign.id,
                           })
                         }
                       />
@@ -674,6 +691,8 @@ export function DmDashboard({ userId }: { userId: string }) {
           character={selectedSheet.character}
           playerName={selectedSheet.playerName}
           campaignName={selectedSheet.campaignName}
+          campaignId={selectedSheet.campaignId}
+          onReviewed={reloadReviews}
           onClose={() => setSelectedSheet(null)}
         />
       )}
@@ -700,9 +719,11 @@ function StatBubble({ label, value, icon, accent }: { label: string; value: numb
   );
 }
 
-function RosterCard({ member, onView, onRequest, requesting, requested, onToggleLevelUp }: {
+function RosterCard({ member, onView, onRequest, requesting, requested, onToggleLevelUp, review }: {
   member: Member; onView: () => void; onRequest: () => void; requesting: boolean; requested: boolean;
   onToggleLevelUp: (pending: boolean) => void;
+  /** Undefined while reviews can't be read; null when this sheet has no review yet. */
+  review?: CampaignReview | null;
 }) {
   const c = member.character;
   const shared = member.share_sheet_with_dm;
@@ -746,6 +767,7 @@ function RosterCard({ member, onView, onRequest, requesting, requested, onToggle
               {c.race ? ` · ${c.race}` : ""}
             </div>
             <div className="text-[10px] text-[var(--color-muted)] mt-0.5">Level {totalLevel(c)}</div>
+            {shared && review !== undefined && <ReviewBadgeChip review={review} />}
 
             {/* At-a-glance vitals */}
             <div className="flex gap-2 mt-2">
@@ -1026,6 +1048,18 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function ReviewBadgeChip({ review }: { review: CampaignReview | null }) {
+  const b = reviewBadge(review);
+  const color = b.tone === "good" ? "var(--color-ally)" : b.tone === "warn" ? "var(--color-flame)" : "var(--color-muted)";
+  return (
+    <div className="mt-1">
+      <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ border: `1px solid ${color}`, color }} title="Sheet review">
+        {b.tone === "good" ? "✅ " : b.tone === "warn" ? "✏️ " : ""}{b.label}
+      </span>
     </div>
   );
 }

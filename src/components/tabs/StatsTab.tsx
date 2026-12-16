@@ -7,6 +7,8 @@ import { parseModifier } from "@/lib/dice";
 import { computeAverageHP } from "@/lib/dnd-data";
 import { LevelUpButton } from "@/components/LevelUpModal";
 import { ClassResourcesPanel } from "@/components/ClassResourcesPanel";
+import { HelpTip } from "@/components/HelpTip";
+import { SKILL_HELP, type HelpKey } from "@/lib/fieldHelp";
 
 const db = supabase as any;
 
@@ -104,7 +106,7 @@ export function StatsTab({ character, onChange, readOnly }: {
         <span className={`j-prof-dot ${prof ? "on" : ""}`} onClick={(e) => { e.stopPropagation(); toggleProf(kind, name); }} role={readOnly ? undefined : "button"} />
         <span className="text-[var(--color-flame)] w-10 font-mono">{fmtMod(mod)}</span>
         <span>{emoji}</span>
-        <span className="flex-1">{name}</span>
+        <span className="flex-1" title={kind === "skill" ? SKILL_HELP[name] : undefined}>{name}</span>
         <span className="text-[var(--color-muted)] text-xs uppercase">{ability.slice(0,3)}</span>
         {readOnly && <span className="text-[var(--color-muted)] text-xs">🎲</span>}
       </div>
@@ -120,7 +122,7 @@ export function StatsTab({ character, onChange, readOnly }: {
       <div className="j-card flex flex-wrap items-center gap-6">
         <div>
           <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center gap-2">
-            Hit Points
+            Hit Points <HelpTip k="hp" />
             {!readOnly && abilities && (
               <button
                 type="button"
@@ -148,12 +150,12 @@ export function StatsTab({ character, onChange, readOnly }: {
           </div>
         </div>
         <div className="text-center">
-          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">AC</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">AC <HelpTip k="ac" /></div>
           {readOnly ? <div className="j-h text-3xl">{character.armor_class}</div> :
             <input type="number" className="j-num text-2xl" value={character.armor_class} onChange={(e) => setHP("armor_class", parseInt(e.target.value) || 0)} />}
         </div>
         <div className="text-center">
-          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Speed</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">Speed <HelpTip k="speed" /></div>
           {readOnly ? <div className="j-h text-2xl">{character.speed} ft</div> :
             <div className="flex items-baseline gap-1 justify-center">
               <input type="number" className="j-num text-xl" value={character.speed} onChange={(e) => setHP("speed", parseInt(e.target.value) || 0)} />
@@ -170,7 +172,7 @@ export function StatsTab({ character, onChange, readOnly }: {
           return (
             <div key={key} className="j-card text-center">
               <div className="text-2xl">{emoji}</div>
-              <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{label}</div>
+              <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">{label} <HelpTip k={key as HelpKey} /></div>
               <div className="j-h text-3xl my-1">{fmtMod(abilityMod(score))}</div>
               {readOnly ? <div className="text-[var(--color-muted)]">{score}</div> :
                 <input type="number" className="j-num" value={score} onChange={(e) => setAbility(key, parseInt(e.target.value) || 0)} />}
@@ -181,13 +183,13 @@ export function StatsTab({ character, onChange, readOnly }: {
 
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h3 className="j-h text-xl">⚔ Attacks</h3>
+          <h3 className="j-h text-xl flex items-center gap-2">⚔ Attacks <HelpTip k="attacks" /></h3>
           {!readOnly && <button className="j-btn" onClick={addAttack}>+ Add</button>}
         </div>
         <div className="j-card overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-[var(--color-muted)] text-[10px] uppercase tracking-widest">
-              <tr><th className="text-left py-2">Weapon</th><th>Attack</th><th>Damage</th><th>Type</th><th></th></tr>
+              <tr><th className="text-left py-2">Weapon</th><th><span className="inline-flex items-center gap-1">Attack <HelpTip k="attack_bonus" /></span></th><th><span className="inline-flex items-center gap-1">Damage <HelpTip k="damage" /></span></th><th><span className="inline-flex items-center gap-1">Type <HelpTip k="damage_type" /></span></th><th></th></tr>
             </thead>
             <tbody>
               {attacks.length === 0 && (
@@ -218,13 +220,13 @@ export function StatsTab({ character, onChange, readOnly }: {
 
       <div className="grid md:grid-cols-2 gap-6">
         <div>
-          <h3 className="j-h text-xl mb-2">🛡 Saving Throws</h3>
+          <h3 className="j-h text-xl mb-2 flex items-center gap-2">🛡 Saving Throws <HelpTip k="saves" /></h3>
           <div className="j-card">
             {SAVE_LIST.map((s) => <ProfRow key={s.name} {...s} kind="save" />)}
           </div>
         </div>
         <div>
-          <h3 className="j-h text-xl mb-2">📜 Skills</h3>
+          <h3 className="j-h text-xl mb-2 flex items-center gap-2">📜 Skills <HelpTip k="skills" /></h3>
           <div className="j-card">
             {SKILL_LIST.map((s) => <ProfRow key={s.name} {...s} kind="skill" />)}
           </div>
@@ -234,7 +236,7 @@ export function StatsTab({ character, onChange, readOnly }: {
       <div className="grid md:grid-cols-2 gap-4">
         {([["languages","Languages"],["armor_prof","Armor"],["weapons_prof","Weapons"],["tools_prof","Tools"]] as const).map(([k, label]) => (
           <div key={k} className="j-card">
-            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">{label}</div>
+            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">{label} <HelpTip k={k} /></div>
             {readOnly ? <div>{character[k] || <span className="text-[var(--color-muted)] italic">none</span>}</div> :
               <input className="j-input" value={character[k]} onChange={async (e) => {
                 onChange({ ...character, [k]: e.target.value });

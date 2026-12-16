@@ -4,6 +4,7 @@ import type { Character } from "@/lib/types";
 import { abilityMod, formatMulticlass, parseLevel, profBonusForLevel, totalLevel } from "@/lib/types";
 import { CharacterGallery } from "../CharacterGallery";
 import { LevelUpButton } from "../LevelUpModal";
+import { HelpTip } from "../HelpTip";
 import { DND_CLASSES, DND_RACES, DND_BACKGROUNDS, DND_ALIGNMENTS } from "@/lib/dnd-data";
 
 const db = supabase as any;
@@ -113,7 +114,7 @@ export function CoverTab({ character, onChange, readOnly }: {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
         {/* Class & Level (with multiclass) */}
         <div className="j-card md:col-span-3">
-          <div className="flex items-center justify-between mb-1"><div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Class & Level</div><LevelUpButton character={character} readOnly={readOnly} onApplied={onChange} /></div>
+          <div className="flex items-center justify-between mb-1"><div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center gap-1.5">Class & Level <HelpTip k="class_level" /></div><LevelUpButton character={character} readOnly={readOnly} onApplied={onChange} /></div>
           {readOnly ? (
             <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.1rem" }}>
               {classDisplay || <span className="text-[var(--color-muted)] italic">unset</span>}
@@ -154,7 +155,7 @@ export function CoverTab({ character, onChange, readOnly }: {
         {/* Race / Alignment / Background */}
         {(["race","alignment","background"] as const).map((k) => (
           <div key={k} className="j-card">
-            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">{k}</div>
+            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">{k} <HelpTip k={k} /></div>
             {readOnly ? (
               <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.05rem" }}>
                 {character[k] || <span className="text-[var(--color-muted)] italic">unset</span>}
@@ -177,14 +178,14 @@ export function CoverTab({ character, onChange, readOnly }: {
 
         {/* Proficiency — derived, read-only */}
         <div className="j-card">
-          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Proficiency</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">Proficiency <HelpTip k="proficiency" /></div>
           <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.1rem" }}>+{derivedProf}</div>
           <div className="text-[10px] italic text-[var(--color-muted)]">auto · from total level</div>
         </div>
 
         {/* Passive Perception — derived, read-only */}
         <div className="j-card">
-          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Passive Perception</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">Passive Perception <HelpTip k="passive_perception" /></div>
           <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.1rem" }}>{derivedPP}</div>
           <div className="text-[10px] italic text-[var(--color-muted)]">10 + WIS mod{perceptionProf ? " + prof" : ""}</div>
         </div>

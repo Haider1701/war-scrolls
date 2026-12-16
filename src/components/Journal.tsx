@@ -19,6 +19,8 @@ import { SessionsTab } from "./tabs/SessionsTab";
 import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { DiceTrayTab } from "./tabs/DiceTrayTab";
+import { SheetChecklist } from "./SheetChecklist";
+import { SheetReviewBanner } from "./SheetReviewBanner";
 import { JournalMenu } from "./JournalMenu";
 import { MenuPage } from "./menu/MenuPages";
 import type { MenuPageId } from "@/lib/menuPages";
@@ -49,6 +51,9 @@ const TABS = [
   { id: "notes", label: "Notes" },
   { id: "dice", label: "Dice Tray" },
 ];
+
+/** Pages of the character sheet itself, where "what's missing" and the DM's review show. */
+const SHEET_TABS = new Set(["cover", "stats", "spells", "npcs"]);
 
 export function Journal({
   initial, userId, characters, onSwitch, onBackToSelect, onCreateNew, onSignOut,
@@ -445,7 +450,17 @@ export function Journal({
                   highlightGm={highlightGm}
                   onBack={() => go(tab)}
                 />
-              ) : tabContent(tab)}
+              ) : (
+                <>
+                  {character.character_type === "player" && !readOnly && SHEET_TABS.has(tab) && (
+                    <>
+                      <SheetReviewBanner characterId={character.id} refreshKey={tab} />
+                      <SheetChecklist character={character} refreshKey={tab} onGo={(t) => go(t)} />
+                    </>
+                  )}
+                  {tabContent(tab)}
+                </>
+              )}
             </div>
           </PageTurn>
 

@@ -10,6 +10,8 @@ import { SpellsTab } from "./tabs/SpellsTab";
 import { SessionsTab } from "./tabs/SessionsTab";
 import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { NotesTab } from "./tabs/NotesTab";
+import { supabase } from "@/integrations/supabase/client";
+import { SheetReviewPanel } from "./SheetReviewPanel";
 
 const TABS = [
   { id: "cover", label: "Cover" },
@@ -23,17 +25,30 @@ const TABS = [
 
 /**
  * Read-only, full-journal view of a player's character for the DM.
- * Every tab renders with readOnly=true so no field is editable and no write is possible.
+ * Every tab renders with readOnly=true. When a campaign is given, the DM can also approve the sheet or fix its main numbers through the review box (checked on the server).
  */
 export function DmSheetView({
-  character, playerName, campaignName, onClose,
+  character: initial, playerName, campaignName, campaignId, onClose, onReviewed,
 }: {
   character: Character;
   playerName: string;
   campaignName: string;
+  /** Lets the DM review and fix the sheet for this campaign. */
+  campaignId?: string;
   onClose: () => void;
+  /** Called after the DM approves, asks for changes or fixes the sheet. */
+  onReviewed?: () => void;
 }) {
+  const [character, setCharacter] = useState<Character>(initial);
+  // Bumped after a DM fix so every tab reads the sheet again.
+  const [version, setVersion] = useState(0);
   const [tab, setTab] = useState("cover");
+
+  async function reloadAfterFix() {
+    const { data } = await (supabase as any).from("characters").select("*").eq("id", initial.id).maybeSingle();
+    if (data) setCharacter(data as Character);
+    setVersion((v) => v + 1);
+  }
   const [exporting, setExporting] = useState(false);
   const [exportErr, setExportErr] = useState<string | null>(null);
 
@@ -87,7 +102,9 @@ export function DmSheetView({
       >
         <button className="j-btn j-btn-ghost !py-1 !px-3 text-xs" onClick={onClose}>← Back to Campaign</button>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Read-only · no edits possible</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">
+            {campaignId ? "Read-only · fix the main numbers in the review box" : "Read-only · no edits possible"}
+          </div>
           <div className="j-glow-text text-sm md:text-base truncate">
             👁 DM View — {playerName}'s Character
             <span className="text-[var(--color-muted)] text-xs"> · {campaignName}</span>
@@ -123,7 +140,11 @@ export function DmSheetView({
           ))}
         </div>
 
-        <div className="j-page p-4 md:p-8 pl-8 md:pl-14 relative">
+        {campaignId && (
+          <SheetReviewPanel campaignId={campaignId} character={character} onFixed={reloadAfterFix} onReviewed={onReviewed} />
+        )}
+
+        <div key={version} className="j-page p-4 md:p-8 pl-8 md:pl-14 relative">
           <div className="j-spine" />
           {content(tab)}
         </div>
