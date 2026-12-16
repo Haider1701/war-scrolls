@@ -4,6 +4,7 @@ import { addCoins, COIN_KEYS, EMPTY_PURSE, formatCoins, lootValue, purseInGp, sp
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";
 import { useCampaignNames } from "./SessionScheduler";
+import { LootRollerDialog } from "./LootRollerDialog";
 
 const db = supabase as any;
 
@@ -20,6 +21,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
   const [error, setError] = useState("");
   const [notReady, setNotReady] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [rolling, setRolling] = useState(false);
   const [filter, setFilter] = useState<"all" | "stash" | "held">("all");
 
   const load = useCallback(async () => {
@@ -62,13 +64,21 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
     const { error: e } = await db.from("campaign_loot").delete().eq("id", item.id);
     if (e) setError(friendlyError(e, "remove that")); else void load();
   }
-  async function savePurse(next: Coins) {
+  async function savePurse(next: Coins): Promise<boolean> {
     // Make sure the purse row exists, then change it. (No upsert: the log would count it twice.)
     const { data: existing } = await db.from("campaign_party_purse").select("campaign_id").eq("campaign_id", campaignId).maybeSingle();
     const result = existing
       ? await db.from("campaign_party_purse").update(next).eq("campaign_id", campaignId)
       : await db.from("campaign_party_purse").insert({ campaign_id: campaignId, ...next });
-    if (result.error) setError(friendlyError(result.error, "update the purse")); else { setError(""); void load(); }
+    if (result.error) { setError(friendlyError(result.error, "update the purse")); return false; }
+    setError(""); void load(); return true;
+  }
+  /** Add rolled coins to what's in the purse right now (read fresh, so nobody's change is lost). */
+  async function addRolledCoins(coins: Coins): Promise<boolean> {
+    const { data } = await db.from("campaign_party_purse").select("*").eq("campaign_id", campaignId).maybeSingle();
+    const now: Coins = data ? { cp: Number(data.cp), sp: Number(data.sp), ep: Number(data.ep), gp: Number(data.gp), pp: Number(data.pp) } : { ...EMPTY_PURSE };
+    const next = addCoins(now, coins);
+    return next ? savePurse(next) : false;
   }
 
   const value = useMemo(() => lootValue(items), [items]);
@@ -79,6 +89,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl">💰 {campaignName ? `${campaignName}: ` : ""}Party Loot</h3><p className="text-xs text-[var(--color-muted)]">One stash for the whole party. Everyone can add, take and share. Every change is logged.</p></div>
+      {isDm && <button className="j-btn j-btn-ghost" onClick={() => setRolling(true)}>🎲 Roll loot</button>}
       <button className="j-btn" onClick={() => setAdding(true)}>＋ Add loot</button>
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
@@ -107,11 +118,12 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
       <ul className="mt-2 space-y-1 text-xs">{log.map((row) => <li key={row.id}><span className="text-[var(--color-muted)]">{new Date(row.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span> · <b>{row.actor_name}</b> {row.message}</li>)}</ul>
       {isDm && <button className="j-btn j-btn-ghost !py-1 text-xs mt-2" onClick={async () => { if (!window.confirm("Clear the whole loot log?")) return; await db.from("campaign_loot_log").delete().eq("campaign_id", campaignId); void load(); }}>Clear log</button>}
     </details>}
+    {rolling && <LootRollerDialog campaignId={campaignId} userId={userId} onAddCoins={addRolledCoins} onClose={() => setRolling(false)} onAdded={() => { setRolling(false); void load(); }} />}
     {adding && <AddLootDialog campaignId={campaignId} userId={userId} party={party} onClose={() => setAdding(false)} onAdded={() => { setAdding(false); void load(); }} />}
   </section>;
 }
 
-function PurseCard({ purse, partySize, onSave }: { purse: Coins; partySize: number; onSave: (c: Coins) => void }) {
+function PurseCard({ purse, partySize, onSave }: { purse: Coins; partySize: number; onSave: (c: Coins) => unknown }) {
   const [delta, setDelta] = useState<Record<keyof Coins, string>>({ cp: "", sp: "", ep: "", gp: "", pp: "" });
   const [msg, setMsg] = useState("");
   const parsed = Object.fromEntries(COIN_KEYS.map((k) => [k, Math.trunc(Number(delta[k]) || 0)])) as Coins;
