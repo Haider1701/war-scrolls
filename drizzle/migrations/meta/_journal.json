@@ -106,6 +106,13 @@
       "when": 1797542400000,
       "tag": "0014_table_tools",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797715200000,
+      "tag": "0016_battle_maps",
+      "breakpoints": true
     }
   ]
 }
