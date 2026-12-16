@@ -113,6 +113,13 @@
       "when": 1797715200000,
       "tag": "0016_battle_maps",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797801600000,
+      "tag": "0017_battle_map_world",
+      "breakpoints": true
     }
   ]
 }

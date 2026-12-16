@@ -1226,3 +1226,42 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
   cursor: pointer;
 }
 .bt-pin-lock { position: absolute; right: -8px; top: -6px; font-size: 12px; }
+
+/* Battle map, round 2: pings, traps and stairs */
+.bt-ping circle:nth-child(1),
+.bt-ping circle:nth-child(2) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bt-ping 1.4s ease-out 2;
+  opacity: 0;
+}
+.bt-ping circle:nth-child(2) {
+  animation-delay: 0.35s;
+}
+@keyframes bt-ping {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-ping circle:nth-child(1) { animation: none; opacity: 0.9; }
+  .bt-ping circle:nth-child(2) { animation: none; opacity: 0; }
+}
+.bt-feature {
+  transform-origin: 50% 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.bt-feature.is-secret {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+.bt-feature-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffe7b8;
+  background: rgba(0, 0, 0, 0.65);
+  border-radius: 6px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
