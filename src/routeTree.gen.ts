@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAuthCodeRouteImport } from './routes/api/auth-code'
+import { Route as ApiDiscordRouteImport } from './routes/api/discord'
 import { Route as ApiDmAiRouteImport } from './routes/api/dm-ai'
 import { Route as ApiGenerateBackstoryRouteImport } from './routes/api/generate-backstory'
+import { Route as ApiGeneratePortraitRouteImport } from './routes/api/generate-portrait'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const ApiAuthCodeRoute = ApiAuthCodeRouteImport.update({
   id: '/api/auth-code',
   path: '/api/auth-code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDiscordRoute = ApiDiscordRouteImport.update({
+  id: '/api/discord',
+  path: '/api/discord',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDmAiRoute = ApiDmAiRouteImport.update({
@@ -34,44 +41,71 @@ const ApiGenerateBackstoryRoute = ApiGenerateBackstoryRouteImport.update({
   path: '/api/generate-backstory',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGeneratePortraitRoute = ApiGeneratePortraitRouteImport.update({
+  id: '/api/generate-portrait',
+  path: '/api/generate-portrait',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/auth-code': typeof ApiAuthCodeRoute
+  '/api/discord': typeof ApiDiscordRoute
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
+  '/api/generate-portrait': typeof ApiGeneratePortraitRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/auth-code': typeof ApiAuthCodeRoute
+  '/api/discord': typeof ApiDiscordRoute
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
+  '/api/generate-portrait': typeof ApiGeneratePortraitRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/auth-code': typeof ApiAuthCodeRoute
+  '/api/discord': typeof ApiDiscordRoute
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
+  '/api/generate-portrait': typeof ApiGeneratePortraitRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/auth-code' | '/api/dm-ai' | '/api/generate-backstory'
+  fullPaths:
+    | '/'
+    | '/api/auth-code'
+    | '/api/discord'
+    | '/api/dm-ai'
+    | '/api/generate-backstory'
+    | '/api/generate-portrait'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/auth-code' | '/api/dm-ai' | '/api/generate-backstory'
+  to:
+    | '/'
+    | '/api/auth-code'
+    | '/api/discord'
+    | '/api/dm-ai'
+    | '/api/generate-backstory'
+    | '/api/generate-portrait'
   id:
     | '__root__'
     | '/'
     | '/api/auth-code'
+    | '/api/discord'
     | '/api/dm-ai'
     | '/api/generate-backstory'
+    | '/api/generate-portrait'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAuthCodeRoute: typeof ApiAuthCodeRoute
+  ApiDiscordRoute: typeof ApiDiscordRoute
   ApiDmAiRoute: typeof ApiDmAiRoute
   ApiGenerateBackstoryRoute: typeof ApiGenerateBackstoryRoute
+  ApiGeneratePortraitRoute: typeof ApiGeneratePortraitRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -90,6 +124,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/discord': {
+      id: '/api/discord'
+      path: '/api/discord'
+      fullPath: '/api/discord'
+      preLoaderRoute: typeof ApiDiscordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/dm-ai': {
       id: '/api/dm-ai'
       path: '/api/dm-ai'
@@ -104,14 +145,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateBackstoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/generate-portrait': {
+      id: '/api/generate-portrait'
+      path: '/api/generate-portrait'
+      fullPath: '/api/generate-portrait'
+      preLoaderRoute: typeof ApiGeneratePortraitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAuthCodeRoute: ApiAuthCodeRoute,
+  ApiDiscordRoute: ApiDiscordRoute,
   ApiDmAiRoute: ApiDmAiRoute,
   ApiGenerateBackstoryRoute: ApiGenerateBackstoryRoute,
+  ApiGeneratePortraitRoute: ApiGeneratePortraitRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

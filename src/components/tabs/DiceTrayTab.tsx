@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useDiceRoller, useRollMode } from "@/components/DiceRoller";
+import { useDiceRoller, useRollMode, useRollSharing } from "@/components/DiceRoller";
+import { RollShareToggle } from "@/components/campaign/RollShareToggle";
 
 type LogEntry = { id: number; label: string; result: string; at: string };
 const DICE = [4, 6, 8, 10, 12, 20, 100];
@@ -11,9 +12,10 @@ export function DiceTrayTab() {
   const { mode: advMode, setMode: setAdvMode } = useRollMode();
   const [log, setLog] = useState<LogEntry[]>([]);
   const [last, setLast] = useState<null | (() => void)>(null);
+  const { canShare } = useRollSharing();
 
   function push(label: string, result: string) {
-    setLog((l) => [{ id: Date.now(), label, result, at: new Date().toLocaleTimeString() }, ...l].slice(0, 12));
+    setLog((l) => [{ id: Date.now() + Math.random(), label, result, at: new Date().toLocaleTimeString() }, ...l].slice(0, 12));
   }
 
   function currentMod(): number {
@@ -30,8 +32,8 @@ export function DiceTrayTab() {
   function rollSingle(sides: number) {
     const action = () => {
       const m = currentMod();
-      const displayed = openRoll({ kind: "die", label: `d${sides}`, sides, modifier: m });
-      push(`d${sides}${m !== 0 ? ` ${m > 0 ? "+" : ""}${m}` : ""}`, displayed.summary);
+      void openRoll({ kind: "die", label: `d${sides}`, sides, modifier: m })
+        .then((displayed) => push(`d${sides}${m !== 0 ? ` ${m > 0 ? "+" : ""}${m}` : ""}`, displayed.summary));
     };
     setLast(() => action);
     action();
@@ -40,8 +42,7 @@ export function DiceTrayTab() {
   function rollCustom() {
     const action = () => {
       const f = withMod(formula.trim());
-      const displayed = openRoll({ kind: "formula", label: f, formula: f });
-      push(f, displayed.summary);
+      void openRoll({ kind: "formula", label: f, formula: f }).then((displayed) => push(f, displayed.summary));
     };
     setLast(() => action);
     action();
@@ -60,6 +61,8 @@ export function DiceTrayTab() {
           ))}
         </div>
       </div>
+
+      {canShare && <RollShareToggle />}
 
       <div className="dice-tray p-6 md:p-8 rounded-lg">
         <div className="grid grid-cols-4 md:grid-cols-7 gap-3 md:gap-4">
