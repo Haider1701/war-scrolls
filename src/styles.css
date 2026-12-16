@@ -1082,3 +1082,13 @@ html[data-theme="tome"] .dice-tray {
   .ember { display: none; }
   .j-hp { animation: none; }
 }
+
+/* Glow on the item a search jumped to. */
+.j-search-flash { animation: j-search-flash 1.8s ease-out; border-radius: 6px; }
+@keyframes j-search-flash {
+  0%, 30% { box-shadow: 0 0 0 2px var(--color-ember), 0 0 18px -2px var(--color-ember); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .j-search-flash { animation: none; outline: 2px solid var(--color-ember); outline-offset: 2px; }
+}
