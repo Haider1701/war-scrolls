@@ -42,6 +42,8 @@ import { PlayerHomebrewPanel } from "./campaign/HomebrewPanel";
 import { PlayerTurnBanner } from "./combat/PlayerTurnBanner";
 import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
 import { PlayerWhispersPanel } from "@/components/campaign/PlayerWhispersPanel";
+import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
+import { useShareRollsTo } from "@/components/DiceRoller";
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 
 const TABS = [
@@ -115,6 +117,8 @@ export function Journal({
         setHasCampaign(ids.length > 0);
       });
   }, [userId, character.id]);
+  // Rolls made on this sheet go to the character's campaign (see the 🎲 Rolls tab).
+  useShareRollsTo(campaignIds[0] ? { campaignId: campaignIds[0], characterId: character.id } : null);
   useEffect(() => {
     const update = (event: Event) => setUnreadHandouts(Number((event as CustomEvent<number>).detail) || 0);
     window.addEventListener("ember:handout-unread", update);
@@ -126,7 +130,7 @@ export function Journal({
     ...(hasMap ? [{ id: "map", label: "Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
-    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "whispers", label: "🤫 Whispers" }] : []),
+    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "whispers", label: "🤫 Whispers" }, { id: "rolls", label: "🎲 Rolls" }] : []),
   ];
 
   // Does this character's DM have an active campaign map?
@@ -291,6 +295,7 @@ export function Journal({
     if (id === "homebrew") return <PlayerHomebrewPanel campaignIds={campaignIds} characterId={readOnly ? null : character.id} />;
     if (id === "chronicle") return <PlayerJournalPanel campaignIds={campaignIds} />;
     if (id === "whispers") return <PlayerWhispersPanel campaignIds={campaignIds} userId={userId} />;
+    if (id === "rolls") return campaignIds[0] ? <PartyRollsFeed campaignId={campaignIds[0]} userId={userId} isDm={false} /> : null;
     return null;
   }
 
@@ -315,6 +320,7 @@ export function Journal({
         onPick={openSearchHit}
       />
       {hasCampaign && <PlayerHandoutWatcher campaignIds={campaignIds} userId={userId} />}
+      {hasCampaign && <RollToastWatcher campaignIds={campaignIds.slice(0, 1)} userId={userId} paused={tab === "rolls"} />}
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
           <div className="j-h text-lg md:text-xl shrink-0 j-glow-text hidden sm:block">Ember Codex</div>
