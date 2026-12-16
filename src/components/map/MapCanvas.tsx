@@ -44,7 +44,7 @@ export function MapCanvas({
   const [ready, setReady] = useState(false);
   const stateRef = useRef({ zoom, offset });
   stateRef.current = { zoom, offset };
-  const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const dragRef = useRef<{ id: number; x: number; y: number; sx: number; sy: number; moved: boolean } | null>(null);
   const pinchRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStart = useRef<{ dist: number; zoom: number; cx: number; cy: number } | null>(null);
 
@@ -90,8 +90,9 @@ export function MapCanvas({
       dragRef.current = null;
       return;
     }
-    dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    // Capture the pointer only once it really drags (see onPointerMove). Capturing on
+    // press sends the click to the frame instead of the map or a pin, so taps did nothing.
+    dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
   }
 
   function onPointerMove(e: React.PointerEvent) {
@@ -111,7 +112,10 @@ export function MapCanvas({
     if (!d || d.id !== e.pointerId) return;
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
-    if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+    if (!d.moved && Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 4) {
+      d.moved = true;
+      try { containerRef.current?.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    }
     d.x = e.clientX; d.y = e.clientY;
     setOffset((o) => ({ x: o.x + dx, y: o.y + dy }));
   }
