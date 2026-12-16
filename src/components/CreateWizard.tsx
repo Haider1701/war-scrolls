@@ -6,7 +6,7 @@ import { Embers } from "./Embers";
 import { BackupError, parseBackup, type Backup } from "@/lib/characterBackup";
 import { restoreCharacter } from "@/lib/characterBackupIo";
 import { SAMPLE_CHARACTER } from "@/lib/sampleCharacter";
-import { DmDashboard } from "./DmDashboard";
+import { openSide } from "@/lib/side";
 
 const db = supabase as any;
 
@@ -38,7 +38,6 @@ export function CreateWizard({
   const [genOpen, setGenOpen] = useState(false);
   const [primaryIdx, setPrimaryIdx] = useState(0);
 
-  const [dmOpen, setDmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
 
@@ -197,12 +196,11 @@ export function CreateWizard({
             <div className="j-divider-ornate mt-6">✦</div>
             <div className="text-center">
               <p className="text-sm text-[var(--color-muted)] mb-2">Here to run a game for your friends?</p>
-              <button className="j-btn j-btn-ghost j-tap" onClick={() => setDmOpen(true)}>🏰 Open the DM Dashboard</button>
+              <button className="j-btn j-btn-ghost j-tap" onClick={() => openSide("dm")}>🏰 Go to the Dungeon Master side</button>
               <p className="text-[11px] italic text-[var(--color-muted)] mt-2">You don't need a character to run a campaign.</p>
             </div>
           </div>
         </div>
-        {dmOpen && <DmDashboard userId={userId} onClose={() => setDmOpen(false)} closeLabel="← Back" />}
       </div>
     );
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectiveTurnStyle, turnDirection } from "./pageTurn";
+import { effectiveTurnStyle, leafSlice, turnDirection } from "./pageTurn";
 
 describe("effectiveTurnStyle", () => {
   it("defaults to the book turn on a normal device", () => {
@@ -30,5 +30,20 @@ describe("turnDirection", () => {
   it("unknown pages count as forward", () => {
     expect(turnDirection(order, "cover", "lore")).toBe("next");
     expect(turnDirection(order, "lore", "cover")).toBe("next");
+  });
+});
+
+describe("leafSlice", () => {
+  it("covers the visible part of a page that starts below the top bar", () => {
+    expect(leafSlice({ newTop: 120, newHeight: 3000, oldHeight: 2000, viewport: 800 })).toEqual({ top: 0, height: 680 });
+  });
+  it("starts where the screen starts when the page is scrolled", () => {
+    expect(leafSlice({ newTop: -500, newHeight: 3000, oldHeight: 1200, viewport: 800 })).toEqual({ top: 500, height: 800 });
+  });
+  it("is no taller than the pages on a short page", () => {
+    expect(leafSlice({ newTop: 100, newHeight: 300, oldHeight: 250, viewport: 800 })).toEqual({ top: 0, height: 300 });
+  });
+  it("is empty when the page is off screen", () => {
+    expect(leafSlice({ newTop: 900, newHeight: 300, oldHeight: 300, viewport: 800 }).height).toBe(0);
   });
 });

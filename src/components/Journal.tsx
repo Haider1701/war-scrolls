@@ -20,6 +20,9 @@ import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { DiceTrayTab } from "./tabs/DiceTrayTab";
 import { SettingsPanel } from "./SettingsPanel";
+import { SideSwitch } from "./SideSwitch";
+import { useDmBadge } from "./DmDashboard";
+import { useIsDm } from "@/lib/dmAccess";
 import { peekPendingJoin } from "@/lib/pendingJoin";
 import { Codex } from "./codex/Codex";
 import { PlayerMapTab } from "./map/PlayerMapTab";
@@ -61,6 +64,8 @@ export function Journal({
   const [readOnly, setReadOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const isDm = useIsDm(userId);
+  const dmBadge = useDmBadge(userId, isDm);
   // Opened from an invite link: show the menu, where the Campaigns panel offers the join.
   useEffect(() => {
     if (peekPendingJoin()) setSettingsOpen(true);
@@ -340,6 +345,7 @@ export function Journal({
             aria-label="Search this journal (Ctrl+K)"
             title="Search spells, NPCs, sessions, notes and more (Ctrl+K)"
           >🔍<span className="hidden md:inline ml-1">Search</span></button>
+          {isDm && <SideSwitch current="player" compact badge={dmBadge} />}
           <button className="j-btn shrink-0 mr-1" onClick={() => setCodexOpen(true)}>Codex</button>
           <button
             ref={burgerRef}

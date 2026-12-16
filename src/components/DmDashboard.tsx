@@ -24,6 +24,8 @@ import { isSearchShortcut } from "@/lib/search";
 import { revealSearchHit } from "@/lib/searchReveal";
 import { createStarterCampaign } from "@/lib/starterCampaign";
 import { FirstRunTour } from "@/components/FirstRunTour";
+import { SideSwitch } from "@/components/SideSwitch";
+import { GmNotifications } from "@/components/GmNotifications";
 import { useToast } from "@/components/Toast";
 
 const DM_VIEWS = ["roster", "party", "map", "journal", "combat", "quests", "handouts", "lore", "monsters", "tools", "settings"] as const;
@@ -61,13 +63,12 @@ type SheetBundle = {
   currency: Currency | null;
 };
 
-export function DmDashboardButton({ userId }: { userId: string }) {
-  const isDm = useIsDm(userId);
-  const [open, setOpen] = useState(false);
+/** Count of unread DM notices (homebrew requests and the like), for the side switch. */
+export function useDmBadge(userId: string, isDm: boolean): number {
   const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
-    if (!isDm) return;
+    if (!isDm) { setPendingCount(0); return; }
     let alive = true;
     async function loadCount() {
       const { data } = await db.from("gm_notifications").select("id").eq("gm_user_id", userId).eq("is_read", false);
@@ -81,27 +82,11 @@ export function DmDashboardButton({ userId }: { userId: string }) {
     return () => { alive = false; supabase.removeChannel(ch); };
   }, [isDm, userId]);
 
-  if (!isDm) return null;
-
-  return (
-    <>
-      <button
-        className="j-menu-item"
-        onClick={() => setOpen(true)}
-        aria-current={open ? "true" : undefined}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        title="DM Dashboard"
-      >
-        <span>🏰 DM Dashboard</span>
-        {pendingCount > 0 && <span className="j-menu-count">{pendingCount}</span>}
-      </button>
-      {open && <DmDashboard userId={userId} onClose={() => setOpen(false)} />}
-    </>
-  );
+  return pendingCount;
 }
 
-export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal" }: { userId: string; onClose: () => void; closeLabel?: string }) {
+/** The Dungeon Master side: its own full page, separate from the player journal. */
+export function DmDashboard({ userId }: { userId: string }) {
   const [newCampaignOpen, setNewCampaignOpen] = useState(false);
   const [newCampaignName, setNewCampaignName] = useState("");
   const [newCampaignBusy, setNewCampaignBusy] = useState(false);
@@ -205,19 +190,17 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
 
   useEffect(() => { load(); }, [load]);
 
-  // Escape closes the dashboard (or an open player sheet first).
+  // Escape closes an open player sheet. The dashboard itself is a page, not a
+  // popup, so Escape never throws the DM out of it.
   useEffect(() => {
+    if (!selectedSheet) return;
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      // Leave Escape alone while typing, so unsaved notes aren't closed away.
-      const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
-      if (selectedSheet) { setSelectedSheet(null); return; }
-      onClose();
+      setSelectedSheet(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selectedSheet, onClose]);
+  }, [selectedSheet]);
 
   useEffect(() => {
     const ch = supabase
@@ -345,14 +328,13 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
     <>
       {/* Full-screen DM mode — darker, more authoritative palette */}
       <div
-        className="fixed inset-0 z-[80] flex flex-col j-fade"
+        className="j-dm-page flex flex-col"
         style={{
           background: "linear-gradient(180deg, #0a0806 0%, #12100c 100%)",
           color: "var(--color-ink)",
         }}
-        role="dialog"
-        aria-modal="true"
-        aria-label="DM Dashboard"
+        role="region"
+        aria-label="Dungeon Master side"
       >
         <FirstRunTour kind="dm" />
         {/* Top nav */}
@@ -371,9 +353,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
               <h2 className="j-h text-lg md:text-xl truncate">DM Dashboard</h2>
             </div>
           </div>
-          <button onClick={onClose} className="j-btn j-btn-ghost !py-1.5 !px-3 text-sm">
-            {closeLabel}
-          </button>
+          <SideSwitch current="dm" compact />
         </header>
 
         {/* Two-panel body */}
@@ -389,6 +369,7 @@ export function DmDashboard({ userId, onClose, closeLabel = "← Back to Journal
             <div className="p-3">
               <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] px-2 mb-2">Campaigns</div>
               <button className="j-btn w-full mb-3" onClick={openNewCampaign}>＋ New Campaign</button>
+              <div className="mb-3"><GmNotifications userId={userId} /></div>
               {loading && <div className="text-[var(--color-muted)] italic text-sm px-2">Gathering scrolls…</div>}
               {!loading && rows.length === 0 && (
                 <div className="text-xs italic text-[var(--color-muted)] px-2 py-4 leading-relaxed">

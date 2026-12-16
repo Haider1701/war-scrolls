@@ -7,8 +7,6 @@ import type { CustomTheme } from "@/lib/themes";
 import { CustomThemeBuilder } from "./CustomThemeBuilder";
 import { CampaignsPanel } from "./CampaignsPanel";
 import { CampaignBadge } from "./CampaignBadge";
-import { GmNotifications } from "./GmNotifications";
-import { DmDashboardButton } from "./DmDashboard";
 import { notifyDmChanged } from "@/lib/dmAccess";
 import { PlayerNotifications } from "./PlayerNotifications";
 import { ExportPdfModal } from "./pdf/ExportPdfModal";
@@ -199,7 +197,7 @@ export function SettingsPanel({
       <aside
         ref={drawerRef as any}
         id="journal-menu-drawer"
-        className="fixed right-0 top-0 bottom-0 z-[90] w-full md:w-[420px] j-page j-drawer shadow-2xl overflow-y-auto"
+        className="fixed right-0 top-0 bottom-0 z-[90] w-full md:w-[420px] j-page j-drawer shadow-2xl flex flex-col"
         data-state={state}
         style={{ borderRadius: 0 }}
         role="dialog"
@@ -207,7 +205,7 @@ export function SettingsPanel({
         aria-label="Journal menu"
       >
         <div className="j-spine" />
-        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-[color-mix(in_oklab,var(--color-page)_92%,transparent)] backdrop-blur border-b border-[rgba(255,106,0,0.2)]">
+        <div className="relative z-10 shrink-0 flex items-center justify-between px-5 py-4 pl-8 bg-[color-mix(in_oklab,var(--color-page)_92%,transparent)] border-b border-[rgba(255,106,0,0.2)]">
           <h2 className="j-h text-xl">Menu</h2>
           <button
             onClick={requestClose}
@@ -216,7 +214,8 @@ export function SettingsPanel({
           >✕</button>
         </div>
 
-        <div className="p-5 pl-8 space-y-8">
+        {/* Only this part scrolls, so the scrollbar starts under the title. */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain j-scroll p-5 pl-8 space-y-8">
           {/* NAVIGATION */}
           <section>
             {activeChar && activeChar.character_type === "player" && (
@@ -228,8 +227,6 @@ export function SettingsPanel({
                   <span>{readOnly ? "Reading Mode — switch to Editing" : "Editing Mode — switch to Reading"}</span>
                 </button>
               )}
-              <DmDashboardButton userId={userId} />
-              <GmNotifications userId={userId} />
               <PlayerNotifications userId={userId} />
             </nav>
           </section>
@@ -376,7 +373,7 @@ export function SettingsPanel({
             <div className="j-card flex items-center justify-between">
               <div>
                 <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>Game Master mode</div>
-                <div className="text-xs text-[var(--color-muted)] italic">Shows the DM Dashboard at the top of this menu and lets you approve players' homebrew spells.</div>
+                <div className="text-xs text-[var(--color-muted)] italic">Shows the Player | Dungeon Master switch in the top bar. Homebrew requests wait on the DM side.</div>
               </div>
               <button onClick={toggleGm} role="switch" aria-checked={isGm} aria-label="Game Master mode" className={`j-btn ${isGm ? "" : "j-btn-ghost"}`}>{isGm ? "On" : "Off"}</button>
             </div>

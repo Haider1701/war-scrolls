@@ -64,7 +64,7 @@ export function CampaignsPanel({
     setCreating(false);
     if (error) { setCreateMsg({ ok: false, text: error }); return; }
     setNewName(""); setNewDesc("");
-    setCreateMsg({ ok: true, text: "Campaign created. Open it from DM Dashboard at the top of this menu." });
+    setCreateMsg({ ok: true, text: "Campaign created. Switch to 🏰 Dungeon Master in the top bar to run it." });
     await refresh();
   }
 
