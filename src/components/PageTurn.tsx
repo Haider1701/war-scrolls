@@ -56,6 +56,8 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
   private overlay = createRef<HTMLDivElement>();
   private anims: Animation[] = [];
   private frame = 0;
+  /** Stops keeping the turning copy of the new page up to date (back turns). */
+  private stopFollow: (() => void) | null = null;
 
   getSnapshotBeforeUpdate(prev: Props): Snapshot | null {
     if (prev.pageKey === this.props.pageKey || this.props.turnStyle !== "book") return null;
@@ -80,6 +82,8 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
   private stop() {
     if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = 0;
+    this.stopFollow?.();
+    this.stopFollow = null;
     this.anims.forEach((a) => a.cancel());
     this.anims = [];
     const host = this.overlay.current;
@@ -144,6 +148,18 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
     }
     const flat = div("j-curl-flat");
     flat.append(flatFace);
+    if (back) {
+      // The page coming back over is a copy of the new page taken at the
+      // tap, and many pages first draw a short "Kindling…" loading line.
+      // Keep the copy in step with the real page while it turns, so the
+      // page that comes over is the finished one, not the loading state.
+      const newHidden = Math.max(0, -now.top);
+      this.stopFollow = followPage(content, () => {
+        const next = makeFace(copyPage(content), newHidden, w);
+        flatFace.replaceWith(next);
+        flatFace = next;
+      });
+    }
     const reveal = div("j-curl-reveal-shade");
     const flapWrap = div("j-curl-flap-wrap");
     const flap = div("j-curl-flap");
@@ -203,6 +219,24 @@ class TurnStage extends Component<Props & { turnStyle: TurnStyle }> {
       </div>
     );
   }
+}
+
+/**
+ * Calls `update` (at most once a frame) whenever the page's content changes,
+ * until the returned function is called.
+ */
+function followPage(el: HTMLElement, update: () => void): () => void {
+  if (typeof MutationObserver === "undefined") return () => {};
+  let queued = 0;
+  const observer = new MutationObserver(() => {
+    if (queued) return;
+    queued = requestAnimationFrame(() => { queued = 0; update(); });
+  });
+  observer.observe(el, { childList: true, subtree: true, characterData: true });
+  return () => {
+    observer.disconnect();
+    if (queued) cancelAnimationFrame(queued);
+  };
 }
 
 /** A still copy of the page: no ids, no focus, current form values kept. */
