@@ -21,6 +21,12 @@ import {
   type AutoFillResult, type Scores,
 } from "@/lib/autoFill";
 import { DND_ALIGNMENTS, DND_BACKGROUNDS, DND_RACES } from "@/lib/dnd-data";
+import {
+  METHOD_LABELS, POINT_BUY_BUDGET, POINT_BUY_MAX, POINT_BUY_MIN, POINT_BUY_START, assignFromPool, canRaisePointBuy,
+  clampBase, isValidBase, methodRange, pointsLeft, rollSixAbilities, spreadPool, type AbilityRoll, type ScoreMethod,
+} from "@/lib/abilityScores";
+import { STANDARD_ARRAY } from "@/lib/characterRules";
+import { ScoreInput } from "./ScoreInput";
 
 const db = supabase as any;
 
@@ -66,8 +72,11 @@ export function CreateWizard({
   const [background, setBackground] = useState("");
 
   // Scores and auto-fill
-  const [baseScores, setBaseScores] = useState<Scores>({ ...DEFAULT_SCORES });
+  const [baseScores, setBaseScores] = useState<Scores>(() => spreadPool(STANDARD_ARRAY));
   const [scoresTouched, setScoresTouched] = useState(false);
+  const [scoreMethod, setScoreMethod] = useState<ScoreMethod>("standard");
+  // One set of dice per character: going back to "Roll dice" shows the same rolls.
+  const [rolls, setRolls] = useState<AbilityRoll[] | null>(null);
   const [skillPicks, setSkillPicks] = useState<string[] | null>(null);
   const [useAuto, setUseAuto] = useState(true);
 
@@ -96,6 +105,13 @@ export function CreateWizard({
   }, [isNpc, useAuto, template, classLevel, classLevel2, race, background, shownBase, skillPicks]);
 
   const finalScores: Scores = fill ? fill.scores : shownBase;
+  const rollTotals = rolls?.map((r) => r.total);
+  const scoresOk = isNpc || isValidBase(scoreMethod, shownBase, rollTotals);
+  const scoresProblem = scoresOk ? "" : scoreMethod === "pointbuy"
+    ? `Point buy scores must be ${POINT_BUY_MIN} to ${POINT_BUY_MAX} and cost ${POINT_BUY_BUDGET} points or less.`
+    : scoreMethod === "manual"
+      ? `Typed scores must be ${methodRange("manual").min} to ${methodRange("manual").max}.`
+      : "Use each number once.";
 
   function setType(t: CharacterType | null) {
     setTypeRaw(t);
@@ -104,8 +120,31 @@ export function CreateWizard({
   }
 
   function setScore(k: keyof Scores, v: number) {
-    setBaseScores({ ...shownBase, [k]: v });
+    const { min, max } = methodRange(scoreMethod);
+    setBaseScores({ ...shownBase, [k]: Math.max(min, Math.min(max, v)) });
     setScoresTouched(true);
+  }
+
+  /** Swap a value from the standard set or the rolls, so each one stays used once. */
+  function pickFromPool(k: keyof Scores, v: number) {
+    setBaseScores(assignFromPool(shownBase, k, v));
+    setScoresTouched(true);
+  }
+
+  function chooseMethod(m: ScoreMethod) {
+    setScoreMethod(m);
+    if (m === "standard") {
+      if (template) { setScoresTouched(false); setBaseScores(standardArrayFor(template)); }
+      else { setBaseScores(spreadPool(STANDARD_ARRAY)); setScoresTouched(true); }
+      return;
+    }
+    setScoresTouched(true);
+    if (m === "pointbuy") setBaseScores({ ...POINT_BUY_START });
+    else if (m === "rolled") {
+      const r = rolls ?? rollSixAbilities();
+      if (!rolls) setRolls(r);
+      setBaseScores(spreadPool(r.map((x) => x.total), template?.priority));
+    } else setBaseScores(clampBase("manual", shownBase));
   }
 
   function pickSuggested(t: ClassTemplate) {
@@ -137,6 +176,7 @@ export function CreateWizard({
   }
   function goNext() {
     setErr("");
+    if (page === "scores" && !scoresOk) { setErr(scoresProblem); return; }
     if (stepIdx >= 0 && stepIdx < steps.length - 1) setPage(steps[stepIdx + 1]);
   }
 
@@ -188,6 +228,7 @@ export function CreateWizard({
     setSaving(true); setErr("");
     try {
       if (!isNpc) {
+        if (!scoresOk) { setErr(scoresProblem); setPage("scores"); return; }
         // The whole sheet (scores, skills, gear, spells…) goes in the same way a backup is restored.
         const backup = wizardBackup(
           { name, subtitle, classLevel, classLevel2, race, alignment, background, backstory, aiGenerated: aiGen },
@@ -211,11 +252,11 @@ export function CreateWizard({
         class_level: "", class_level_2: null,
         race, alignment, background: "", backstory: "", ai_generated: false,
         proficiency_bonus: 2,
-        passive_perception: 10 + abilityMod(baseScores.wisdom),
+        passive_perception: 10 + abilityMod(DEFAULT_SCORES.wisdom),
       }).select().single();
       if (e1) throw e1;
       await uploadImages(ch.id);
-      await db.from("ability_scores").insert({ character_id: ch.id, ...baseScores });
+      await db.from("ability_scores").insert({ character_id: ch.id, ...DEFAULT_SCORES });
       onDone(ch.id);
     } catch (e: any) {
       setErr(e instanceof BackupError ? e.message : (e?.message ?? "Failed to forge character"));
@@ -447,30 +488,71 @@ export function CreateWizard({
                 <span>What your character is good at. 10 is average, 15 is very good.</span>
                 <HelpTip k="scores" />
               </p>
-              {template && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="How to pick scores">
+                {(Object.keys(METHOD_LABELS) as ScoreMethod[]).map((m) => (
+                  <button key={m} type="button"
+                    className="j-chip" aria-pressed={scoreMethod === m} onClick={() => chooseMethod(m)}>
+                    {METHOD_LABELS[m]}
+                  </button>
+                ))}
+                <HelpTip k="score_methods" />
+              </div>
+              {scoreMethod === "standard" && template && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button className="j-btn" onClick={() => setScoresTouched(false)}>✨ Fill in for a {template.name}</button>
+                  <button className="j-btn" onClick={() => chooseMethod("standard")}>✨ Fill in for a {template.name}</button>
                   <HelpTip k="standard_array" />
-                  {scoresTouched && <span className="text-xs italic text-[var(--color-muted)]">You've changed these yourself.</span>}
+                  {scoresTouched && <span className="text-xs italic text-[var(--color-muted)]">You've moved these yourself.</span>}
                 </div>
+              )}
+              {scoreMethod === "pointbuy" && (
+                <p className="text-sm" aria-live="polite">
+                  Points left: <span className="j-glow-text text-lg">{pointsLeft(shownBase)}</span> of {POINT_BUY_BUDGET}
+                </p>
+              )}
+              {scoreMethod === "rolled" && rolls && (
+                <p className="text-sm text-[var(--color-muted)]">
+                  Your rolls (4d6, lowest die dropped): {rolls.map((r) => r.total).join(", ")}. You get one roll per character.
+                </p>
+              )}
+              {scoreMethod === "manual" && (
+                <p className="text-sm text-[var(--color-muted)]">
+                  For tables where you roll real dice. Each score is {methodRange("manual").min} to {methodRange("manual").max}. Ask your DM first.
+                </p>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {ABILITY_KEYS.map((k) => {
                   const bonus = fill?.bonuses[k] ?? 0;
                   const total = finalScores[k];
+                  const pool = scoreMethod === "standard" ? [...STANDARD_ARRAY] : scoreMethod === "rolled" ? (rollTotals ?? []) : null;
                   return (
                     <div key={k} className="j-card text-center">
                       <div className="text-xs uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1.5">
                         {ABILITY_SHORT[k]} <HelpTip k={k} />
                       </div>
-                      <input type="number" min={1} max={30} className="j-num text-2xl my-2" aria-label={ABILITY_NAMES[k]}
-                        value={shownBase[k]} onChange={(e) => setScore(k, clampScore(parseInt(e.target.value)))} />
+                      {pool ? (
+                        <select className="j-num text-2xl my-2" aria-label={ABILITY_NAMES[k]} value={shownBase[k]}
+                          onChange={(e) => pickFromPool(k, parseInt(e.target.value, 10))}>
+                          {Array.from(new Set(pool)).sort((a, b) => b - a).map((v) => <option key={v} value={v}>{v}</option>)}
+                        </select>
+                      ) : scoreMethod === "pointbuy" ? (
+                        <div className="flex items-center justify-center gap-2 my-2">
+                          <button type="button" className="j-btn j-btn-ghost j-tap" aria-label={`Lower ${ABILITY_NAMES[k]}`}
+                            disabled={shownBase[k] <= POINT_BUY_MIN} onClick={() => setScore(k, shownBase[k] - 1)}>−</button>
+                          <span className="j-num text-2xl" aria-live="polite" aria-label={ABILITY_NAMES[k]}>{shownBase[k]}</span>
+                          <button type="button" className="j-btn j-btn-ghost j-tap" aria-label={`Raise ${ABILITY_NAMES[k]}`}
+                            disabled={!canRaisePointBuy(shownBase, k)} onClick={() => setScore(k, shownBase[k] + 1)}>+</button>
+                        </div>
+                      ) : (
+                        <ScoreInput className="j-num text-2xl my-2" ariaLabel={ABILITY_NAMES[k]} value={shownBase[k]}
+                          min={methodRange("manual").min} max={methodRange("manual").max} onCommit={(v) => setScore(k, v)} />
+                      )}
                       {bonus > 0 && <div className="text-[11px] text-[var(--color-muted)]">+{bonus} {fill?.race?.name} = {total}</div>}
                       <div className="j-glow-text text-lg">{fmtMod(abilityMod(total))}</div>
                     </div>
                   );
                 })}
               </div>
+              {!scoresOk && <p className="text-[var(--color-blood)] text-xs" role="alert">{scoresProblem}</p>}
               <p className="text-xs italic text-[var(--color-muted)] flex items-center gap-2">
                 The big number is the modifier you add to dice rolls. <HelpTip k="modifier" />
               </p>
@@ -738,9 +820,4 @@ function Field({ id, label, v, set, placeholder, list, help }: {
 
 function uniq(list: readonly string[]) {
   return Array.from(new Set(list));
-}
-
-function clampScore(n: number) {
-  if (!Number.isFinite(n)) return 10;
-  return Math.max(1, Math.min(30, n));
 }

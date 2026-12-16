@@ -35,6 +35,10 @@ export const FIELD_HELP = {
     title: "The standard set",
     text: "A fair, ready-made set of scores: 15, 14, 13, 12, 10 and 8. You put each one on a different ability. We put the best ones where your class needs them.",
   },
+  score_methods: {
+    title: "Ways to pick scores",
+    text: "Standard set: use 15, 14, 13, 12, 10 and 8 once each. Point buy: every score 8 to 15, spending up to 27 points. Roll dice: the app rolls 4d6 six times and drops the lowest die, and you place each roll. Type my own: for real dice at the table, 3 to 18. After your race's bonus a new character's scores stop at 20.",
+  },
   strength: { title: "Strength (STR)", text: "Muscle. Hitting with heavy weapons, lifting, climbing, jumping and grappling." },
   dexterity: { title: "Dexterity (DEX)", text: "Speed and balance. Bows, light weapons, sneaking, dodging. It also helps your Armor Class and who goes first in a fight." },
   constitution: { title: "Constitution (CON)", text: "Toughness. It adds to your hit points every level and helps you keep a spell going when you get hit." },
