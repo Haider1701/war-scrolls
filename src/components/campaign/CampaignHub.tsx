@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PartyNotes } from "./PartyNotes";
 import { useParty } from "./RecapVotes";
+import { FactionTracker } from "./FactionTracker";
 
 const db = supabase as any;
 
@@ -70,6 +71,7 @@ function PartyInspiration({ campaignId, isDm }: HubProps) {
 export const HUB_SECTIONS: Section[] = [
   { id: "notes", label: "📝 Party Notes", render: (p) => <PartyNotes {...p} /> },
   { id: "rewards", label: "✦ Inspiration", render: (p) => <PartyInspiration {...p} /> },
+  { id: "factions", label: "⚑ Factions", render: (p) => <FactionTracker campaignId={p.campaignId} isDm={p.isDm} /> },
 ];
 
 /**
