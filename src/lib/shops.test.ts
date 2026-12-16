@@ -15,6 +15,11 @@ describe("shops", () => {
     expect(parsePrice("12")).toBe(1200);
     expect(parsePrice("ten gold")).toBeNull();
     expect(parsePrice("-5")).toBeNull();
+    expect(parsePrice("2 gp 5 sp")).toBe(250);
+    expect(parsePrice("1 gp, 3 cp")).toBe(103);
+    expect(parsePrice("2 5 sp")).toBeNull();
+    expect(parsePrice("gp")).toBeNull();
+    expect(parsePrice(formatPrice(12345))).toBe(12345);
   });
   it("matches the server's rounding", () => {
     expect(buyPrice(1, 150, 1)).toBe(2);

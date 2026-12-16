@@ -10,12 +10,20 @@ export function formatPrice(cp: number): string {
   return formatCoins(fromCp(n, false)).replace(/, /g, " ");
 }
 
-/** Read "15 gp", "2.5gp", "3 sp", "7 cp", "1 pp" or a bare number (gold). Returns copper, or null. */
+/** Read "15 gp", "2.5gp", "2 gp 5 sp", "1 gp, 3 cp" or a bare number (gold). Returns copper, or null. */
 export function parsePrice(text: string): number | null {
-  const m = String(text ?? "").trim().toLowerCase().match(/^(\d+(?:\.\d+)?)\s*(pp|gp|ep|sp|cp)?$/);
-  if (!m) return null;
+  const t = String(text ?? "").trim().toLowerCase().replace(/,/g, " ");
+  if (!t) return null;
   const rate: Record<string, number> = { pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 };
-  const cp = Math.round(Number(m[1]) * rate[m[2] ?? "gp"]);
+  const parts = t.match(/\d+(?:\.\d+)?\s*(?:pp|gp|ep|sp|cp)?/g);
+  if (!parts || parts.join("").replace(/\s/g, "") !== t.replace(/\s/g, "")) return null;
+  if (parts.length > 1 && parts.some((p) => !/[a-z]$/.test(p))) return null;
+  let cp = 0;
+  for (const p of parts) {
+    const m = p.match(/^(\d+(?:\.\d+)?)\s*(pp|gp|ep|sp|cp)?$/)!;
+    cp += Number(m[1]) * rate[m[2] ?? "gp"];
+  }
+  cp = Math.round(cp);
   return Number.isFinite(cp) && cp <= 10_000_000_000 ? cp : null;
 }
 
