@@ -3,6 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { PartyNotes } from "./PartyNotes";
 import { useParty } from "./RecapVotes";
 import { FactionTracker } from "./FactionTracker";
+import { XpRewards } from "./XpRewards";
+import { CampaignTimeline } from "./CampaignTimeline";
+import { DowntimePanel } from "./DowntimePanel";
+import { Achievements } from "./Achievements";
+import { CalendarEvents } from "./CalendarEvents";
 
 const db = supabase as any;
 
@@ -71,7 +76,24 @@ function PartyInspiration({ campaignId, isDm }: HubProps) {
 export const HUB_SECTIONS: Section[] = [
   { id: "notes", label: "📝 Party Notes", render: (p) => <PartyNotes {...p} /> },
   { id: "rewards", label: "✦ Inspiration", render: (p) => <PartyInspiration {...p} /> },
-  { id: "factions", label: "⚑ Factions", render: (p) => <FactionTracker campaignId={p.campaignId} isDm={p.isDm} /> },
+  {
+    id: "factions",
+    label: "⚑ Factions",
+    render: (p) => <FactionTracker campaignId={p.campaignId} isDm={p.isDm} />,
+  },
+  { id: "xp", label: "⭐ XP", render: (p) => <XpRewards {...p} /> },
+  { id: "timeline", label: "📜 Timeline", render: (p) => <CampaignTimeline {...p} /> },
+  { id: "downtime", label: "🛠 Downtime", render: (p) => <DowntimePanel {...p} /> },
+  {
+    id: "badges",
+    label: "🏆 Badges",
+    render: (p) => <Achievements campaignId={p.campaignId} isDm={p.isDm} />,
+  },
+  {
+    id: "calendar",
+    label: "📅 Calendar",
+    render: (p) => <CalendarEvents campaignId={p.campaignId} isDm={p.isDm} />,
+  },
 ];
 
 /**

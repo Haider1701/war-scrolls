@@ -62,6 +62,7 @@ export type Character = {
   exhaustion_level?: number;
   condition_timers?: Record<string, { rounds: number | null; note?: string }>;
   inspiration?: boolean;
+  experience_points?: number;
   rest_reminders?: string[];
 };
 
