@@ -1,29 +1,68 @@
 /**
- * DM soundboard. Every sound is made live in the browser with the Web Audio API
- * (noise, filters and tones), so there are no audio files and nothing to license.
+ * DM soundboard. Two kinds of sound:
+ * - made live in the browser with the Web Audio API (noise, filters and tones), and
+ * - short recordings in /sounds (all CC0 or public domain, credited in soundLibrary.ts
+ *   and public/sounds/CREDITS.md). Recordings load only when tapped, then stay cached.
  * Sounds play on the DM's own device; share them through your speakers or voice chat.
  */
-export type SoundKind = "loop" | "once";
-export type SoundDef = { id: string; label: string; emoji: string; kind: SoundKind; group: "Ambience" | "Battle" | "Magic & events" };
+import { FILE_SOUNDS } from "./soundLibrary";
 
-export const SOUNDS: SoundDef[] = [
-  { id: "rain", label: "Rain", emoji: "🌧️", kind: "loop", group: "Ambience" },
-  { id: "storm", label: "Storm wind", emoji: "🌬️", kind: "loop", group: "Ambience" },
-  { id: "fire", label: "Campfire", emoji: "🔥", kind: "loop", group: "Ambience" },
-  { id: "tavern", label: "Tavern crowd", emoji: "🍺", kind: "loop", group: "Ambience" },
-  { id: "dungeon", label: "Dungeon drips", emoji: "💧", kind: "loop", group: "Ambience" },
-  { id: "waves", label: "Ocean waves", emoji: "🌊", kind: "loop", group: "Ambience" },
-  { id: "drone", label: "Eerie drone", emoji: "👻", kind: "loop", group: "Ambience" },
-  { id: "drums", label: "War drums", emoji: "🥁", kind: "loop", group: "Battle" },
-  { id: "clash", label: "Sword clash", emoji: "⚔️", kind: "once", group: "Battle" },
-  { id: "arrow", label: "Arrow", emoji: "🏹", kind: "once", group: "Battle" },
-  { id: "roar", label: "Monster roar", emoji: "🐉", kind: "once", group: "Battle" },
-  { id: "thunder", label: "Thunder", emoji: "⛈️", kind: "once", group: "Magic & events" },
-  { id: "spell", label: "Spell cast", emoji: "✨", kind: "once", group: "Magic & events" },
-  { id: "coins", label: "Coins", emoji: "🪙", kind: "once", group: "Magic & events" },
-  { id: "bell", label: "Bell toll", emoji: "🔔", kind: "once", group: "Magic & events" },
-  { id: "door", label: "Door knock", emoji: "🚪", kind: "once", group: "Magic & events" },
+export type SoundKind = "loop" | "once";
+export type SoundCategory = "Ambience" | "Monsters" | "Battle" | "Magic" | "People & places" | "Music";
+export const CATEGORIES: SoundCategory[] = ["Ambience", "Monsters", "Battle", "Magic", "People & places", "Music"];
+export type Credit = { title: string; author: string; source: string; url: string; licence: "CC0" | "Public domain" };
+export type SoundDef = {
+  id: string; label: string; emoji: string; kind: SoundKind; category: SoundCategory;
+  /** Extra words the search box matches. */
+  tags?: string[];
+  /** Recorded files (one is picked at random for one-shots). No files = made live in the browser. */
+  files?: string[];
+  /** Long music: streamed instead of loaded whole, so phones don't run out of memory. */
+  stream?: boolean;
+  credit?: Credit[];
+};
+
+export const SYNTH_SOUNDS: SoundDef[] = [
+  { id: "rain", label: "Rain", emoji: "🌧️", kind: "loop", category: "Ambience", tags: ["weather", "storm", "wet"] },
+  { id: "storm", label: "Storm wind", emoji: "🌬️", kind: "loop", category: "Ambience", tags: ["weather", "wind", "blizzard"] },
+  { id: "fire", label: "Campfire", emoji: "🔥", kind: "loop", category: "Ambience", tags: ["camp", "fireplace", "crackle"] },
+  { id: "tavern", label: "Tavern hum", emoji: "🍺", kind: "loop", category: "People & places", tags: ["inn", "crowd", "town"] },
+  { id: "dungeon", label: "Dungeon drips", emoji: "💧", kind: "loop", category: "Ambience", tags: ["cave", "water", "underground"] },
+  { id: "waves", label: "Soft waves", emoji: "🌊", kind: "loop", category: "Ambience", tags: ["sea", "beach", "ship", "coast"] },
+  { id: "drone", label: "Eerie drone", emoji: "👻", kind: "loop", category: "Ambience", tags: ["horror", "creepy", "tension", "undead"] },
+  { id: "drums", label: "Drum beat", emoji: "🥁", kind: "loop", category: "Battle", tags: ["march", "army", "orc", "music"] },
+  { id: "clash", label: "Sword clash", emoji: "⚔️", kind: "once", category: "Battle", tags: ["melee", "metal", "blade"] },
+  { id: "arrow", label: "Arrow", emoji: "🏹", kind: "once", category: "Battle", tags: ["bow", "ranged", "whoosh"] },
+  { id: "roar", label: "Simple roar", emoji: "🐉", kind: "once", category: "Monsters", tags: ["beast", "growl"] },
+  { id: "thunder", label: "Thunder", emoji: "⛈️", kind: "once", category: "Magic", tags: ["weather", "lightning", "storm"] },
+  { id: "spell", label: "Spell cast", emoji: "✨", kind: "once", category: "Magic", tags: ["magic", "chime", "heal"] },
+  { id: "coins", label: "Coins", emoji: "🪙", kind: "once", category: "People & places", tags: ["gold", "loot", "shop", "money"] },
+  { id: "bell", label: "Bell toll", emoji: "🔔", kind: "once", category: "People & places", tags: ["church", "temple", "town", "alarm"] },
+  { id: "door", label: "Door knock", emoji: "🚪", kind: "once", category: "People & places", tags: ["knock", "house"] },
 ];
+
+export const SOUNDS: SoundDef[] = [...SYNTH_SOUNDS, ...FILE_SOUNDS];
+
+/** Ready-made mixes: one tap starts several background sounds together. */
+export type Scene = { id: string; label: string; emoji: string; sounds: { id: string; volume: number }[] };
+export const SCENES: Scene[] = [
+  { id: "tavern-night", label: "Tavern night", emoji: "🍺", sounds: [{ id: "tavern", volume: 55 }, { id: "hearth", volume: 45 }, { id: "music-inn", volume: 40 }] },
+  { id: "dungeon-crawl", label: "Dungeon crawl", emoji: "🕯️", sounds: [{ id: "dungeon-air", volume: 60 }, { id: "drips", volume: 40 }] },
+  { id: "battle", label: "Battle", emoji: "⚔️", sounds: [{ id: "army-shout", volume: 55 }, { id: "war-drums-rec", volume: 60 }, { id: "music-battle", volume: 45 }] },
+  { id: "haunted-crypt", label: "Haunted crypt", emoji: "👻", sounds: [{ id: "haunted", volume: 60 }, { id: "dread", volume: 45 }] },
+  { id: "forest-camp", label: "Forest camp", emoji: "🏕️", sounds: [{ id: "crickets", volume: 50 }, { id: "fire", volume: 50 }, { id: "music-flute", volume: 35 }] },
+  { id: "market-day", label: "Market day", emoji: "🛒", sounds: [{ id: "market", volume: 60 }, { id: "music-fair", volume: 35 }] },
+  { id: "storm-at-sea", label: "Storm at sea", emoji: "⛵", sounds: [{ id: "sea-waves", volume: 65 }, { id: "rain-rec", volume: 55 }, { id: "wind-rec", volume: 45 }] },
+  { id: "swamp-trek", label: "Swamp trek", emoji: "🐸", sounds: [{ id: "swamp", volume: 60 }, { id: "birds", volume: 25 }] },
+];
+
+/** Search by name, category or tag words. All words must match. */
+export function matchesSearch(s: SoundDef, query: string): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = [s.label, s.category, ...(s.tags ?? [])].join(" ").toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
 
 export const SOUND_IDS = new Set(SOUNDS.map((s) => s.id));
 
@@ -66,21 +105,60 @@ export function drumBar(bpm: number): { at: number; strong: boolean }[] {
 type Ctx = AudioContext;
 type Stop = () => void;
 
+export type EngineOptions = {
+  /** Every sound the engine may play (defaults to SOUNDS). */
+  sounds?: SoundDef[];
+  /** Fetch and decode a recording. Default: fetch + decodeAudioData. */
+  load?: (url: string) => Promise<AudioBuffer>;
+  /** Make an <audio> element for streamed music. Default: new Audio(url). */
+  makeAudio?: (url: string) => HTMLAudioElement;
+  /** Called when a recording finishes loading or fails, so the screen can update. */
+  onChange?: () => void;
+  /** How many decoded recordings to keep in memory (older ones are dropped). */
+  cacheSize?: number;
+};
+
+type Loop = { gain: GainNode; stop: Stop; loading: boolean };
+
 export class SoundEngine {
   private ctx: Ctx;
   private master: GainNode;
   private noise: AudioBuffer | null = null;
-  private loops = new Map<string, { gain: GainNode; stop: Stop }>();
+  private loops = new Map<string, Loop>();
   private rand = rng(Date.now());
+  private defs: Map<string, SoundDef>;
+  private loadFile: (url: string) => Promise<AudioBuffer>;
+  private makeAudio: (url: string) => HTMLAudioElement;
+  private onChange: () => void;
+  private cacheSize: number;
+  private buffers = new Map<string, Promise<AudioBuffer>>();
+  private oneShots = new Set<string>();
+  /** Sounds that failed to load last time they were tapped. */
+  readonly failed = new Set<string>();
 
-  constructor(ctx: Ctx) {
+  constructor(ctx: Ctx, opts: EngineOptions = {}) {
     this.ctx = ctx;
     this.master = ctx.createGain();
     this.master.gain.value = 0.6;
     this.master.connect(ctx.destination);
+    this.defs = new Map((opts.sounds ?? SOUNDS).map((s) => [s.id, s]));
+    this.loadFile = opts.load ?? ((url) => fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`Couldn't load ${url}`);
+      return r.arrayBuffer();
+    }).then((data) => new Promise<AudioBuffer>((res, rej) => {
+      // Callback form, so older Safari works too.
+      const p = this.ctx.decodeAudioData(data, res, rej) as unknown as Promise<AudioBuffer> | undefined;
+      p?.catch?.(rej);
+    })));
+    this.makeAudio = opts.makeAudio ?? ((url) => { const a = new Audio(url); a.preload = "auto"; return a; });
+    this.onChange = opts.onChange ?? (() => {});
+    this.cacheSize = opts.cacheSize ?? 24;
   }
 
+  /** Background sounds that are on (including ones still loading). */
   get playing(): string[] { return [...this.loops.keys()]; }
+  /** Sounds still downloading. */
+  get loading(): string[] { return [...this.loops.entries()].filter(([, l]) => l.loading).map(([id]) => id).concat([...this.oneShots]); }
 
   setMaster(v: number) { this.master.gain.value = sliderToGain(v); }
 
@@ -94,14 +172,42 @@ export class SoundEngine {
   /** Start a loop, or stop it if it's already on. Returns true when now playing. */
   toggle(id: string, volume = 70): boolean {
     if (this.loops.has(id)) { this.stop(id); return false; }
-    const def = SOUNDS.find((s) => s.id === id);
+    return this.start(id, volume);
+  }
+
+  /** Start a loop if it isn't on yet. Returns true when playing. */
+  start(id: string, volume = 70): boolean {
+    if (this.loops.has(id)) { this.setVolume(id, volume); return true; }
+    const def = this.defs.get(id);
     if (!def || def.kind !== "loop") return false;
     void this.ctx.resume?.();
+    this.failed.delete(id);
     const gain = this.ctx.createGain();
     gain.gain.value = sliderToGain(volume);
     gain.connect(this.master);
-    const stop = this.startLoop(id, gain);
-    this.loops.set(id, { gain, stop });
+    if (!def.files?.length) {
+      this.loops.set(id, { gain, stop: this.startLoop(id, gain), loading: false });
+    } else if (def.stream) {
+      this.loops.set(id, { gain, stop: this.startStream(id, def.files[0], gain), loading: false });
+    } else {
+      const entry: Loop = { gain, stop: () => {}, loading: true };
+      this.loops.set(id, entry);
+      this.buffer(def.files[0]).then((buf) => {
+        if (this.loops.get(id) !== entry) return; // stopped while loading
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        src.connect(gain); src.start();
+        entry.stop = () => src.stop();
+        entry.loading = false;
+        this.onChange();
+      }, () => {
+        if (this.loops.get(id) !== entry) return;
+        this.loops.delete(id);
+        try { gain.disconnect(); } catch { /* fine */ }
+        this.failed.add(id);
+        this.onChange();
+      });
+    }
     return true;
   }
 
@@ -115,14 +221,44 @@ export class SoundEngine {
 
   stopAll() { for (const id of [...this.loops.keys()]) this.stop(id); }
 
-  /** Play a one-shot sound effect. */
+  /** Swap to a scene: stops other background sounds and starts the scene's. Returns the volumes used. */
+  playScene(scene: Scene): Record<string, number> {
+    const keep = new Set(scene.sounds.map((s) => s.id));
+    for (const id of [...this.loops.keys()]) if (!keep.has(id)) this.stop(id);
+    const vols: Record<string, number> = {};
+    for (const s of scene.sounds) if (this.start(s.id, s.volume)) vols[s.id] = s.volume;
+    return vols;
+  }
+
+  /** Play a one-shot sound effect. Sounds can overlap. */
   play(id: string, volume = 80) {
-    const def = SOUNDS.find((s) => s.id === id);
+    const def = this.defs.get(id);
     if (!def || def.kind !== "once") return;
     void this.ctx.resume?.();
+    this.failed.delete(id);
     const gain = this.ctx.createGain();
     gain.gain.value = sliderToGain(volume);
     gain.connect(this.master);
+    if (def.files?.length) {
+      const file = def.files[Math.floor(this.rand() * def.files.length) % def.files.length];
+      const known = this.buffers.has(file);
+      if (!known) { this.oneShots.add(id); }
+      this.buffer(file).then((buf) => {
+        if (!known) { this.oneShots.delete(id); this.onChange(); }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        // A touch of pitch change so repeated hits don't sound identical.
+        if (src.playbackRate) src.playbackRate.value = 0.94 + this.rand() * 0.12;
+        src.connect(gain); src.start();
+        src.onended = () => { try { gain.disconnect(); } catch { /* fine */ } };
+      }, () => {
+        this.oneShots.delete(id);
+        this.failed.add(id);
+        try { gain.disconnect(); } catch { /* fine */ }
+        this.onChange();
+      });
+      return;
+    }
     const t = this.ctx.currentTime + 0.02;
     const fx: Record<string, () => void> = {
       clash: () => { this.metal(gain, t, [1180, 1730, 2650, 3420], 0.9); this.metal(gain, t + 0.09, [990, 1560, 2380], 0.5); this.burst(gain, t, 0.05, 6000, 0.5); },
@@ -136,6 +272,28 @@ export class SoundEngine {
     };
     fx[id]?.();
     setTimeout(() => { try { gain.disconnect(); } catch { /* fine */ } }, 6000);
+  }
+
+  /** Load (once) and keep a decoded recording; drops the oldest when the cache is full. */
+  private buffer(url: string): Promise<AudioBuffer> {
+    const hit = this.buffers.get(url);
+    if (hit) { this.buffers.delete(url); this.buffers.set(url, hit); return hit; }
+    const p = this.loadFile(url);
+    this.buffers.set(url, p);
+    p.catch(() => { if (this.buffers.get(url) === p) this.buffers.delete(url); });
+    while (this.buffers.size > this.cacheSize) this.buffers.delete(this.buffers.keys().next().value as string);
+    return p;
+  }
+
+  /** Long music plays from an <audio> element routed through the volume controls. */
+  private startStream(id: string, url: string, out: GainNode): Stop {
+    const audio = this.makeAudio(url);
+    audio.loop = true;
+    let node: MediaElementAudioSourceNode | null = null;
+    try { node = this.ctx.createMediaElementSource(audio); node.connect(out); } catch { node = null; }
+    const p = audio.play();
+    p?.catch?.(() => { if (this.loops.has(id)) { this.stop(id); this.failed.add(id); this.onChange(); } });
+    return () => { audio.pause(); try { node?.disconnect(); } catch { /* fine */ } audio.removeAttribute("src"); audio.load?.(); };
   }
 
   // ---- building blocks ----

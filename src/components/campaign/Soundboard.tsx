@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
-import { SOUNDS, SoundEngine, type SoundDef } from "@/lib/soundboard";
-
-const GROUPS: SoundDef["group"][] = ["Ambience", "Battle", "Magic & events"];
+import { useEffect, useMemo, useState } from "react";
+import { CATEGORIES, SCENES, SOUNDS, SoundEngine, matchesSearch, type Credit, type Scene, type SoundCategory, type SoundDef } from "@/lib/soundboard";
 
 /**
- * DM soundboard. Every sound is made live in the browser with the Web Audio API,
- * so there are no audio files to download and nothing to license.
+ * DM soundboard. Some sounds are made live in the browser (Web Audio); the rest are
+ * small CC0 recordings in /sounds that load the first time they're tapped.
  * Sound plays from the DM's own device (put it near a speaker).
  */
 
@@ -14,78 +12,139 @@ const GROUPS: SoundDef["group"][] = ["Ambience", "Battle", "Magic & events"];
 let sharedCtx: AudioContext | null = null;
 let sharedEngine: SoundEngine | null = null;
 let sharedMaster = 70;
-const listeners = new Set<(ids: string[]) => void>();
-const announce = () => { const ids = sharedEngine?.playing ?? []; listeners.forEach((l) => l(ids)); };
+const sharedVolumes: Record<string, number> = {};
+const listeners = new Set<() => void>();
+const announce = () => listeners.forEach((l) => l());
 
 function getEngine(): SoundEngine | null {
   if (sharedEngine) return sharedEngine;
   const AC: typeof AudioContext | undefined = typeof window !== "undefined" ? (window.AudioContext ?? (window as any).webkitAudioContext) : undefined;
   if (!AC) return null;
   sharedCtx = new AC();
-  sharedEngine = new SoundEngine(sharedCtx);
+  sharedEngine = new SoundEngine(sharedCtx, { onChange: announce });
   sharedEngine.setMaster(sharedMaster);
   return sharedEngine;
 }
 export function stopAllSounds() { sharedEngine?.stopAll(); announce(); }
 
-function usePlaying(): string[] {
-  const [ids, setIds] = useState<string[]>(() => sharedEngine?.playing ?? []);
-  useEffect(() => { listeners.add(setIds); return () => { listeners.delete(setIds); }; }, []);
-  return ids;
+type EngineState = { playing: string[]; loading: string[]; failed: string[] };
+const readState = (): EngineState => ({
+  playing: sharedEngine?.playing ?? [],
+  loading: sharedEngine?.loading ?? [],
+  failed: sharedEngine ? [...sharedEngine.failed] : [],
+});
+
+function useEngineState(): EngineState {
+  const [state, setState] = useState<EngineState>(readState);
+  useEffect(() => { const l = () => setState(readState()); listeners.add(l); return () => { listeners.delete(l); }; }, []);
+  return state;
 }
+
+const BY_ID = new Map(SOUNDS.map((s) => [s.id, s]));
 
 /** Small bar that shows while background sounds play, on any DM tab. */
 export function SoundsPlayingBar({ onOpen }: { onOpen?: () => void }) {
-  const playing = usePlaying();
+  const { playing } = useEngineState();
   if (!playing.length) return null;
-  const names = playing.map((id) => SOUNDS.find((s) => s.id === id)?.label ?? id).join(", ");
+  const names = playing.map((id) => BY_ID.get(id)?.label ?? id).join(", ");
   return <div className="fixed bottom-3 left-3 z-[70] flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-[rgba(201,162,39,.4)] bg-[rgba(20,12,6,.92)] px-3 py-1.5 text-xs shadow-lg" role="status">
     <button className="truncate text-left" onClick={onOpen} title="Open the soundboard">🎵 {names}</button>
     <button className="j-btn !py-0.5 !px-2 text-xs" onClick={stopAllSounds} aria-label="Stop all sounds">⏹</button>
   </div>;
 }
 
+function hint(s: SoundDef, on: boolean, loading: boolean, failed: boolean): string {
+  if (failed) return "Couldn't load, tap to try again";
+  if (loading) return "Loading…";
+  if (s.kind === "loop") return on ? "Playing · tap to stop" : s.stream ? "Music · tap to play" : "Background · tap to play";
+  return "Tap to play once";
+}
+
+/** Every recording's source, once each, for the credits list. */
+function allCredits(): Credit[] {
+  const seen = new Map<string, Credit>();
+  for (const s of SOUNDS) for (const c of s.credit ?? []) seen.set(c.url, c);
+  return [...seen.values()].sort((a, b) => a.title.localeCompare(b.title));
+}
+
 export function Soundboard() {
-  const playing = usePlaying();
-  const [volumes, setVolumes] = useState<Record<string, number>>({});
+  const { playing, loading, failed } = useEngineState();
+  const [volumes, setVolumes] = useState<Record<string, number>>(() => ({ ...sharedVolumes }));
   const [master, setMaster] = useState(sharedMaster);
   const [flash, setFlash] = useState<string | null>(null);
   const [unsupported, setUnsupported] = useState(false);
-  const engine = { get current() { return sharedEngine; } };
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState<SoundCategory | "All">("All");
+  const credits = useMemo(allCredits, []);
+
+  const shown = SOUNDS.filter((s) => (cat === "All" || s.category === cat) && matchesSearch(s, query));
+  const groups = (cat === "All" ? CATEGORIES : [cat]).map((c) => ({ c, list: shown.filter((s) => s.category === c) })).filter((g) => g.list.length);
 
   const vol = (id: string, kind: "loop" | "once") => volumes[id] ?? (kind === "loop" ? 60 : 80);
+  function setVol(id: string, v: number) { sharedVolumes[id] = v; setVolumes((x) => ({ ...x, [id]: v })); }
   function press(s: SoundDef) {
     const e = getEngine();
     if (!e) { setUnsupported(true); return; }
-    if (s.kind === "loop") { e.toggle(s.id, vol(s.id, "loop")); announce(); }
+    if (s.kind === "loop") e.toggle(s.id, vol(s.id, "loop"));
     else { e.play(s.id, vol(s.id, "once")); setFlash(s.id); window.setTimeout(() => setFlash((f) => f === s.id ? null : f), 400); }
+    announce();
   }
-  function changeVolume(id: string, v: number) {
-    setVolumes((x) => ({ ...x, [id]: v }));
-    engine.current?.setVolume(id, v);
+  function changeVolume(id: string, v: number) { setVol(id, v); sharedEngine?.setVolume(id, v); }
+  function scene(sc: Scene) {
+    const e = getEngine();
+    if (!e) { setUnsupported(true); return; }
+    const vols = e.playScene(sc);
+    Object.entries(vols).forEach(([id, v]) => setVol(id, v));
+    announce();
   }
-  function stopAll() { stopAllSounds(); }
+  const sceneOn = (sc: Scene) => playing.length === sc.sounds.length && sc.sounds.every((s) => playing.includes(s.id));
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">🎵 Soundboard</h3><p className="text-xs text-[var(--color-muted)]">One tap for rain, a tavern or a battle. Background sounds keep going until you tap them again. Sounds play from this device.</p></div>
-      <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]">Volume<input type="range" min={0} max={100} value={master} aria-label="Main volume" onChange={(e) => { const v = Number(e.target.value); setMaster(v); sharedMaster = v; engine.current?.setMaster(v); }}/></label>
-      <button className="j-btn" onClick={stopAll} disabled={!playing.length}>⏹ Stop all</button>
+      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">🎵 Soundboard</h3><p className="text-xs text-[var(--color-muted)]">Monsters, battle, crowds, music and weather. Background sounds and music keep going until you tap them again, and you can play several at once. Sounds play from this device.</p></div>
+      <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]">Volume<input type="range" className="accent-[var(--color-ember)]" min={0} max={100} value={master} aria-label="Main volume" onChange={(e) => { const v = Number(e.target.value); setMaster(v); sharedMaster = v; sharedEngine?.setMaster(v); }}/></label>
+      <button className="j-btn" onClick={stopAllSounds} disabled={!playing.length}>⏹ Stop all</button>
     </div>
     {unsupported && <div className="j-affliction text-sm" role="alert">This browser can't play sounds. Try Chrome, Edge, Firefox or Safari.</div>}
-    {GROUPS.map((g) => <div key={g} className="space-y-2">
-      <div className="text-[10px] uppercase text-[var(--color-muted)]">{g}</div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{SOUNDS.filter((s) => s.group === g).map((s) => {
+
+    <div className="space-y-2">
+      <div className="text-[10px] uppercase text-[var(--color-muted)]">Scenes · one tap sets the mood</div>
+      <div className="flex gap-2 overflow-x-auto pb-1">{SCENES.map((sc) => {
+        const on = sceneOn(sc);
+        return <button key={sc.id} className={`j-btn shrink-0 !px-3 ${on ? "!border-[var(--color-ember)] shadow-[0_0_12px_rgba(255,106,0,.35)]" : ""}`} aria-pressed={on} onClick={() => on ? stopAllSounds() : scene(sc)}>
+          <span aria-hidden>{sc.emoji}</span> {sc.label}
+        </button>;
+      })}</div>
+    </div>
+
+    <div className="flex flex-wrap items-center gap-2">
+      <input type="search" className="j-input flex-1 min-w-[10rem]" placeholder="Search: dragon, flute, rain…" aria-label="Search sounds" value={query} onChange={(e) => setQuery(e.target.value)}/>
+      <div className="flex gap-1 overflow-x-auto" role="group" aria-label="Sound type">
+        {(["All", ...CATEGORIES] as const).map((c) => <button key={c} className={`j-btn shrink-0 !py-1 !px-2 text-xs ${cat === c ? "!border-[var(--color-ember)] !text-[var(--color-ember)]" : ""}`} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}
+      </div>
+    </div>
+
+    {!groups.length && <p className="text-sm text-[var(--color-muted)]">No sounds match "{query}".</p>}
+    {groups.map(({ c, list }) => <div key={c} className="space-y-2">
+      <div className="text-[10px] uppercase text-[var(--color-muted)]">{c} · {list.length}</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{list.map((s) => {
         const on = playing.includes(s.id);
+        const isLoading = loading.includes(s.id);
+        const isFailed = failed.includes(s.id);
         return <div key={s.id} className={`j-card !p-2 flex flex-col gap-1 ${on ? "!border-[var(--color-ember)] shadow-[0_0_14px_rgba(255,106,0,.35)]" : ""} ${flash === s.id ? "scale-[.97]" : ""} transition-transform`}>
-          <button className="flex items-center gap-2 text-left" onClick={() => press(s)} aria-pressed={s.kind === "loop" ? on : undefined}>
-            <span className="text-2xl" aria-hidden>{s.emoji}</span>
-            <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{s.label}</span><span className="block text-[10px] text-[var(--color-muted)]">{s.kind === "loop" ? (on ? "Playing · tap to stop" : "Background · tap to play") : "Tap to play once"}</span></span>
+          <button className="flex items-center gap-2 text-left" onClick={() => press(s)} aria-pressed={s.kind === "loop" ? on : undefined} aria-busy={isLoading || undefined}>
+            <span className={`text-2xl ${isLoading ? "animate-pulse" : ""}`} aria-hidden>{s.emoji}</span>
+            <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{s.label}</span><span className={`block text-[10px] ${isFailed ? "text-[var(--color-blood,#c0392b)]" : "text-[var(--color-muted)]"}`}>{hint(s, on, isLoading, isFailed)}</span></span>
           </button>
-          <input type="range" min={0} max={100} value={vol(s.id, s.kind)} aria-label={`${s.label} volume`} onChange={(e) => changeVolume(s.id, Number(e.target.value))}/>
+          <input type="range" className="accent-[var(--color-ember)]" min={0} max={100} value={vol(s.id, s.kind)} aria-label={`${s.label} volume`} onChange={(e) => changeVolume(s.id, Number(e.target.value))}/>
         </div>;
       })}</div>
     </div>)}
-    <p className="text-[10px] text-[var(--color-muted)]">Where the sounds come from: Ember Chronicle makes every sound itself in your browser from noise and tones (Web Audio). No recordings are used, so there's nothing to credit or license.</p>
+
+    <details className="text-[11px] text-[var(--color-muted)]">
+      <summary className="cursor-pointer">Where the sounds come from</summary>
+      <p className="mt-2">Some sounds are made live in your browser. The recordings are all free to use (CC0, public domain) and load only when you tap them. Thanks to these creators:</p>
+      <ul className="mt-1 list-disc pl-5 space-y-0.5">{credits.map((c) => <li key={c.url}><a className="underline" href={c.url} target="_blank" rel="noreferrer noopener">{c.title}</a> by {c.author} ({c.licence}, {c.source})</li>)}</ul>
+    </details>
   </section>;
 }
