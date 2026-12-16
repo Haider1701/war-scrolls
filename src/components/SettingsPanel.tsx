@@ -13,6 +13,7 @@ import { PlayerNotifications } from "./PlayerNotifications";
 import { ExportPdfModal } from "./pdf/ExportPdfModal";
 import { backupFileName } from "@/lib/characterBackup";
 import { downloadJson, exportCharacter } from "@/lib/characterBackupIo";
+import { TEXT_SIZES, applyTextSize, readTextSize, type TextSize } from "@/lib/a11y";
 
 const db = supabase as any;
 
@@ -46,6 +47,7 @@ export function SettingsPanel({
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
 
   const activeChar = characters.find((c) => c.id === activeCharacterId) ?? null;
+  const [textSize, setTextSize] = useState<TextSize>(() => readTextSize());
 
 
   useEffect(() => {
@@ -224,6 +226,25 @@ export function SettingsPanel({
           </section>
 
 
+          {/* READING */}
+          <section>
+            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2" id="text-size-label">Text size (this device)</div>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="text-size-label">
+              {TEXT_SIZES.map((t) => (
+                <button
+                  key={t.id}
+                  role="radio"
+                  aria-checked={textSize === t.id}
+                  className={`j-btn ${textSize === t.id ? "" : "j-btn-ghost"}`}
+                  style={{ fontSize: `${t.scale}rem` }}
+                  onClick={() => { setTextSize(t.id); applyTextSize(t.id); }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </section>
+
           {/* JOURNAL THEME */}
           <section>
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2">Journal Theme (this character)</div>
@@ -278,7 +299,7 @@ export function SettingsPanel({
                           <div className="text-[10px] text-[var(--color-muted)] truncate">{pair.label}</div>
                         </div>
                         <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => loadFromLibrary(t)}>Apply</button>
-                        <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => deleteFromLibrary(t.id)}>✕</button>
+                        <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => deleteFromLibrary(t.id)} aria-label={`Delete theme ${t.name}`} title="Delete theme">✕</button>
                       </div>
                     );
                   })}

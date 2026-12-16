@@ -107,7 +107,7 @@ export function CharacterGallery({
                 {!img.is_primary && (
                   <button className="text-[10px] j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimary(img)}>Make Cover</button>
                 )}
-                <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => remove(img)}>✕</button>
+                <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => remove(img)} aria-label="Remove picture" title="Remove picture">✕</button>
               </div>
             )}
           </div>

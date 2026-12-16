@@ -72,7 +72,7 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
                 🗺️ View on Map
               </button>
             )}
-            {!readOnly && <button className="text-[var(--color-blood)]" onClick={() => remove(s.id)}>✕</button>}
+            {!readOnly && <button className="text-[var(--color-blood)]" onClick={() => remove(s.id)} aria-label="Remove session" title="Remove session">✕</button>}
           </div>
 
           <div className="space-y-1 mb-3">

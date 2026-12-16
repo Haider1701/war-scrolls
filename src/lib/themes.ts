@@ -60,7 +60,7 @@ export const DEFAULT_CUSTOM: CustomTheme = {
     flame: "#ffb830",
     flame2: "#ffd060",
     ink: "#f0d8a8",
-    muted: "#a8844f",
+    muted: "#b38f5a",
     blood: "#c43030",
     border: "#ff6a00",
   },

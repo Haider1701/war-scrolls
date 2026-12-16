@@ -162,7 +162,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
           </div>
         )}
       </div>
-      {!readOnly && <button className="text-[var(--color-blood)] text-xs self-start" onClick={() => removeNpc(n.id)}>✕</button>}
+      {!readOnly && <button className="text-[var(--color-blood)] text-xs self-start" onClick={() => removeNpc(n.id)} aria-label="Remove NPC" title="Remove NPC">✕</button>}
     </div>
   );
 

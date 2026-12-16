@@ -173,7 +173,7 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
                     <>
                       <div className="flex justify-between gap-2">
                         <input className="j-input j-glow-text" style={{ fontFamily: "var(--font-uncial)" }} value={s.name} onChange={(e) => updateSpell(s, { name: e.target.value })} />
-                        <button className="text-[var(--color-blood)] text-xs" onClick={() => removeSpell(s.id)}>✕</button>
+                        <button className="text-[var(--color-blood)] text-xs" onClick={() => removeSpell(s.id)} aria-label={`Remove spell ${s.name ?? ""}`} title="Remove spell">✕</button>
                       </div>
                       <select className="j-input mt-1 italic text-sm bg-[var(--color-coal)]" value={s.school} onChange={(e) => updateSpell(s, { school: e.target.value })}>
                         <option value="">(school)</option>
