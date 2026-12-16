@@ -13,7 +13,8 @@ import { SKILL_HELP, type HelpKey } from "@/lib/fieldHelp";
 import { ScoreInput } from "@/components/ScoreInput";
 import { useToast } from "@/components/Toast";
 import { friendlyError } from "@/lib/friendlyError";
-import { SCORE_CEILING, SCORE_FLOOR, sheetScoreCap } from "@/lib/abilityScores";
+import { SCORE_CEILING, SCORE_FLOOR, canUseQuickStats, sheetScoreCap } from "@/lib/abilityScores";
+import { QuickStatsPanel } from "@/components/QuickStatsPanel";
 
 const db = supabase as any;
 
@@ -180,6 +181,12 @@ export function StatsTab({ character, onChange, readOnly }: {
       </div>
 
       <ClassResourcesPanel characterId={character.id} readOnly={readOnly} />
+
+      {!readOnly && canUseQuickStats({
+        isNpc: character.character_type === "npc", classLevel: character.class_level, classLevel2: character.class_level_2,
+      }) && (
+        <QuickStatsPanel character={character} abilities={abilities} onSaved={setAbilities} />
+      )}
 
       <div className="grid grid-cols-3 gap-3">
         {ABILITY_META.map(({ key, label, emoji }) => {

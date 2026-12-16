@@ -25,6 +25,7 @@ import {
   METHOD_LABELS, POINT_BUY_BUDGET, POINT_BUY_MAX, POINT_BUY_MIN, POINT_BUY_START, assignFromPool, canRaisePointBuy,
   clampBase, isValidBase, methodRange, pointsLeft, rollSixAbilities, spreadPool, type AbilityRoll, type ScoreMethod,
 } from "@/lib/abilityScores";
+import { RollDetail } from "@/components/RollDetail";
 import { STANDARD_ARRAY } from "@/lib/characterRules";
 import { ScoreInput } from "./ScoreInput";
 
@@ -516,10 +517,18 @@ export function CreateWizard({
                   Points left: <span className="j-glow-text text-lg">{pointsLeft(shownBase)}</span> of {POINT_BUY_BUDGET}
                 </p>
               )}
-              {scoreMethod === "rolled" && rolls && (
+              {scoreMethod === "standard" && (
                 <p className="text-sm text-[var(--color-muted)]">
-                  Your rolls (4d6, lowest die dropped): {rolls.map((r) => r.total).join(", ")}. You get one roll per character.
+                  15, 14, 13, 12, 10 and 8, each used once. Change any box to swap two scores.
                 </p>
+              )}
+              {scoreMethod === "rolled" && rolls && (
+                <div className="space-y-1">
+                  <p className="text-sm text-[var(--color-muted)]">
+                    All six rolled for you (4d6, lowest die dropped). You get one set per character. Change any box to swap two scores.
+                  </p>
+                  <RollDetail rolls={rolls} />
+                </div>
               )}
               {scoreMethod === "manual" && (
                 <p className="text-sm text-[var(--color-muted)]">
