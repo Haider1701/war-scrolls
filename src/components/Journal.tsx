@@ -32,6 +32,8 @@ import { PartyAlertWatcher } from "@/components/party/PartyAlertWatcher";
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { PlayerLiveBanner } from "@/components/live/LiveEntry";
 import { lazyNamed } from "@/lib/lazyNamed";
+import { PageSidebar, type SidebarItem } from "@/components/nav/PageSidebar";
+import { groupTabs, navOrder, useNavLayout } from "@/lib/navLayout";
 
 // Tabs other than the cover and stats load their code the first time they open.
 const TableModeTab = lazyNamed(() => import("@/components/tabs/TableModeTab"), "TableModeTab");
@@ -83,6 +85,18 @@ const TABS = [
   { id: "rules", label: "📖 Rules" },
 ];
 
+/** How the sidebar groups the journal's pages (tablets and laptops). */
+const SIDEBAR_GROUPS = [
+  { title: "Character", ids: ["cover", "stats", "spells", "backstory", "story", "npcs", "companions", "crafting", "notes"] },
+  { title: "At the table", ids: ["table", "dice", "combat", "battle", "map", "sessions", "rules"] },
+  { title: "Campaign", ids: ["party", "quests", "hub", "schedule", "handouts", "chat", "rolls", "loot", "shops", "lore", "homebrew", "chronicle"] },
+];
+/** Icons for pages whose tab name has none. */
+const SIDEBAR_ICONS: Record<string, string> = {
+  cover: "📘", stats: "📊", backstory: "🪶", spells: "✨", sessions: "🕯️", npcs: "🎒", notes: "📝",
+  dice: "🎯", map: "🗺️", party: "🛡️", combat: "🗡️", chronicle: "📓",
+};
+
 /** Pages of the character sheet itself, where "what's missing" and the DM's review show. */
 const SHEET_TABS = new Set(["cover", "stats", "spells", "npcs"]);
 
@@ -130,6 +144,18 @@ export function Journal({
   const burgerRef = useRef<HTMLButtonElement>(null);
   const tabRowRef = useRef<HTMLDivElement>(null);
   useSelectedTabVisible(tabRowRef, tab);
+  const navLayout = useNavLayout();
+  const sideNav = navLayout === "side";
+  // The sidebar sticks just under the header, whose height changes with the screen.
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerH, setHeaderH] = useState(64);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setHeaderH(Math.round(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
 
 
@@ -162,6 +188,19 @@ export function Journal({
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
     ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "hub", label: "🏰 Campaign Hub" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "shops", label: "🛒 Shops" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "chat", label: "💬 Party Chat" }, { id: "rolls", label: "🎲 Rolls" }] : []),
   ];
+
+  const sideGroups = groupTabs<SidebarItem>(
+    tabs.map((t) => ({
+      ...t,
+      icon: SIDEBAR_ICONS[t.id],
+      badge: t.id === "handouts" && unreadHandouts > 0
+        ? <span className="inline-block h-2 w-2 rounded-full bg-[var(--color-blood)]" aria-label={`${unreadHandouts} unread handouts`} />
+        : undefined,
+    })),
+    SIDEBAR_GROUPS,
+  );
+  // Pages turn forwards or back by where they sit in the list you see.
+  const pageOrder = sideNav ? navOrder(sideGroups) : tabs.map((t) => t.id);
 
   // Does this character's DM have an active campaign map?
   useEffect(() => {
@@ -273,7 +312,7 @@ export function Journal({
       return;
     }
     if (id === tab) return;
-    setTurnDir(turnDirection(tabs.map((t) => t.id), tab, id));
+    setTurnDir(turnDirection(pageOrder, tab, id));
     setTab(id);
     // Start the new page at its top, like opening a fresh page of the book.
     if (window.scrollY > 0) window.scrollTo({ top: 0 });
@@ -287,9 +326,9 @@ export function Journal({
   }
 
   function turnRelative(delta: number) {
-    const i = tabs.findIndex((t) => t.id === tab);
-    const next = tabs[Math.max(0, Math.min(tabs.length - 1, i + delta))];
-    if (next.id !== tab) go(next.id);
+    const i = pageOrder.indexOf(tab);
+    const next = pageOrder[Math.max(0, Math.min(pageOrder.length - 1, i + delta))];
+    if (next && next !== tab) go(next);
   }
 
   // Keyboard arrows in preview mode
@@ -354,7 +393,7 @@ export function Journal({
     return null;
   }
 
-  const tabIdx = tabs.findIndex((t) => t.id === tab);
+  const tabIdx = pageOrder.indexOf(tab);
 
   if (codexOpen) {
     return <Suspense fallback={<TabLoading />}><Codex character={character} onClose={() => setCodexOpen(false)} /></Suspense>;
@@ -383,7 +422,7 @@ export function Journal({
       {campaignIds[0] && <PartyAlertWatcher campaignId={campaignIds[0]} userId={userId} isDm={false} />}
       {hasCampaign && <ChatToastWatcher campaignIds={campaignIds} userId={userId} paused={tab === "chat"} />}
       {hasMap && <PartyMiniMapDock campaignIds={campaignIds} hidden={tab === "map" || tab === "battle"} onOpenMap={() => go("map")} />}
-      <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
+      <header ref={headerRef} className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
           <div className="j-h text-lg md:text-xl shrink-0 j-glow-text hidden sm:block">Ember Codex</div>
 
@@ -480,7 +519,7 @@ export function Journal({
         )}
         <div
           ref={tabRowRef}
-          className="max-w-6xl mx-auto px-3 md:px-4 flex gap-1 overflow-x-auto scrollbar-thin"
+          className={`max-w-6xl mx-auto px-3 md:px-4 flex gap-1 overflow-x-auto scrollbar-thin ${sideNav ? "md:hidden" : ""}`}
           role="tablist"
           aria-label="Journal pages"
           onKeyDown={onTabListKeyDown}
@@ -502,7 +541,17 @@ export function Journal({
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto p-3 md:p-8">
+      <div className={sideNav ? "md:flex md:items-start" : ""}>
+      {sideNav && (
+        <PageSidebar
+          label="Journal pages"
+          groups={sideGroups}
+          active={menuPage ? null : tab}
+          onSelect={go}
+          top={headerH}
+        />
+      )}
+      <main className={`max-w-6xl mx-auto p-3 md:p-8 ${sideNav ? "md:flex-1 md:min-w-0 md:p-6 lg:p-8" : ""}`}>
         <div className="relative">
           {hasCampaign && !readOnly && <div className="mb-3"><PlayerLiveBanner campaignIds={campaignIds} onJoin={setLiveFor} /></div>}
           {hasCombat && !readOnly && (menuPage || tab !== "combat") && <PlayerTurnBanner userId={userId} characterId={character.id} onOpen={() => go("combat")} />}
@@ -554,7 +603,7 @@ export function Journal({
               >‹</button>
               <button
                 aria-label="Next page"
-                disabled={tabIdx === tabs.length - 1}
+                disabled={tabIdx === pageOrder.length - 1}
                 onClick={() => turnRelative(1)}
                 className="j-page-arrow j-page-arrow-r"
               >›</button>
@@ -565,6 +614,7 @@ export function Journal({
           {readOnly && !menuPage ? "Reading mode — use arrows or ← → to turn pages." : "All inscriptions are bound to fire as you write."}
         </p>
       </main>
+      </div>
     </div>
   );
 }

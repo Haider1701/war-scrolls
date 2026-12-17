@@ -40,6 +40,23 @@ import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
 import { lazyNamed } from "@/lib/lazyNamed";
+import { PageSidebar } from "@/components/nav/PageSidebar";
+import { groupTabs, navOrder, saveNavLayout, useNavLayout } from "@/lib/navLayout";
+
+/** How the sidebar groups a campaign's sections (tablets and laptops). */
+const DM_SIDEBAR_GROUPS = [
+  { title: "Players", ids: ["roster", "party", "chat", "rolls", "schedule"] },
+  { title: "Run the game", ids: ["battle", "builder", "combat", "map", "sounds", "monsters", "tools", "rules"] },
+  { title: "Story", ids: ["journal", "quests", "hub", "handouts", "lore"] },
+  { title: "Treasure", ids: ["loot", "shops", "homebrew"] },
+  { title: "Campaign", ids: ["settings"] },
+];
+const DM_SIDEBAR_ICONS: Record<string, string> = { journal: "📓" };
+const DM_SIDE_GROUPS = groupTabs(
+  DM_VIEW_TABS.map(([id, label]) => ({ id, label, icon: DM_SIDEBAR_ICONS[id] })),
+  DM_SIDEBAR_GROUPS,
+);
+const DM_SIDE_ORDER = navOrder(DM_SIDE_GROUPS) as DmView[];
 
 // Each tab's code loads the first time the tab opens, so the DM screen starts faster.
 const MemorialWall = lazyNamed(() => import("@/components/legacy/MemorialWall"), "MemorialWall");
@@ -142,8 +159,9 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
   const burgerRef = useRef<HTMLButtonElement>(null);
   const tabRowRef = useRef<HTMLDivElement>(null);
   const toast = useToast();
+  const sideNav = useNavLayout() === "side";
   const setView = (next: DmView) => {
-    setViewDir(turnDirection(DM_VIEWS, view, next));
+    setViewDir(turnDirection(sideNav ? DM_SIDE_ORDER : DM_VIEWS, view, next));
     setViewState(next);
   };
   const [activeCombat, setActiveCombat] = useState<Record<string, boolean>>({});
@@ -494,6 +512,11 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                   <button className="j-menu-item" onClick={() => { close(); replayTours(); }}>
                     <span><span aria-hidden="true">❔ </span>Quick Tour</span>
                   </button>
+                  <div className="hidden md:block">
+                    <button className="j-menu-item" onClick={() => { close(); saveNavLayout(sideNav ? "top" : "side"); }}>
+                      <span><span aria-hidden="true">{sideNav ? "⬆️ " : "⬅️ "}</span>{sideNav ? "Show sections as tabs on top" : "Show sections in a sidebar"}</span>
+                    </button>
+                  </div>
                 </nav>
                 <div className="border-t border-[rgba(255,106,0,0.2)] my-4" />
                 <nav className="j-nav-group" aria-label="Account">
@@ -510,7 +533,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
         <div className="flex-1 flex min-h-0">
           {/* Sidebar: campaign list */}
           <aside
-            className={`${selectedCampaignId || newCampaignOpen ? "hidden md:block" : "block"} w-full md:w-72 lg:w-80 shrink-0 border-r overflow-y-auto`}
+            className={`${(sideNav && selected) ? "hidden" : selectedCampaignId || newCampaignOpen ? "hidden md:block" : "block"} w-full md:w-72 lg:w-80 shrink-0 border-r overflow-y-auto`}
             style={{
               background: "rgba(8,6,4,0.6)",
               borderColor: "rgba(255,106,0,0.18)",
@@ -589,8 +612,27 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
             </div>
           </aside>
 
+          {/* With the sidebar layout, an open campaign's sections take the campaign list's place. */}
+          {sideNav && selected && (
+            <PageSidebar
+              label="Campaign sections"
+              groups={DM_SIDE_GROUPS}
+              active={view}
+              onSelect={(id) => setView(id as DmView)}
+              fill
+              header={
+                <div className="min-w-0">
+                  <button type="button" className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] hover:text-[var(--color-flame)]" onClick={() => openCampaign(null)}>
+                    ← All campaigns
+                  </button>
+                  <div className="j-glow-text text-sm truncate" style={{ fontFamily: "var(--font-uncial)" }} title={selected.campaign.name}>{selected.campaign.name}</div>
+                </div>
+              }
+            />
+          )}
+
           {/* Main area */}
-          <main className="flex-1 overflow-y-auto">
+          <main className="flex-1 min-w-0 overflow-y-auto">
             {codeOpen && !selected && (
               <section className="p-6 max-w-md mx-auto mt-10 j-card space-y-3" aria-label="Use a co-DM or watch code">
                 <div className="flex items-center gap-2"><h2 className="j-h text-xl flex-1">🔑 Co-DM or watch a game</h2><button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => setCodeOpen(false)}>Close</button></div>
@@ -680,7 +722,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                 </div>
 
                 {/* Section tabs */}
-                 <div ref={tabRowRef} className="flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]" role="tablist" aria-label="Campaign sections" onKeyDown={onTabListKeyDown}>
+                 <div ref={tabRowRef} className={`flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)] ${sideNav ? "md:hidden" : ""}`} role="tablist" aria-label="Campaign sections" onKeyDown={onTabListKeyDown}>
                    {DM_VIEW_TABS.map(([id, label]) => (
                     <button
                       key={id}
