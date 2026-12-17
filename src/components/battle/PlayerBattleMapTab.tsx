@@ -308,6 +308,7 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
           lighting={m.lighting ?? "day"}
           weather={m.weather ?? "none"}
           features={view.features ?? []}
+          sightWalls={view.sight_walls}
           pings={pings}
           ownVision
           unit={m.unit ?? "ft"}

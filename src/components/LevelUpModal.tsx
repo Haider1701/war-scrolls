@@ -331,11 +331,11 @@ export function LevelUpModal({ character, onClose, onApplied }: {
                       <label className="flex items-center gap-1"><input type="radio" checked={asiMode === "split"} onChange={() => setAsiMode("split")} /> +1 to two</label>
                     </div>
                     <div className="flex gap-2">
-                      <select className="j-input" value={asiA} onChange={(e) => setAsiA(e.target.value as any)}>
+                      <select aria-label="Ability to raise" className="j-input" value={asiA} onChange={(e) => setAsiA(e.target.value as any)}>
                         {ABILS.map((k) => <option key={k} value={k}>{SHORT[k]} ({abilities[k]})</option>)}
                       </select>
                       {asiMode === "split" && (
-                        <select className="j-input" value={asiBEff} onChange={(e) => setAsiB(e.target.value as any)}>
+                        <select aria-label="Second ability to raise" className="j-input" value={asiBEff} onChange={(e) => setAsiB(e.target.value as any)}>
                           {ABILS.filter((k) => k !== asiA).map((k) => <option key={k} value={k}>{SHORT[k]} ({abilities[k]})</option>)}
                         </select>
                       )}
@@ -371,7 +371,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
                 {cantripCount > 0 && <> · Choose <b>{cantripCount}</b> cantrip ({pickedCantrips}/{cantripCount})</>}
                 <span className="text-xs text-[var(--color-muted)]"> · up to level {maxLvl}</span>
               </div>
-              <input className="j-input mb-2" placeholder="Search spells…" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input aria-label="Search spells" className="j-input mb-2" placeholder="Search spells…" value={query} onChange={(e) => setQuery(e.target.value)} />
               {allSpells.length === 0 && <div className="text-xs italic text-[var(--color-muted)]">Summoning the spell list…</div>}
               <div className="max-h-64 overflow-y-auto space-y-1">
                 {spellPool.map((s) => {

@@ -107,13 +107,13 @@ export function NpcPage({
                 {readOnly ? (
                   <h1 className="j-h text-4xl">{n.name || "Unnamed"}</h1>
                 ) : (
-                  <input className="j-h text-4xl bg-transparent w-full outline-none border-b border-dashed border-[rgba(255,106,0,0.25)] focus:border-[var(--color-ember)]"
+                  <input aria-label="NPC name" className="j-h text-4xl bg-transparent w-full outline-none border-b border-dashed border-[rgba(255,106,0,0.25)] focus:border-[var(--color-ember)]"
                     value={n.name} onChange={(e) => patch({ name: e.target.value })} />
                 )}
                 {readOnly ? (
                   <p className="italic text-[var(--color-flame)] mt-1">{n.subtitle || "—"}</p>
                 ) : (
-                  <input className="italic text-[var(--color-flame)] mt-1 bg-transparent w-full outline-none"
+                  <input aria-label="Role / title (e.g. Tavernkeeper of Wyrmpost)" className="italic text-[var(--color-flame)] mt-1 bg-transparent w-full outline-none"
                     placeholder="Role / title (e.g. Tavernkeeper of Wyrmpost)"
                     value={n.subtitle} onChange={(e) => patch({ subtitle: e.target.value })} />
                 )}
@@ -126,7 +126,7 @@ export function NpcPage({
                     {readOnly ? (
                       <div className="j-glow-text">{n[k] || <span className="text-[var(--color-muted)] italic">—</span>}</div>
                     ) : (
-                      <input className="j-input" value={n[k]} onChange={(e) => patch({ [k]: e.target.value } as any)} />
+                      <input aria-label={k === "race" ? "Race" : "Alignment"} className="j-input" value={n[k]} onChange={(e) => patch({ [k]: e.target.value } as any)} />
                     )}
                   </div>
                 ))}
@@ -150,7 +150,7 @@ export function NpcPage({
                 {readOnly ? (
                   <p className="leading-relaxed whitespace-pre-wrap">{n.backstory || <span className="text-[var(--color-muted)] italic">No record.</span>}</p>
                 ) : (
-                  <textarea className="bg-transparent w-full outline-none resize-y leading-relaxed min-h-[100px]"
+                  <textarea aria-label="A short biography — who is this NPC?" className="bg-transparent w-full outline-none resize-y leading-relaxed min-h-[100px]"
                     placeholder="A short biography — who is this NPC?"
                     value={n.backstory} onChange={(e) => patch({ backstory: e.target.value })} />
                 )}
@@ -183,7 +183,7 @@ export function NpcPage({
                 {readOnly ? (
                   <p className="italic whitespace-pre-wrap leading-relaxed">{n.npc_quotes || <span className="text-[var(--color-muted)] not-italic">—</span>}</p>
                 ) : (
-                  <textarea className="bg-transparent w-full outline-none resize-y italic leading-relaxed min-h-[80px]"
+                  <textarea aria-label="Quotes" className="bg-transparent w-full outline-none resize-y italic leading-relaxed min-h-[80px]"
                     placeholder={'"Step lightly, friend — the bones beneath this floor are still listening."'}
                     value={n.npc_quotes} onChange={(e) => patch({ npc_quotes: e.target.value })} />
                 )}
@@ -194,7 +194,7 @@ export function NpcPage({
                 {readOnly ? (
                   <p className="whitespace-pre-wrap leading-relaxed">{n.npc_actions || <span className="text-[var(--color-muted)] italic">—</span>}</p>
                 ) : (
-                  <textarea className="bg-transparent w-full outline-none resize-y leading-relaxed min-h-[80px]"
+                  <textarea aria-label="Abilities and actions" className="bg-transparent w-full outline-none resize-y leading-relaxed min-h-[80px]"
                     placeholder="• Multiattack: 2 daggers&#10;• Sneak Attack (1/turn): +2d6"
                     value={n.npc_actions} onChange={(e) => patch({ npc_actions: e.target.value })} />
                 )}
@@ -222,9 +222,9 @@ function Stat({ label, value, max, suffix, readOnly, onChange, onMax }: {
         <div className="j-glow-text text-lg">{value}{max !== undefined && <span className="text-[var(--color-muted)]"> / {max}</span>}{suffix && <span className="text-xs text-[var(--color-muted)]"> {suffix}</span>}</div>
       ) : (
         <div className="flex items-center justify-center gap-1">
-          <input type="number" className="j-num !w-14" value={value} onChange={(e) => onChange(parseInt(e.target.value) || 0)} />
+          <input aria-label={label} type="number" className="j-num !w-14" value={value} onChange={(e) => onChange(parseInt(e.target.value) || 0)} />
           {onMax && (<><span className="text-[var(--color-muted)]">/</span>
-            <input type="number" className="j-num !w-14" value={max ?? 0} onChange={(e) => onMax(parseInt(e.target.value) || 0)} /></>)}
+            <input aria-label={`${label} maximum`} type="number" className="j-num !w-14" value={max ?? 0} onChange={(e) => onMax(parseInt(e.target.value) || 0)} /></>)}
         </div>
       )}
     </div>

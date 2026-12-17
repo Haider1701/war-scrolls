@@ -222,7 +222,7 @@ export function XpRewards({
               </label>
             ))}
           </fieldset>
-          <input
+          <input aria-label="Why? (Beat the troll, saved the town)"
             className="j-input w-full min-h-[44px]"
             maxLength={300}
             placeholder="Why? (Beat the troll, saved the town)"

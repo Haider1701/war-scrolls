@@ -57,7 +57,7 @@ export function CustomThemeBuilder({ userId, onClose }: { userId: string; onClos
   return (
     <div className="j-card mt-3">
       <div className="flex items-center gap-2 mb-3">
-        <input
+        <input aria-label="Custom theme name"
           className="j-input flex-1"
           value={draft.name || ""}
           onChange={(e) => setName(e.target.value)}

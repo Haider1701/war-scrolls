@@ -108,30 +108,30 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
   const renderNpcCard = (n: NPC) => (
     <div key={n.id} className="j-card flex gap-3">
       {readOnly ? <div className="text-4xl">{n.emoji_icon}</div> :
-        <input className="text-4xl w-12 text-center bg-transparent outline-none" value={n.emoji_icon} maxLength={4}
+        <input aria-label={`Icon for ${n.name || "this NPC"}`} className="text-4xl w-12 text-center bg-transparent outline-none" value={n.emoji_icon} maxLength={4}
           onChange={(e) => updateNpc(n, { emoji_icon: e.target.value })} />}
       <div className="flex-1 min-w-0">
         <div className="flex justify-between gap-2">
           {readOnly ? <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>{n.name}</div> :
-            <input className="j-input j-glow-text" style={{ fontFamily: "var(--font-uncial)" }} value={n.name} onChange={(e) => updateNpc(n, { name: e.target.value })} />}
+            <input aria-label="NPC name" className="j-input j-glow-text" style={{ fontFamily: "var(--font-uncial)" }} value={n.name} onChange={(e) => updateNpc(n, { name: e.target.value })} />}
           {readOnly ? (
             <span className={`text-[10px] uppercase tracking-widest px-2 py-0.5 rounded disposition-${n.disposition}`}>{n.disposition}</span>
           ) : (
-            <select className={`text-[10px] uppercase tracking-widest px-2 py-0.5 rounded disposition-${n.disposition} bg-[var(--color-coal)]`}
+            <select aria-label={`How ${n.name || "this NPC"} feels about you`} className={`text-[10px] uppercase tracking-widest px-2 py-0.5 rounded disposition-${n.disposition} bg-[var(--color-coal)]`}
               value={n.disposition} onChange={(e) => updateNpc(n, { disposition: e.target.value as any })}>
               {DISP.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           )}
         </div>
         {readOnly ? <div className="italic text-sm text-[var(--color-muted)]">{n.role}</div> :
-          <input className="j-input italic text-sm" placeholder="role" value={n.role} onChange={(e) => updateNpc(n, { role: e.target.value })} />}
+          <input aria-label={`Role of ${n.name || "this NPC"}`} className="j-input italic text-sm" placeholder="role" value={n.role} onChange={(e) => updateNpc(n, { role: e.target.value })} />}
         {readOnly ? <div className="text-sm mt-1">{n.description}</div> :
-          <textarea className="bg-transparent w-full outline-none resize-none text-sm mt-1" rows={2}
+          <textarea aria-label={`Description of ${n.name || "this NPC"}`} className="bg-transparent w-full outline-none resize-none text-sm mt-1" rows={2}
             placeholder="description" value={n.description} onChange={(e) => updateNpc(n, { description: e.target.value })} />}
         {!readOnly && (
           <div className="mt-2 flex items-center gap-2">
             <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Session</span>
-            <select
+            <select aria-label={`Session where you met ${n.name || "this NPC"}`}
               className="bg-[var(--color-coal)] text-xs rounded px-2 py-1 outline-none border border-[var(--color-ember)]/30"
               value={n.session_id ?? ""}
               onChange={(e) => updateNpc(n, { session_id: e.target.value || null })}
@@ -150,7 +150,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
           {readOnly ? (
             <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded" style={{ border: `1px solid ${REL_COLOR[rels[n.id] ?? "unknown"]}`, color: REL_COLOR[rels[n.id] ?? "unknown"] }}>{rels[n.id] ?? "unknown"}</span>
           ) : (
-            <select className="bg-[var(--color-coal)] text-xs rounded px-2 py-1 outline-none border" style={{ borderColor: REL_COLOR[rels[n.id] ?? "unknown"] }}
+            <select aria-label={`Your relationship with ${n.name || "this NPC"}`} className="bg-[var(--color-coal)] text-xs rounded px-2 py-1 outline-none border" style={{ borderColor: REL_COLOR[rels[n.id] ?? "unknown"] }}
               value={rels[n.id] ?? "unknown"} onChange={(e) => setRel(n.id, e.target.value as RelType)}>
               {REL_TYPES.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
             </select>
@@ -300,7 +300,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
                 <div className="uppercase">{k}</div>
               </div>
               {readOnly ? <div className="j-glow-text">{coin?.[k] ?? 0}</div> :
-                <input type="number" className="j-num" value={coin?.[k] ?? 0} onChange={(e) => setCoinField(k, parseInt(e.target.value) || 0)} />}
+                <input aria-label={({cp:"Copper",sp:"Silver",ep:"Electrum",gp:"Gold",pp:"Platinum"})[k] + " pieces"} type="number" className="j-num" value={coin?.[k] ?? 0} onChange={(e) => setCoinField(k, parseInt(e.target.value) || 0)} />}
             </div>
           ))}
         </div>

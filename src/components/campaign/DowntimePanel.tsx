@@ -167,7 +167,7 @@ export function DowntimePanel({
             </label>
           </div>
           {hint && <p className="text-xs text-[var(--color-muted)]">{hint}</p>}
-          <textarea
+          <textarea aria-label="What exactly do you want to do?"
             className="j-input w-full"
             rows={3}
             maxLength={1000}
@@ -240,14 +240,14 @@ function PlanRow({
       {!isDm && plan.outcome && <p className="text-sm j-glow-text">Result: {plan.outcome}</p>}
       {isDm && (
         <div className="space-y-1">
-          <input
+          <input aria-label="Note to the player (cost, rolls needed)"
             className="j-input w-full"
             maxLength={1000}
             placeholder="Note to the player (cost, rolls needed)"
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
-          <input
+          <input aria-label="Outcome (what happened)"
             className="j-input w-full"
             maxLength={1000}
             placeholder="Outcome (what happened)"

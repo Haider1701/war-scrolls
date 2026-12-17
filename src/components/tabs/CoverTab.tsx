@@ -82,7 +82,7 @@ export function CoverTab({ character, onChange, readOnly }: {
         {readOnly ? (
           <h1 className="j-h text-5xl">{character.name || "Unnamed"}</h1>
         ) : (
-          <input
+          <input aria-label="Character name"
             className="j-h text-5xl bg-transparent text-center w-full outline-none border-b border-dashed border-[rgba(255,106,0,0.25)] focus:border-[var(--color-ember)]"
             value={character.name}
             onChange={(e) => setField("name", e.target.value)}
@@ -92,7 +92,7 @@ export function CoverTab({ character, onChange, readOnly }: {
         {readOnly ? (
           <p className="italic text-[var(--color-flame)] mt-2 text-lg">{character.subtitle || ""}</p>
         ) : (
-          <input
+          <input aria-label="Subtitle / titles"
             className="italic text-[var(--color-flame)] mt-2 text-lg bg-transparent text-center w-full outline-none"
             value={character.subtitle}
             placeholder="Subtitle / titles"
@@ -105,7 +105,7 @@ export function CoverTab({ character, onChange, readOnly }: {
         ) : (
           <div className="flex items-center justify-center gap-2 mt-2 text-sm text-[var(--color-muted)]">
             Age:
-            <input className="bg-transparent outline-none border-b border-dashed border-[rgba(255,106,0,0.25)] w-32 text-center"
+            <input aria-label="In-game age (optional)" className="bg-transparent outline-none border-b border-dashed border-[rgba(255,106,0,0.25)] w-32 text-center"
               placeholder="optional" value={character.in_game_age ?? ""} maxLength={40}
               onChange={(e) => { const v = e.target.value; onChange({ ...character, in_game_age: v }); db.from("characters").update({ in_game_age: v || null }).eq("id", character.id); }} />
           </div>
@@ -123,14 +123,14 @@ export function CoverTab({ character, onChange, readOnly }: {
             </div>
           ) : (
             <div className="space-y-2">
-              <input
+              <input aria-label="Class and level"
                 className="j-input"
                 placeholder="War Cleric 3"
                 list="dnd-classes"
                 value={character.class_level}
                 onChange={(e) => setField("class_level", e.target.value)}
               />
-              <input
+              <input aria-label="Second class and level (optional)"
                 className="j-input"
                 placeholder="Second class (optional) — e.g. Fighter 2"
                 list="dnd-classes"
@@ -163,7 +163,7 @@ export function CoverTab({ character, onChange, readOnly }: {
               </div>
             ) : (
               <>
-                <input
+                <input aria-label={k.charAt(0).toUpperCase() + k.slice(1)}
                   className="j-input"
                   value={character[k]}
                   list={`dnd-${k}`}
@@ -197,7 +197,7 @@ export function CoverTab({ character, onChange, readOnly }: {
         {readOnly ? (
           <div>{character.affliction_note || <span className="opacity-60">no curse weighs upon you</span>}</div>
         ) : (
-          <textarea
+          <textarea aria-label="Affliction"
             className="bg-transparent w-full outline-none resize-none italic"
             rows={2}
             value={character.affliction_note}

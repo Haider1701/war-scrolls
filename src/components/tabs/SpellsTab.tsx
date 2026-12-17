@@ -141,7 +141,7 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
                     <div className="flex items-center gap-2 text-xs">
                       <span className="text-[var(--color-muted)]">Slots</span>
                       {!readOnly && (
-                        <input type="number" className="j-num !w-12" value={max}
+                        <input aria-label={`Level ${lvl} spell slots`} type="number" className="j-num !w-12" value={max}
                           onChange={(e) => updateMeta({ slot_counts: { ...meta.slot_counts, [String(lvl)]: parseInt(e.target.value) || 0 } })} />
                       )}
                     </div>
@@ -175,23 +175,23 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
                   ) : (
                     <>
                       <div className="flex justify-between gap-2">
-                        <input className="j-input j-glow-text" style={{ fontFamily: "var(--font-uncial)" }} value={s.name} onChange={(e) => updateSpell(s, { name: e.target.value })} />
+                        <input aria-label="Spell name" className="j-input j-glow-text" style={{ fontFamily: "var(--font-uncial)" }} value={s.name} onChange={(e) => updateSpell(s, { name: e.target.value })} />
                         <button className="text-[var(--color-blood)] text-xs" onClick={() => removeSpell(s.id)} aria-label={`Remove spell ${s.name ?? ""}`} title="Remove spell">✕</button>
                       </div>
-                      <select className="j-input mt-1 italic text-sm bg-[var(--color-coal)]" value={s.school} onChange={(e) => updateSpell(s, { school: e.target.value })}>
+                      <select aria-label="School of magic" className="j-input mt-1 italic text-sm bg-[var(--color-coal)]" value={s.school} onChange={(e) => updateSpell(s, { school: e.target.value })}>
                         <option value="">(school)</option>
                         {SCHOOLS.map((x) => <option key={x}>{x}</option>)}
                       </select>
                       <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
-                        <input className="j-input" placeholder="Casting time" value={s.casting_time} onChange={(e) => updateSpell(s, { casting_time: e.target.value })} />
-                        <input className="j-input" placeholder="Range" value={s.range} onChange={(e) => updateSpell(s, { range: e.target.value })} />
-                        <input className="j-input" placeholder="Components" value={s.components} onChange={(e) => updateSpell(s, { components: e.target.value })} />
-                        <input className="j-input" placeholder="Duration" value={s.duration} onChange={(e) => updateSpell(s, { duration: e.target.value })} />
+                        <input aria-label="Casting time" className="j-input" placeholder="Casting time" value={s.casting_time} onChange={(e) => updateSpell(s, { casting_time: e.target.value })} />
+                        <input aria-label="Range" className="j-input" placeholder="Range" value={s.range} onChange={(e) => updateSpell(s, { range: e.target.value })} />
+                        <input aria-label="Components" className="j-input" placeholder="Components" value={s.components} onChange={(e) => updateSpell(s, { components: e.target.value })} />
+                        <input aria-label="Duration" className="j-input" placeholder="Duration" value={s.duration} onChange={(e) => updateSpell(s, { duration: e.target.value })} />
                       </div>
-                      <textarea className="j-textarea mt-2" rows={3} placeholder="Description"
+                      <textarea aria-label="Description" className="j-textarea mt-2" rows={3} placeholder="Description"
                         style={{ fontSize: "0.95rem" }}
                         value={s.description} onChange={(e) => updateSpell(s, { description: e.target.value })} />
-                      <input className="j-input mt-1 italic" placeholder="Upcast note (optional)"
+                      <input aria-label="Upcast note (optional)" className="j-input mt-1 italic" placeholder="Upcast note (optional)"
                         value={s.upcast_note} onChange={(e) => updateSpell(s, { upcast_note: e.target.value })} />
                     </>
                   )}
@@ -217,7 +217,7 @@ function MetaField({ label, value, onChange, readOnly, help }: { label: string; 
     <div>
       <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">{label}{help && <HelpTip k={help} />}</div>
       {readOnly ? <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>{value}</div> :
-        <input className="j-input" value={value} onChange={(e) => onChange(e.target.value)} />}
+        <input aria-label={label} className="j-input" value={value} onChange={(e) => onChange(e.target.value)} />}
     </div>
   );
 }
@@ -226,7 +226,7 @@ function MetaNum({ label, value, onChange, readOnly }: { label: string; value: n
     <div>
       <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">{label}</div>
       {readOnly ? <div className="j-h text-2xl">{value}</div> :
-        <input type="number" className="j-num text-lg" value={value} onChange={(e) => onChange(parseInt(e.target.value) || 0)} />}
+        <input aria-label={label} type="number" className="j-num text-lg" value={value} onChange={(e) => onChange(parseInt(e.target.value) || 0)} />}
     </div>
   );
 }

@@ -192,7 +192,7 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
                 </button>
                 <div className="p-2 space-y-1.5">
                   {renaming === m.id ? (
-                    <input
+                    <input aria-label="Map name"
                       autoFocus
                       className="w-full rounded-lg px-2 py-1 text-xs"
                       style={{ background: "rgba(8,6,4,0.7)", border: "1px solid rgba(255,106,0,0.3)", color: "var(--color-ink)" }}

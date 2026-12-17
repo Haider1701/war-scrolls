@@ -17,6 +17,7 @@ import { DmDashboard } from "@/components/DmDashboard";
 import { SIDE_EVENT, parseSide, readSide, type Side } from "@/lib/side";
 import { VerifyAccountScreen } from "@/components/VerifyAccountScreen";
 import { gateFromCheck } from "@/lib/accountVerify";
+import { clearLocalCopies, pullAccountStorage, signOutAccountStorage } from "@/lib/accountStorage";
 
 const SCREEN_ORDER = ["auth", "verify", "password", "select", "create", "book", "dm"];
 const screenRank = (screen: string) => (screen.startsWith("book:") ? "book" : screen);
@@ -74,7 +75,11 @@ function Index() {
     }
     setMustVerify(null);
     if (hasResetFlag()) setSettingPassword(true);
-    const { data: chars } = await db.from("characters").select("*").eq("user_id", u.user.id).order("created_at", { ascending: true });
+    // Bring this account's saved odds and ends (read markers, timers, trackers) to this device too.
+    const [{ data: chars }] = await Promise.all([
+      db.from("characters").select("*").eq("user_id", u.user.id).order("created_at", { ascending: true }),
+      pullAccountStorage(u.user.id),
+    ]);
     const list: Character[] = chars ?? [];
     setCharacters(list);
     const stored = typeof window !== "undefined" ? window.localStorage.getItem(LS_KEY) : null;
@@ -94,6 +99,7 @@ function Index() {
         if (typeof window !== "undefined") {
           window.localStorage.removeItem(LS_KEY);
           window.localStorage.removeItem("ember-codex.side");
+          clearLocalCopies();
           Object.keys(window.localStorage)
             .filter((k) => k.startsWith("sb-") && k.endsWith("-auth-token"))
             .forEach((k) => window.localStorage.removeItem(k));
@@ -123,6 +129,7 @@ function Index() {
   }, []);
 
   async function signOut() {
+    await signOutAccountStorage();
     try { await supabase.auth.signOut(); } catch { /* ignore */ }
   }
 

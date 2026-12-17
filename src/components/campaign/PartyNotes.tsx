@@ -144,7 +144,7 @@ export function PartyNotes({
       )}
       {editing && (
         <form className="j-card space-y-2" onSubmit={save}>
-          <input
+          <input aria-label="Title"
             className="j-input w-full j-tap"
             placeholder="Title"
             maxLength={120}
@@ -152,7 +152,7 @@ export function PartyNotes({
             onChange={(e) => setTitle(e.target.value)}
             autoFocus
           />
-          <textarea
+          <textarea aria-label="What the party should remember"
             className="j-input w-full"
             rows={6}
             placeholder="What the party should remember"

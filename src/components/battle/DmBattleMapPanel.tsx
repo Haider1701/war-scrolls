@@ -1309,7 +1309,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
             copy with the hidden parts blacked out.
           </div>
           <div className="flex flex-wrap gap-2 items-center">
-            <input
+            <input aria-label="Map name (optional)"
               className="j-input !w-auto flex-1 min-w-[10rem]"
               placeholder="Map name (optional)"
               value={newName}
@@ -1597,7 +1597,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
               {selMark && (
                 <div className="j-card mt-2 flex flex-wrap items-center gap-2 text-sm">
                   <span>Drawing{selMark.dm_only ? " (only you)" : ""}</span>
-                  <input
+                  <input aria-label="Label (optional)"
                     className="j-input !w-auto flex-1 !py-1"
                     placeholder="Label (optional)"
                     maxLength={60}

@@ -26,6 +26,26 @@ function keepRolls(characterId: string, rolls: AbilityRoll[]) {
 }
 
 /**
+ * The character's one set of rolls. The database rolls them the first time and keeps
+ * them, so a reload or another device shows the same numbers. An older sheet brings
+ * the rolls this device already showed. Before the database update, this device rolls.
+ */
+async function serverRolls(characterId: string): Promise<AbilityRoll[] | null | "offline"> {
+  const local = readRolls(characterId);
+  const { data, error } = await db.rpc("quick_stat_rolls", {
+    _character_id: characterId,
+    _from_device: local ? local.map((r) => r.dice) : null,
+  });
+  if (error) {
+    const missing = error.code === "PGRST202" || /quick_stat_rolls/.test(error.message ?? "");
+    return missing ? "offline" : null;
+  }
+  const rolls = parseSavedRolls(JSON.stringify(Array.isArray(data) ? data.map((dice: unknown) => ({ dice })) : null));
+  if (rolls) keepRolls(characterId, rolls);
+  return rolls;
+}
+
+/**
  * Fill all six ability scores at once on the sheet: roll them all with one tap (4d6, lowest
  * die dropped, one set per character) or use the standard set. The player only picks which
  * number goes where; the class's best spread is filled in first.
@@ -44,6 +64,7 @@ export function QuickStatsPanel({ character, abilities, onSaved }: {
   const [rolls, setRolls] = useState<AbilityRoll[] | null>(null);
   const [base, setBase] = useState<Scores | null>(null);
   const [saving, setSaving] = useState(false);
+  const [rolling, setRolling] = useState(false);
   const [undo, setUndo] = useState<Scores | null>(null);
 
   useEffect(() => { setRolls(readRolls(character.id)); }, [character.id]);
@@ -63,9 +84,24 @@ export function QuickStatsPanel({ character, abilities, onSaved }: {
     setBase(spreadPool(STANDARD_ARRAY, template?.priority));
   }
 
-  function chooseRolled() {
-    let r = rolls ?? readRolls(character.id);
-    if (!r) { r = rollSixAbilities(); keepRolls(character.id, r); }
+  async function chooseRolled() {
+    setRolling(true);
+    let r: AbilityRoll[] | null = null;
+    try {
+      const got = await serverRolls(character.id);
+      if (got === "offline") {
+        r = readRolls(character.id);
+        if (!r) { r = rollSixAbilities(); keepRolls(character.id, r); }
+      } else {
+        r = got;
+      }
+    } finally {
+      setRolling(false);
+    }
+    if (!r) {
+      toast("Couldn't get your rolls just now. Check your connection and try again.");
+      return;
+    }
     setRolls(r);
     setMethod("rolled");
     setBase(spreadPool(r.map((x) => x.total), template?.priority));
@@ -123,8 +159,8 @@ export function QuickStatsPanel({ character, abilities, onSaved }: {
       </div>
       <p className="text-sm text-[var(--color-muted)]">Fill all six scores at once instead of rolling for each one.</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="How to fill your scores">
-        <button type="button" className="j-chip j-tap" aria-pressed={method === "rolled"} onClick={chooseRolled}>
-          🎲 Roll all 6 for me
+        <button type="button" className="j-chip j-tap" aria-pressed={method === "rolled"} disabled={rolling} aria-busy={rolling} onClick={() => void chooseRolled()}>
+          🎲 {rolling ? "Rolling…" : "Roll all 6 for me"}
         </button>
         <button type="button" className="j-chip j-tap" aria-pressed={method === "standard"} onClick={chooseStandard}>
           📋 Standard set

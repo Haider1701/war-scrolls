@@ -202,7 +202,7 @@ export function BackstoryGeneratorModal({ race, klass, alignment, hasExisting, o
         {(phase === "streaming" || phase === "done") && (
           <div className="space-y-4">
             {editable ? (
-              <textarea className="j-textarea text-justify" rows={14} style={{ textIndent: "2em" }}
+              <textarea aria-label="Backstory" className="j-textarea text-justify" rows={14} style={{ textIndent: "2em" }}
                 value={text} onChange={(e) => setText(e.target.value)} />
             ) : (
               <div ref={outRef}

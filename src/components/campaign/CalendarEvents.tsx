@@ -150,7 +150,7 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
       {isDm && (
         <form className="j-card space-y-2" onSubmit={add} aria-label="Add a calendar event">
           <h3 className="j-h text-xl">＋ Add an event</h3>
-          <input
+          <input aria-label="Event name"
             className="j-input w-full min-h-[44px]"
             maxLength={80}
             placeholder="Festival of Lanterns, the cult's ritual…"
@@ -210,7 +210,7 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
             />{" "}
             Players can see it
           </label>
-          <textarea
+          <textarea aria-label="Note (optional)"
             className="j-input w-full"
             rows={2}
             maxLength={500}

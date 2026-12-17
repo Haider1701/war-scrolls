@@ -128,7 +128,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
               onChange={(e) => setForm({ ...form, icon: e.target.value })}
               aria-label="Icon"
             />
-            <input
+            <input aria-label="Badge name"
               className="j-input flex-1 min-h-[44px]"
               maxLength={80}
               placeholder="Badge name"
@@ -136,7 +136,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
           </div>
-          <input
+          <input aria-label="What it was for"
             className="j-input w-full min-h-[44px]"
             maxLength={300}
             placeholder="What it was for"
