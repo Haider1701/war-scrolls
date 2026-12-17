@@ -241,7 +241,7 @@ export function TableModeTab({ character, onChange, readOnly }: {
           </div>
         ) : (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (concDraft.trim()) { save({ concentration_spell: concDraft.trim().slice(0, 80) }); setConcDraft(""); } }}>
-            <input className="j-input flex-1 j-tap" placeholder="Spell you're concentrating on" value={concDraft} onChange={(e) => setConcDraft(e.target.value)} disabled={readOnly} maxLength={80} />
+            <input aria-label="Spell you're concentrating on" className="j-input flex-1 j-tap" placeholder="Spell you're concentrating on" value={concDraft} onChange={(e) => setConcDraft(e.target.value)} disabled={readOnly} maxLength={80} />
             <button type="submit" className="j-tap j-btn" disabled={readOnly || !concDraft.trim()}>Start</button>
           </form>
         )}

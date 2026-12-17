@@ -2,6 +2,8 @@
 // and what is unread. The database (0020_party_chat.sql) decides who can read what;
 // these only sort what the reader was already allowed to load.
 
+import * as accountStorage from "./accountStorage";
+
 export type ChatPerson = { user_id: string; display_name: string; character_name: string | null; is_dm: boolean };
 export type PartyMessage = { id: string; campaign_id: string; sender_id: string; body: string; created_at: string };
 export type WhisperMessage = {
@@ -84,9 +86,9 @@ export function cleanMessage(draft: string): string | null {
 const SEEN_KEY = (campaignId: string, userId: string) => `ember:chat-seen:${campaignId}:${userId}`;
 
 export function readLastSeen(campaignId: string, userId: string): string | null {
-  try { return window.localStorage.getItem(SEEN_KEY(campaignId, userId)); } catch { return null; }
+  try { return accountStorage.getItem(SEEN_KEY(campaignId, userId)); } catch { return null; }
 }
 
 export function writeLastSeen(campaignId: string, userId: string, iso: string) {
-  try { window.localStorage.setItem(SEEN_KEY(campaignId, userId), iso); } catch { /* private mode */ }
+  try { accountStorage.setItem(SEEN_KEY(campaignId, userId), iso); } catch { /* private mode */ }
 }

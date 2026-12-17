@@ -249,6 +249,7 @@ export function TablePlayExtras({
                   <button
                     type="button"
                     className="j-tap j-btn-ghost"
+                    aria-label="No time limit"
                     onClick={() => setTimer(c, null)}
                   >
                     ∞
@@ -404,7 +405,7 @@ export function TablePlayExtras({
                   setNewReminder("");
                 }}
               >
-                <input
+                <input aria-label="Add your own reminder"
                   className="j-input flex-1 j-tap"
                   placeholder="Add your own reminder"
                   maxLength={80}

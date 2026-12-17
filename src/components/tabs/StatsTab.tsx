@@ -156,10 +156,10 @@ export function StatsTab({ character, onChange, readOnly }: {
           </div>
           <div className="flex items-baseline gap-2">
             {readOnly ? <span className="j-hp text-5xl">{character.hp_current}</span> :
-              <input type="number" className="j-num !text-5xl !w-20 j-hp" value={character.hp_current} onChange={(e) => setHP("hp_current", parseInt(e.target.value) || 0)} />}
+              <input aria-label="Current hit points" type="number" className="j-num !text-5xl !w-20 j-hp" value={character.hp_current} onChange={(e) => setHP("hp_current", parseInt(e.target.value) || 0)} />}
             <span className="text-[var(--color-muted)]">/</span>
             {readOnly ? <span className="text-2xl">{character.hp_max}</span> :
-              <input type="number" className="j-num text-xl" value={character.hp_max} onChange={(e) => setHP("hp_max", parseInt(e.target.value) || 0)} />}
+              <input aria-label="Maximum hit points" type="number" className="j-num text-xl" value={character.hp_max} onChange={(e) => setHP("hp_max", parseInt(e.target.value) || 0)} />}
           </div>
           <div className="w-48 h-2 bg-black/60 rounded mt-2 overflow-hidden border border-[rgba(196,48,48,0.4)]">
             <div className="h-full transition-all" style={{ width: `${hpPct}%`, background: "linear-gradient(90deg, #c43030, #ff6a00)" }} />
@@ -168,13 +168,13 @@ export function StatsTab({ character, onChange, readOnly }: {
         <div className="text-center">
           <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">AC <HelpTip k="ac" /></div>
           {readOnly ? <div className="j-h text-3xl">{character.armor_class}</div> :
-            <input type="number" className="j-num text-2xl" value={character.armor_class} onChange={(e) => setHP("armor_class", parseInt(e.target.value) || 0)} />}
+            <input aria-label="Armor class" type="number" className="j-num text-2xl" value={character.armor_class} onChange={(e) => setHP("armor_class", parseInt(e.target.value) || 0)} />}
         </div>
         <div className="text-center">
           <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">Speed <HelpTip k="speed" /></div>
           {readOnly ? <div className="j-h text-2xl">{character.speed} ft</div> :
             <div className="flex items-baseline gap-1 justify-center">
-              <input type="number" className="j-num text-xl" value={character.speed} onChange={(e) => setHP("speed", parseInt(e.target.value) || 0)} />
+              <input aria-label="Speed in feet" type="number" className="j-num text-xl" value={character.speed} onChange={(e) => setHP("speed", parseInt(e.target.value) || 0)} />
               <span className="text-[var(--color-muted)]">ft</span>
             </div>}
         </div>
@@ -231,10 +231,10 @@ export function StatsTab({ character, onChange, readOnly }: {
                     className={`border-t border-[rgba(255,106,0,0.1)] ${readOnly ? "cursor-pointer hover:bg-[rgba(255,106,0,0.08)] transition" : ""}`}
                     onClick={readOnly ? rollAttack : undefined}
                     title={readOnly ? "Roll attack + damage" : undefined}>
-                    <td className="py-2"><input className="j-input" value={a.weapon_name} disabled={readOnly} onChange={(e) => updateAttack(a, { weapon_name: e.target.value })} /></td>
-                    <td><input className="j-input text-center" value={a.attack_bonus} disabled={readOnly} onChange={(e) => updateAttack(a, { attack_bonus: e.target.value })} /></td>
-                    <td><input className="j-input text-center" value={a.damage_dice} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_dice: e.target.value })} /></td>
-                    <td><input className="j-input text-center" value={a.damage_type} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_type: e.target.value })} /></td>
+                    <td className="py-2"><input aria-label="Weapon" className="j-input" value={a.weapon_name} disabled={readOnly} onChange={(e) => updateAttack(a, { weapon_name: e.target.value })} /></td>
+                    <td><input aria-label="Attack bonus" className="j-input text-center" value={a.attack_bonus} disabled={readOnly} onChange={(e) => updateAttack(a, { attack_bonus: e.target.value })} /></td>
+                    <td><input aria-label="Damage dice" className="j-input text-center" value={a.damage_dice} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_dice: e.target.value })} /></td>
+                    <td><input aria-label="Damage type" className="j-input text-center" value={a.damage_type} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_type: e.target.value })} /></td>
                     <td className="text-right">{readOnly ? <span className="text-[var(--color-muted)] text-xs pr-2">🎲</span> : (
                       <span className="inline-flex items-center whitespace-nowrap">
                         <button type="button" className="px-2 rounded hover:bg-[rgba(255,106,0,0.12)] transition" onClick={(e) => { e.stopPropagation(); rollAttack(); }} aria-label={`Roll ${a.weapon_name || "attack"} attack and damage`} title="Roll attack + damage">🎲</button>
@@ -269,7 +269,7 @@ export function StatsTab({ character, onChange, readOnly }: {
           <div key={k} className="j-card">
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">{label} <HelpTip k={k} /></div>
             {readOnly ? <div>{character[k] || <span className="text-[var(--color-muted)] italic">none</span>}</div> :
-              <input className="j-input" value={character[k]} onChange={async (e) => {
+              <input aria-label={label} className="j-input" value={character[k]} onChange={async (e) => {
                 onChange({ ...character, [k]: e.target.value });
                 await db.from("characters").update({ [k]: e.target.value }).eq("id", character.id);
               }} />}

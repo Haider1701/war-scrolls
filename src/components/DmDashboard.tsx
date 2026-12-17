@@ -768,7 +768,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                     <label className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] block mb-1">
                       Session Notes
                     </label>
-                    <textarea
+                    <textarea aria-label="Write your private DM notes for this campaign"
                       value={notesDraft}
                       onChange={(e) => setNotesDraft(e.target.value)}
                       onBlur={saveNotes} disabled={!notesFor}

@@ -196,14 +196,14 @@ export function MyQuestTracker({
         ))}
         {!readOnly && (
           <form className="space-y-2" onSubmit={add}>
-            <input
+            <input aria-label="New personal quest"
               className="j-input w-full j-tap"
               placeholder="New personal quest"
               maxLength={120}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
-            <textarea
+            <textarea aria-label="Notes (optional)"
               className="j-input w-full"
               rows={2}
               placeholder="Notes (optional)"

@@ -94,17 +94,17 @@ export function CharacterTimeline({ character, readOnly }: { character: Characte
           )}
           {adding && (
             <div className="j-card grid md:grid-cols-2 gap-2">
-              <select className="j-input" value={draft.event_type} onChange={(e) => setDraft({ ...draft, event_type: e.target.value as EventType })}>
+              <select aria-label="Kind of event" className="j-input" value={draft.event_type} onChange={(e) => setDraft({ ...draft, event_type: e.target.value as EventType })}>
                 {(Object.keys(EVENT_META) as EventType[]).map((t) => <option key={t} value={t}>{EVENT_META[t].icon} {EVENT_META[t].label}</option>)}
               </select>
-              <input className="j-input" placeholder="In-game date (optional)" value={draft.event_date} onChange={(e) => setDraft({ ...draft, event_date: e.target.value })} />
-              <input className="j-input md:col-span-2" placeholder="Title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-              <textarea className="j-input md:col-span-2" rows={2} placeholder="Description" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
-              <select className="j-input" value={draft.linked_session_id} onChange={(e) => setDraft({ ...draft, linked_session_id: e.target.value })}>
+              <input aria-label="In-game date (optional)" className="j-input" placeholder="In-game date (optional)" value={draft.event_date} onChange={(e) => setDraft({ ...draft, event_date: e.target.value })} />
+              <input aria-label="Title" className="j-input md:col-span-2" placeholder="Title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+              <textarea aria-label="Description" className="j-input md:col-span-2" rows={2} placeholder="Description" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+              <select aria-label="Linked session" className="j-input" value={draft.linked_session_id} onChange={(e) => setDraft({ ...draft, linked_session_id: e.target.value })}>
                 <option value="">— link session —</option>
                 {Object.entries(sessions).map(([id, t]) => <option key={id} value={id}>{t}</option>)}
               </select>
-              <select className="j-input" value={draft.linked_npc_id} onChange={(e) => setDraft({ ...draft, linked_npc_id: e.target.value })}>
+              <select aria-label="Linked NPC" className="j-input" value={draft.linked_npc_id} onChange={(e) => setDraft({ ...draft, linked_npc_id: e.target.value })}>
                 <option value="">— link NPC —</option>
                 {Object.entries(npcs).map(([id, t]) => <option key={id} value={id}>{t}</option>)}
               </select>

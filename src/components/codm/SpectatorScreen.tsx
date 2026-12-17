@@ -88,6 +88,7 @@ export function SpectatorScreen({ campaignId, fallbackName, onClose }: { campaig
                       lighting={m.lighting ?? "day"}
                       weather={m.weather ?? "none"}
                       features={map.features ?? []}
+                      sightWalls={map.sight_walls}
                       unit={m.unit ?? "ft"}
                       onRetry={() => { picRef.current = null; void refresh(); }}
                     />

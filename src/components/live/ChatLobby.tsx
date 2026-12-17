@@ -25,6 +25,7 @@ import {
   type LobbyPresenceState,
 } from "@/lib/useLobby";
 import { MAX_ROOM } from "@/lib/voiceMesh";
+import * as accountStorage from "@/lib/accountStorage";
 
 const MAX_BODY = 2000;
 const PRIVATE = "__private__";
@@ -35,7 +36,7 @@ function seenKey(campaignId: string, userId: string) {
 }
 function readSeen(campaignId: string, userId: string): Record<string, string> {
   try {
-    return JSON.parse(localStorage.getItem(seenKey(campaignId, userId)) || "{}") ?? {};
+    return JSON.parse(accountStorage.getItem(seenKey(campaignId, userId)) || "{}") ?? {};
   } catch {
     return {};
   }
@@ -120,7 +121,7 @@ export function ChatLobbyView({
       if (cur[active] && cur[active] >= newest) return cur;
       const next = { ...cur, [active]: newest };
       try {
-        localStorage.setItem(seenKey(campaignId, userId), JSON.stringify(next));
+        accountStorage.setItem(seenKey(campaignId, userId), JSON.stringify(next));
       } catch {
         /* private browsing */
       }

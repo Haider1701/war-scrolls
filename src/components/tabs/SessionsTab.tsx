@@ -59,9 +59,9 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
             </div>
             <div className="flex-1">
               {readOnly ? <div className="j-h text-xl">{s.title || `Session ${s.session_number}`}</div> :
-                <input className="j-input j-glow-text text-lg" style={{ fontFamily: "var(--font-uncial)" }} value={s.title} onChange={(e) => update(s, { title: e.target.value })} />}
+                <input aria-label="Session title" className="j-input j-glow-text text-lg" style={{ fontFamily: "var(--font-uncial)" }} value={s.title} onChange={(e) => update(s, { title: e.target.value })} />}
               {readOnly ? <div className="text-[var(--color-muted)] italic text-sm">{s.date_played}</div> :
-                <input className="j-input italic text-sm mt-1" placeholder="Date played" value={s.date_played} onChange={(e) => update(s, { date_played: e.target.value })} />}
+                <input aria-label="Date played" className="j-input italic text-sm mt-1" placeholder="Date played" value={s.date_played} onChange={(e) => update(s, { date_played: e.target.value })} />}
             </div>
             {pinSessionIds.includes(s.id) && (
               <button
@@ -80,7 +80,7 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
               <div key={i} className="flex gap-2 items-start">
                 <span className="text-[var(--color-ember)] mt-0.5">🔥</span>
                 {readOnly ? <div className="flex-1">{n || <span className="text-[var(--color-muted)] italic">…</span>}</div> :
-                  <input className="j-input flex-1" value={n}
+                  <input aria-label="Session note" className="j-input flex-1" value={n}
                     onChange={(e) => { const next = [...s.notes]; next[i] = e.target.value; update(s, { notes: next }); }} />}
               </div>
             ))}
@@ -91,7 +91,7 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
             {readOnly ? (
               <div className="j-lined j-card whitespace-pre-wrap min-h-[64px]">{s.encounter_notes || <span className="italic text-[var(--color-muted)]">none</span>}</div>
             ) : (
-              <textarea className="j-textarea j-lined" rows={4} value={s.encounter_notes} onChange={(e) => update(s, { encounter_notes: e.target.value })} />
+              <textarea aria-label="Encounter notes" className="j-textarea j-lined" rows={4} value={s.encounter_notes} onChange={(e) => update(s, { encounter_notes: e.target.value })} />
             )}
           </div>
 

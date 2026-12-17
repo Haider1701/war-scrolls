@@ -625,7 +625,7 @@ export function CreateWizard({
                 <div className="flex-1" />
                 <button className="j-btn" onClick={() => setGenOpen(true)}>✨ Generate with AI</button>
               </div>
-              <textarea
+              <textarea aria-label="Write your tale, or let the embers write it for you"
                 className="j-textarea text-justify"
                 rows={9}
                 style={{ textIndent: "2em" }}

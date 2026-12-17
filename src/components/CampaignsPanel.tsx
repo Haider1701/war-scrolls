@@ -190,7 +190,7 @@ export function CampaignsPanel({
       <div ref={joinRef}>
         <div className="text-xs text-[var(--color-muted)] mb-1">Join a campaign</div>
         <div className="flex gap-2">
-          <input
+          <input aria-label="Enter code"
             className="j-input flex-1 uppercase tracking-widest"
             placeholder="Enter code"
             value={joinCode}
@@ -250,7 +250,7 @@ export function CampaignsPanel({
                 {playerCharacters.length > 0 && (
                   <div className="mt-2 flex items-center gap-2">
                     <label className="text-[11px] text-[var(--color-muted)]">Sharing:</label>
-                    <select
+                    <select aria-label="Character you share with this campaign"
                       className="j-input flex-1 text-xs"
                       value={mv.membership.character_id ?? ""}
                       onChange={(e) => setMembershipCharacter(mv.membership.id, e.target.value || null)}
@@ -283,8 +283,8 @@ export function CampaignsPanel({
       <div>
         <div className="text-xs text-[var(--color-muted)] mb-1">Campaigns you run (DM)</div>
         <div className="j-card space-y-2">
-          <input className="j-input w-full" placeholder="Campaign name" value={newName} onChange={(e) => setNewName(e.target.value)} />
-          <input className="j-input w-full" placeholder="Short description (optional)" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
+          <input aria-label="Campaign name" className="j-input w-full" placeholder="Campaign name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+          <input aria-label="Short description (optional)" className="j-input w-full" placeholder="Short description (optional)" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
           <button className="j-btn w-full" disabled={creating || !newName.trim()} onClick={createCampaign}>
             {creating ? "Creating…" : "＋ Create Campaign"}
           </button>

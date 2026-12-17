@@ -77,7 +77,7 @@ export function DiceTrayTab() {
         </div>
 
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2 items-center">
-          <input
+          <input aria-label="Dice to roll"
             className="j-input"
             placeholder="e.g. 2d6+1d4+3"
             value={formula}

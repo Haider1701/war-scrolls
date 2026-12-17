@@ -289,7 +289,7 @@ export function MyStoryTab({
         })}
         {!readOnly && (
           <form className="flex flex-wrap gap-2" onSubmit={addGoal}>
-            <input
+            <input aria-label="New goal"
               className="j-input flex-1 min-w-[12rem] j-tap"
               placeholder="New goal"
               maxLength={300}
@@ -432,7 +432,7 @@ export function MyStoryTab({
                     ))}
                   </select>
                   {!bTarget && (
-                    <input
+                    <input aria-label="NPC or person's name"
                       className="j-input j-tap"
                       placeholder="NPC or person's name"
                       maxLength={80}
@@ -465,7 +465,7 @@ export function MyStoryTab({
                     ))}
                   </select>
                 </div>
-                <input
+                <input aria-label="Why? (optional)"
                   className="j-input w-full j-tap"
                   placeholder="Why? (optional)"
                   maxLength={500}

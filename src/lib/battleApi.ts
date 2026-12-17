@@ -148,6 +148,8 @@ export type PlayerBattleView = {
   pins: BattlePin[];
   marks: BattleMark[];
   features?: BattleFeature[];
+  /** Walls that stop light and darkvision near what the player can see (dim or dark maps). */
+  sight_walls?: [number, number, number, number][];
 };
 
 function friendly(err: { message?: string } | null | undefined, fallback: string) {
@@ -519,9 +521,15 @@ export async function clearMarks(mapId: string) {
 // ---------------------------------------------------------------- players
 
 export async function playerView(mapId: string): Promise<PlayerBattleView | null> {
-  const { data, error } = await db.rpc("player_battle_view", { _map_id: mapId });
-  if (error || !data) return null;
-  return data as PlayerBattleView;
+  const [view, walls] = await Promise.all([
+    db.rpc("player_battle_view", { _map_id: mapId }),
+    db.rpc("player_sight_walls", { _map_id: mapId }),
+  ]);
+  if (view.error || !view.data) return null;
+  const out = view.data as PlayerBattleView;
+  // Before the database update this call doesn't exist yet: lights just aren't cut by walls.
+  if (!walls.error && Array.isArray(walls.data)) out.sight_walls = walls.data;
+  return out;
 }
 
 // ---------------------------------------------------------------- combat link

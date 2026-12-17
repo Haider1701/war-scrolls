@@ -158,7 +158,7 @@ export function HiddenRollsCard({ campaignId, userId }: { campaignId: string; us
       <p className="text-xs text-[var(--color-muted)]">
         Roll behind the screen. Players can't see these until you tap Show.
       </p>
-      <input
+      <input aria-label="What is it for? (e.g. Goblin stealth)"
         className="j-input w-full min-h-[44px]"
         placeholder="What is it for? (e.g. Goblin stealth)"
         maxLength={80}
@@ -184,7 +184,7 @@ export function HiddenRollsCard({ campaignId, userId }: { campaignId: string; us
           if (formula.trim()) void roll({ kind: "formula", formula: formula.trim() });
         }}
       >
-        <input
+        <input aria-label="Formula, e.g. 1d20+5"
           className="j-input flex-1 min-h-[44px]"
           placeholder="Formula, e.g. 1d20+5"
           maxLength={60}

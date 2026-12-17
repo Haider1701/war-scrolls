@@ -66,7 +66,7 @@ export function BackstoryTab({ character, onChange, readOnly }: {
             {character.backstory || <span className="italic text-[var(--color-muted)]">No tale recorded.</span>}
           </div>
         ) : (
-          <textarea
+          <textarea aria-label="Begin your tale here"
             className="j-textarea text-justify"
             rows={10}
             style={{ textIndent: "2em" }}
@@ -103,7 +103,7 @@ export function BackstoryTab({ character, onChange, readOnly }: {
               {readOnly ? (
                 <div>{(traits as any)?.[t.key] || <span className="italic text-[var(--color-muted)]">unspoken</span>}</div>
               ) : (
-                <textarea
+                <textarea aria-label={t.label}
                   className="bg-transparent w-full outline-none resize-none"
                   rows={3}
                   value={(traits as any)?.[t.key] ?? ""}
@@ -137,9 +137,9 @@ export function BackstoryTab({ character, onChange, readOnly }: {
                 </>
               ) : (
                 <>
-                  <input className="j-input mb-2" value={f.title}
+                  <input aria-label="Feature name" className="j-input mb-2" value={f.title}
                     onChange={(e) => setFeatures(features.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} />
-                  <textarea className="bg-transparent w-full outline-none resize-none text-sm" rows={3}
+                  <textarea aria-label="Feature description" className="bg-transparent w-full outline-none resize-none text-sm" rows={3}
                     value={f.description}
                     onChange={(e) => setFeatures(features.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} />
                   <button className="text-[var(--color-blood)] text-xs mt-2" onClick={() => setFeatures(features.filter((_, j) => j !== i))}>Remove</button>

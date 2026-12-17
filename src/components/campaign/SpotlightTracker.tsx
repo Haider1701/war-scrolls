@@ -9,6 +9,7 @@ import {
   type Spotlight,
 } from "@/lib/tableExtras";
 import { useParty } from "./RecapVotes";
+import * as accountStorage from "@/lib/accountStorage";
 
 /** DM only, kept on this device: who has had the scene, and for how long, so nobody is left out. */
 export function SpotlightTracker({ campaignId }: { campaignId: string }) {
@@ -16,7 +17,7 @@ export function SpotlightTracker({ campaignId }: { campaignId: string }) {
   const key = `ember:spotlight:${campaignId}`;
   const [s, setS] = useState<Spotlight>(() => {
     try {
-      return sanitizeSpotlight(JSON.parse(localStorage.getItem(key) ?? "null"));
+      return sanitizeSpotlight(JSON.parse(accountStorage.getItem(key) ?? "null"));
     } catch {
       return NEW_SPOTLIGHT;
     }
@@ -25,7 +26,7 @@ export function SpotlightTracker({ campaignId }: { campaignId: string }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(s));
+      accountStorage.setItem(key, JSON.stringify(s));
     } catch {
       /* storage full or blocked: the tracker still works for this visit */
     }

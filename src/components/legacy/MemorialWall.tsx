@@ -43,11 +43,11 @@ export function MemorialWall({ campaignId, isDm }: { campaignId: string; isDm?: 
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {adding && <div className="j-card space-y-2">
       <div className="grid gap-2 sm:grid-cols-2">
-        <input className="j-input" placeholder="Name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="j-input" placeholder="Who they were (Innkeeper of the Yawning Portal)" maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input aria-label="Name" className="j-input" placeholder="Name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        <input aria-label="Who they were (Innkeeper of the Yawning Portal)" className="j-input" placeholder="Who they were (Innkeeper of the Yawning Portal)" maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
-      <div className="flex gap-2"><select className="j-input" value={fate} onChange={(e) => setFate(e.target.value as "fallen" | "retired")}><option value="fallen">🕯️ Fallen</option><option value="retired">🏡 Retired</option></select>
-        <input className="j-input flex-1" placeholder="Epitaph (optional)" maxLength={500} value={epitaph} onChange={(e) => setEpitaph(e.target.value)} /></div>
+      <div className="flex gap-2"><select aria-label="Fallen or retired" className="j-input" value={fate} onChange={(e) => setFate(e.target.value as "fallen" | "retired")}><option value="fallen">🕯️ Fallen</option><option value="retired">🏡 Retired</option></select>
+        <input aria-label="Epitaph (optional)" className="j-input flex-1" placeholder="Epitaph (optional)" maxLength={500} value={epitaph} onChange={(e) => setEpitaph(e.target.value)} /></div>
       <div className="flex justify-end"><button className="j-btn" disabled={!name.trim()} onClick={() => void add()}>Add to the wall</button></div>
     </div>}
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map((m) => <article key={m.id} className="j-card flex gap-3">

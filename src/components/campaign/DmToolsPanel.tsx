@@ -163,7 +163,7 @@ function PrepChecklistCard({ campaignId }: { campaignId: string }) {
             ))}
           </ul>
           <form className="flex gap-2" onSubmit={add}>
-            <input className="j-input flex-1 min-h-[44px]" maxLength={300} placeholder="Add a prep item" value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <input aria-label="Add a prep item" className="j-input flex-1 min-h-[44px]" maxLength={300} placeholder="Add a prep item" value={draft} onChange={(e) => setDraft(e.target.value)} />
             <button type="submit" className="j-btn min-h-[44px]" disabled={!draft.trim()}>Add</button>
           </form>
           <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]">Add a ready-made list
@@ -242,8 +242,8 @@ function RandomTablesCard({ campaignId }: { campaignId: string }) {
           </div>
           {editing ? (
             <form className="space-y-2" onSubmit={save}>
-              <input className="j-input w-full min-h-[44px]" maxLength={80} placeholder="Table name" value={name} onChange={(e) => setName(e.target.value)} />
-              <textarea className="j-input w-full" rows={6} placeholder={"One entry per line\nA rusty dagger\nA bag of 12 silver\nA strange map"} value={text} onChange={(e) => setText(e.target.value)} />
+              <input aria-label="Table name" className="j-input w-full min-h-[44px]" maxLength={80} placeholder="Table name" value={name} onChange={(e) => setName(e.target.value)} />
+              <textarea aria-label="Table entries, one per line" className="j-input w-full" rows={6} placeholder={"One entry per line\nA rusty dagger\nA bag of 12 silver\nA strange map"} value={text} onChange={(e) => setText(e.target.value)} />
               <div className="text-xs text-[var(--color-muted)]">{parseEntries(text).length} entries (up to 100)</div>
               <div className="flex gap-2">
                 <button type="submit" className="j-btn min-h-[44px]" disabled={!name.trim() || !parseEntries(text).length}>Save table</button>

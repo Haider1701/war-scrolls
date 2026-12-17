@@ -155,7 +155,7 @@ export function CampaignTimeline({
               </option>
             ))}
           </select>
-          <input
+          <input aria-label="What happened?"
             className="j-input flex-1 min-h-[44px]"
             maxLength={120}
             placeholder="What happened?"
@@ -163,7 +163,7 @@ export function CampaignTimeline({
             onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
         </div>
-        <textarea
+        <textarea aria-label="Details (optional)"
           className="j-input w-full"
           rows={2}
           maxLength={2000}
@@ -179,7 +179,7 @@ export function CampaignTimeline({
             onChange={(e) => setForm({ ...form, happened_on: e.target.value })}
             aria-label="Real date"
           />
-          <input
+          <input aria-label="In-world date (optional)"
             className="j-input flex-1 min-h-[44px]"
             maxLength={80}
             placeholder="In-world date (optional)"

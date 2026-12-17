@@ -11,10 +11,11 @@ import {
   startTimer,
   type TimerState,
 } from "@/lib/dmToolkit";
+import * as accountStorage from "@/lib/accountStorage";
 
 function read(key: string): TimerState {
   try {
-    return sanitizeTimer(JSON.parse(localStorage.getItem(key) ?? "null"));
+    return sanitizeTimer(JSON.parse(accountStorage.getItem(key) ?? "null"));
   } catch {
     return sanitizeTimer(null);
   }
@@ -80,7 +81,7 @@ export function SessionTimer({
   function update(next: TimerState) {
     setT(next);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      accountStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
       /* storage full or blocked */
     }
@@ -111,6 +112,7 @@ export function SessionTimer({
         <button
           type="button"
           className="j-btn-ghost min-h-[44px] px-2"
+          aria-label={running ? "Pause session timer" : "Start session timer"}
           onClick={() => update(running ? pauseTimer(t, Date.now()) : startTimer(t, Date.now()))}
         >
           {running ? "⏸" : "▶"}

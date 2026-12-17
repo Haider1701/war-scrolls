@@ -242,7 +242,7 @@ export function CustomMonsterManager({
         )}
         {editing !== null && (
           <form className="space-y-2" onSubmit={save}>
-            <input
+            <input aria-label="Monster name"
               className="j-input w-full min-h-[44px]"
               placeholder="Monster name"
               maxLength={80}
@@ -313,7 +313,7 @@ export function CustomMonsterManager({
                 </label>
               ))}
             </div>
-            <textarea
+            <textarea aria-label="Traits, one per line"
               className="j-input w-full"
               rows={3}
               maxLength={3000}
@@ -323,7 +323,7 @@ export function CustomMonsterManager({
               value={form.traits}
               onChange={(e) => setForm({ ...form, traits: e.target.value })}
             />
-            <textarea
+            <textarea aria-label="Actions, one per line"
               className="j-input w-full"
               rows={4}
               maxLength={4000}
@@ -331,7 +331,7 @@ export function CustomMonsterManager({
               value={form.actions}
               onChange={(e) => setForm({ ...form, actions: e.target.value })}
             />
-            <textarea
+            <textarea aria-label="Notes (tactics, loot)"
               className="j-input w-full"
               rows={2}
               maxLength={2000}

@@ -246,17 +246,17 @@ function PartyCard({ row: r, isDm, exact, onPatch, onGrantLevelUp, onViewSheet }
       {isDm && (
         <div className="space-y-2 pt-2 border-t border-[rgba(255,106,0,.15)]">
           <div className="flex gap-1 items-center">
-            <input type="number" min={0} className="j-input !py-1 w-16 text-sm" value={amt} onChange={(e) => setAmt(Math.max(0, +e.target.value || 0))} />
+            <input aria-label="Amount of damage or healing" type="number" min={0} className="j-input !py-1 w-16 text-sm" value={amt} onChange={(e) => setAmt(Math.max(0, +e.target.value || 0))} />
             <button className="j-btn !py-1 !px-2 text-xs" onClick={() => damage(amt)}>− Damage</button>
             <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => heal(amt)}>+ Heal</button>
             <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => onPatch({ temp_hp: amt })} title="Set temp HP">Temp</button>
           </div>
           <div className="flex gap-1">
-            <select className="j-input !py-1 text-xs flex-1" value="" onChange={(e) => e.target.value && !r.status_conditions.includes(e.target.value) && onPatch({ status_conditions: [...r.status_conditions, e.target.value] })}>
+            <select aria-label="Add a condition" className="j-input !py-1 text-xs flex-1" value="" onChange={(e) => e.target.value && !r.status_conditions.includes(e.target.value) && onPatch({ status_conditions: [...r.status_conditions, e.target.value] })}>
               <option value="">+ Condition</option>
               {Object.keys(CONDITIONS).map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
-            <input className="j-input !py-1 text-xs flex-1" placeholder="Concentration" value={conc} onChange={(e) => setConc(e.target.value)}
+            <input aria-label="Concentration" className="j-input !py-1 text-xs flex-1" placeholder="Concentration" value={conc} onChange={(e) => setConc(e.target.value)}
               onBlur={() => conc !== (r.concentration_spell ?? "") && onPatch({ concentration_spell: conc.trim() || null })} />
           </div>
           <div className="flex gap-1">
@@ -307,9 +307,9 @@ function ShortRestModal({ rows, onClose, onApply }: { rows: PartyRow[]; onClose:
             <div key={r.membership_id} className="flex flex-wrap items-center gap-2 text-sm">
               <span className="flex-1 min-w-[8rem]"><b>{r.name}</b> · d{die(r.hit_dice)} · {r.hp_current}/{r.hp_max}
                 {tracked && <span className="text-xs text-[var(--color-muted)]"> · {remaining}/{r.hit_dice_total} hit dice left</span>}</span>
-              <button className="j-btn j-btn-ghost !py-0.5 !px-2" disabled={remaining <= 0} onClick={() => setCounts({ ...counts, [r.membership_id]: Math.max(1, n - 1) })}>−</button>
+              <button className="j-btn j-btn-ghost !py-0.5 !px-2" aria-label={`One fewer hit die for ${r.name}`} disabled={remaining <= 0} onClick={() => setCounts({ ...counts, [r.membership_id]: Math.max(1, n - 1) })}>−</button>
               <span className="w-5 text-center">{remaining <= 0 ? 0 : n}</span>
-              <button className="j-btn j-btn-ghost !py-0.5 !px-2" disabled={remaining <= 0 || n >= remaining} onClick={() => setCounts({ ...counts, [r.membership_id]: Math.min(remaining, n + 1) })}>+</button>
+              <button className="j-btn j-btn-ghost !py-0.5 !px-2" aria-label={`One more hit die for ${r.name}`} disabled={remaining <= 0 || n >= remaining} onClick={() => setCounts({ ...counts, [r.membership_id]: Math.min(remaining, n + 1) })}>+</button>
               <button className="j-btn !py-0.5 !px-2 text-xs" disabled={remaining <= 0 || busy === r.membership_id} onClick={() => roll(r)}>Roll</button>
               {remaining <= 0 && <span className="w-full text-xs text-[var(--color-muted)]">No hit dice left until a long rest.</span>}
               {results[r.membership_id] && <span className="w-full text-xs text-[var(--color-muted)]">{results[r.membership_id]}</span>}

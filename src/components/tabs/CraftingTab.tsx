@@ -4,6 +4,7 @@ import { friendlyError } from "@/lib/friendlyError";
 import { BUILT_IN_RECIPES, canCraft, checkMaterials, craftCheck, planConsume, sanitizeRecipe, type InventoryRow, type Recipe } from "@/lib/crafting";
 import { formatPrice, parsePrice, payFromPurse, purseCp } from "@/lib/shops";
 import type { Coins } from "@/lib/loot";
+import * as accountStorage from "@/lib/accountStorage";
 
 const db = supabase as any;
 const recipesKey = (id: string) => `ember:recipes:${id}`;
@@ -11,7 +12,7 @@ const logKey = (id: string) => `ember:craftlog:${id}`;
 type LogLine = { at: string; text: string };
 
 function readJson<T>(key: string, fallback: T): T {
-  try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
+  try { const raw = accountStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
 }
 function d20(): number {
   const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % 20) + 1;
@@ -42,10 +43,10 @@ export function CraftingTab({ characterId, readOnly }: { characterId: string; re
   const recipes = useMemo(() => [...custom, ...BUILT_IN_RECIPES], [custom]);
   const wallet = purseCp(purse);
 
-  function saveCustom(next: Recipe[]) { setCustom(next); try { localStorage.setItem(recipesKey(characterId), JSON.stringify(next)); } catch { /* full */ } }
+  function saveCustom(next: Recipe[]) { setCustom(next); try { accountStorage.setItem(recipesKey(characterId), JSON.stringify(next)); } catch { /* full */ } }
   function addLog(text: string) {
     const next = [{ at: new Date().toISOString(), text }, ...log].slice(0, 30);
-    setLog(next); try { localStorage.setItem(logKey(characterId), JSON.stringify(next)); } catch { /* full */ }
+    setLog(next); try { accountStorage.setItem(logKey(characterId), JSON.stringify(next)); } catch { /* full */ }
   }
 
   return <section className="space-y-4">
@@ -83,7 +84,7 @@ function CraftDialog({ recipe, characterId, onClose, onDone }: { recipe: Recipe;
 
   async function craft() {
     setBusy(true); setError("");
-    try { localStorage.setItem(`ember:craftbonus:${characterId}:${recipe.tool}`, JSON.stringify(bonus)); } catch { /* full */ }
+    try { accountStorage.setItem(`ember:craftbonus:${characterId}:${recipe.tool}`, JSON.stringify(bonus)); } catch { /* full */ }
     const roll = own ? Math.max(1, Math.min(20, Math.trunc(Number(own)))) : d20();
     const check = craftCheck(roll, Math.trunc(Number(bonus) || 0), recipe.dc);
     setResult({ roll, ...check });

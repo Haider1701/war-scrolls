@@ -244,7 +244,7 @@ export function FactionTracker({ campaignId, isDm }: { campaignId: string; isDm:
               </option>
             ))}
           </select>
-          <input
+          <input aria-label="New faction name"
             className="j-input flex-1 min-h-[44px] min-w-[10rem]"
             placeholder="New faction name"
             maxLength={80}
@@ -300,14 +300,14 @@ function FactionEditor({
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
-      <input
+      <input aria-label="Leader"
         className="j-input w-full min-h-[44px]"
         placeholder="Leader"
         maxLength={80}
         value={leader}
         onChange={(e) => setLeader(e.target.value)}
       />
-      <textarea
+      <textarea aria-label="What players know about them"
         className="j-input w-full"
         rows={3}
         placeholder="What players know about them"
@@ -315,7 +315,7 @@ function FactionEditor({
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      <textarea
+      <textarea aria-label="Secret notes (only you see these)"
         className="j-input w-full"
         rows={3}
         placeholder="Secret notes (only you see these)"

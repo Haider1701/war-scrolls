@@ -204,7 +204,7 @@ export function RecapVotes({
                 ))}
             </select>
           </label>
-          <input
+          <input aria-label="Best moment (optional)"
             className="j-input w-full j-tap"
             placeholder="Best moment (optional)"
             maxLength={200}

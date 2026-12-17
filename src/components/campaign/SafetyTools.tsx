@@ -265,7 +265,7 @@ export function SafetyTools({ campaignId, isDm }: { campaignId: string; isDm: bo
             <option value="line">Line</option>
             <option value="veil">Veil</option>
           </select>
-          <input
+          <input aria-label="Topic (e.g. spiders, harm to children)"
             className="j-input flex-1 min-h-[44px]"
             maxLength={120}
             placeholder="Topic (e.g. spiders, harm to children)"

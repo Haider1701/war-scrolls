@@ -81,7 +81,7 @@ export function NotesTab({ characterId, readOnly }: { characterId: string; readO
           {content || <span className="text-[var(--color-muted)] italic">No further notes scribed.</span>}
         </div>
       ) : (
-        <textarea
+        <textarea aria-label="Inscribe further thoughts here"
           className="j-textarea j-lined w-full"
           style={{ minHeight: "60vh" }}
           value={content}

@@ -60,7 +60,7 @@ export function CompanionsTab({ characterId, readOnly }: { characterId: string; 
         </div>}
         {(c.attack || c.carry_lb) && <div className="text-xs">{c.attack && <div>⚔ {c.attack}</div>}{c.carry_lb ? <div>🎒 Carries up to {c.carry_lb} lb</div> : null}</div>}
         {readOnly ? (c.notes && <p className="text-sm whitespace-pre-wrap">{c.notes}</p>) :
-          <textarea className="j-textarea text-sm" rows={2} maxLength={2000} defaultValue={c.notes ?? ""} placeholder="Notes: tricks, personality, saddlebags…" onBlur={(e) => { if (e.target.value !== (c.notes ?? "")) void patch(c, { notes: e.target.value.slice(0, 2000) || null }); }} />}
+          <textarea aria-label="Notes: tricks, personality, saddlebags" className="j-textarea text-sm" rows={2} maxLength={2000} defaultValue={c.notes ?? ""} placeholder="Notes: tricks, personality, saddlebags…" onBlur={(e) => { if (e.target.value !== (c.notes ?? "")) void patch(c, { notes: e.target.value.slice(0, 2000) || null }); }} />}
       </article>)}</div>}
     {adding && <AddCompanion characterId={characterId} count={rows.length} onClose={() => setAdding(false)} onAdded={() => { setAdding(false); void load(); }} />}
   </section>;

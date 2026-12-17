@@ -10,6 +10,7 @@ import type {
 import { drawTiles } from "@/lib/battleTiles";
 import { conditionInfo, elevationLabel, formatDistance, routeLength } from "@/lib/battleStory";
 import { WeatherLayer } from "./WeatherLayer";
+import { blockingSegments, visibilityPolygon, type Seg } from "@/lib/battleSight";
 import {
   areaCells,
   clamp,
@@ -105,6 +106,8 @@ type Props = {
   tilesVersion?: number;
   /** Players: light holes come from these tokens' vision too. */
   ownVision?: boolean;
+  /** Walls that stop light and darkvision, as [x, y, x2, y2] in squares (players get these from the server). */
+  sightWalls?: [number, number, number, number][];
   onFeatureTap?: (f: BattleFeature) => void;
   onDoor?: (a: Pt, b: Pt) => void;
   onTilePaint?: (p: Pt) => void;
@@ -170,6 +173,7 @@ export function BattleBoard(props: Props) {
     tiles = null,
     tilesVersion = 0,
     ownVision = false,
+    sightWalls,
     onFeatureTap,
     onDoor,
     onTilePaint,
@@ -645,6 +649,28 @@ export function BattleBoard(props: Props) {
     }
     return out;
   }, [tokens, lighting, ownVision, geom.feet_per_cell]);
+
+  // Walls stop light and darkvision: each hole is cut to what its centre can see.
+  const lightShapes = useMemo(() => {
+    if (!lights.length) return new Map<string, string>();
+    const segs: Seg[] = blockingSegments(cols, rows, features, tiles);
+    for (const w of sightWalls ?? []) {
+      if (w.length === 4 && w.every((n) => Number.isFinite(n)))
+        segs.push({ a: { x: w[0], y: w[1] }, b: { x: w[2], y: w[3] } });
+    }
+    const out = new Map<string, string>();
+    if (segs.length <= 4) return out; // only the map's edge: nothing to cut
+    for (const l of lights) {
+      const poly = visibilityPolygon({ x: l.x, y: l.y }, segs);
+      if (poly.length < 3) continue;
+      out.set(
+        l.id,
+        poly.map((p) => `${(ox + p.x * cell).toFixed(1)},${(oy + p.y * cell).toFixed(1)}`).join(" "),
+      );
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lights, features, tiles, tilesVersion, sightWalls, cols, rows, ox, oy, cell]);
   const darkness =
     lighting === "day"
       ? 0
@@ -768,6 +794,13 @@ export function BattleBoard(props: Props) {
                     <stop offset="70%" stopColor="#666" />
                     <stop offset="100%" stopColor="#fff" />
                   </radialGradient>
+                  {lights.map((l) =>
+                    lightShapes.has(l.id) ? (
+                      <clipPath key={l.id} id={`bc-${uid}-${l.id}`}>
+                        <polygon points={lightShapes.get(l.id)} />
+                      </clipPath>
+                    ) : null,
+                  )}
                   <mask id={`bm-${uid}`}>
                     <rect width={geom.width_px} height={geom.height_px} fill="#fff" />
                     {lights.map((l) => {
@@ -779,6 +812,7 @@ export function BattleBoard(props: Props) {
                           cy={c.y}
                           r={l.r * cell}
                           fill={`url(#${l.soft ? "bs" : "bl"}-${uid})`}
+                          clipPath={lightShapes.has(l.id) ? `url(#bc-${uid}-${l.id})` : undefined}
                         />
                       );
                     })}

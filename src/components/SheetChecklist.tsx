@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import { checkSheet, type SheetFacts, type SheetGap } from "@/lib/sheetCheck";
+import * as accountStorage from "@/lib/accountStorage";
 
 const db = supabase as any;
 
@@ -63,7 +64,7 @@ export function SheetChecklist({ character, refreshKey, onGo, audience = "player
   }, [character, refreshKey]);
 
   useEffect(() => {
-    try { setHiddenSig(window.localStorage.getItem(hideKey(character.id))); } catch { setHiddenSig(null); }
+    try { setHiddenSig(accountStorage.getItem(hideKey(character.id))); } catch { setHiddenSig(null); }
   }, [character.id]);
 
   if (!gaps || gaps.length === 0) return null;
@@ -71,7 +72,7 @@ export function SheetChecklist({ character, refreshKey, onGo, audience = "player
   if (audience === "player" && hiddenSig === sig) return null;
 
   function hide() {
-    try { window.localStorage.setItem(hideKey(character.id), sig); } catch { /* private mode */ }
+    try { accountStorage.setItem(hideKey(character.id), sig); } catch { /* private mode */ }
     setHiddenSig(sig);
   }
 

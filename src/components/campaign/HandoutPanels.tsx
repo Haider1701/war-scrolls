@@ -6,6 +6,7 @@ import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { ZoomableImage } from "./ZoomableImage";
 import { DmLockBadge, PlayerPuzzleBox, PuzzleFields, saveLock, useDmLocks, usePlayerPuzzles } from "./PuzzleLock";
 import { EMPTY_PUZZLE, parseAnswers, puzzleProblem, type PuzzleDraft } from "@/lib/puzzle";
+import * as accountStorage from "@/lib/accountStorage";
 
 const db = supabase as any;
 type Handout = { id: string; campaign_id: string; title: string; handout_type: "letter" | "riddle" | "image" | "map" | "note"; content: string | null; image_url: string | null; is_revealed: boolean; revealed_at: string | null; created_at: string; recipient_ids?: string[] | null; signed_url?: string };
@@ -145,7 +146,7 @@ export function PlayerHandoutWatcher({ campaignIds, userId }: { campaignIds: str
     let alive = true;
     let known = new Set<string>();
     let seen = new Set<string>();
-    try { seen = new Set(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]); } catch { seen = new Set(); }
+    try { seen = new Set(JSON.parse(accountStorage.getItem(key) ?? "[]") as string[]); } catch { seen = new Set(); }
     const notify = (count: number) => window.dispatchEvent(new CustomEvent("ember:handout-unread", { detail: count }));
     void db.from("handouts").select("id,title,campaign_id").in("campaign_id", campaignIds).eq("is_revealed", true).then(({ data }: any) => {
       if (!alive) return;
@@ -165,7 +166,7 @@ export function PlayerHandoutWatcher({ campaignIds, userId }: { campaignIds: str
     const markRead = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       if (!id) return;
-      seen.add(id); localStorage.setItem(key, JSON.stringify([...seen]));
+      seen.add(id); accountStorage.setItem(key, JSON.stringify([...seen]));
       notify([...known].filter((x) => !seen.has(x)).length);
     };
     window.addEventListener("ember:handout-opened", markRead);

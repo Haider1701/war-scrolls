@@ -239,6 +239,13 @@
       "when": 1799184000000,
       "tag": "0054_co_dm_spectators",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1799270400000,
+      "tag": "0055_stability_fixes",
+      "breakpoints": true
     }
   ]
 }

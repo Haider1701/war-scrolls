@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { planTravel, sanitizeTravel, TERRAINS, type Pace, type Terrain, type TravelInput, type TravelPlan } from "@/lib/travel";
+import * as accountStorage from "@/lib/accountStorage";
 
 const KEY = (campaignId: string) => `ember:travel:${campaignId}`;
 
 function loadInput(campaignId: string): TravelInput {
   try {
-    const raw = localStorage.getItem(KEY(campaignId));
+    const raw = accountStorage.getItem(KEY(campaignId));
     if (raw) return sanitizeTravel(JSON.parse(raw));
   } catch { /* fall through */ }
   return sanitizeTravel({ miles: 48, pace: "normal", terrain: "road", hoursPerDay: 8, travellers: 4, encounterOneIn: 6, checksPerDay: 2 });
@@ -18,7 +19,7 @@ export function TravelPlannerCard({ campaignId }: { campaignId: string }) {
   const [input, setInput] = useState<TravelInput>(() => loadInput(campaignId));
   const [plan, setPlan] = useState<TravelPlan | null>(null);
   useEffect(() => {
-    try { localStorage.setItem(KEY(campaignId), JSON.stringify(input)); } catch { /* storage full or blocked */ }
+    try { accountStorage.setItem(KEY(campaignId), JSON.stringify(input)); } catch { /* storage full or blocked */ }
   }, [campaignId, input]);
 
   const set = (patch: Partial<TravelInput>) => { setInput((x) => sanitizeTravel({ ...x, ...patch })); setPlan(null); };
