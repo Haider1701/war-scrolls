@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Campaign, CampaignMember, Character, MembershipView } from "@/lib/types";
 import { clearPendingJoin, peekPendingJoin } from "@/lib/pendingJoin";
 import { createCampaign as createCampaignRow, makeJoinCode, notifyDmChanged } from "@/lib/dmAccess";
+import { cleanPlayerName, PLAYER_NAME_MAX } from "@/lib/playerName";
 
 const db = supabase as any;
 
@@ -27,6 +28,10 @@ export function CampaignsPanel({
   const [joinPreview, setJoinPreview] = useState<{ code: string; name: string; description: string | null; dmName: string } | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
+  /** The name the DM sees for this player; asked for on every join. */
+  const [myName, setMyName] = useState("");
+  /** Character to bring when joining; "" joins with no character yet. */
+  const [joinCharacterId, setJoinCharacterId] = useState("");
   const [sharePrompt, setSharePrompt] = useState<{ membershipId: string; campaignName: string; dmName: string } | null>(null);
 
 
@@ -55,6 +60,15 @@ export function CampaignsPanel({
   }, [userId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const { data } = await db.from("user_profiles").select("display_name").eq("user_id", userId).maybeSingle();
+      if (alive) setMyName(cleanPlayerName(data?.display_name));
+    })();
+    return () => { alive = false; };
+  }, [userId]);
 
   async function createCampaign() {
     if (!newName.trim() || creating) return;
@@ -103,6 +117,7 @@ export function CampaignsPanel({
     if (camp.is_own) { setJoinError("That's your own campaign."); return; }
     if (camp.already_member) { setJoinError("You already joined this campaign."); return; }
     setJoinPreview({ code, name: camp.name, description: camp.description ?? null, dmName: camp.dm_display_name ?? "Unknown DM" });
+    setJoinCharacterId(playerCharacters.find((c) => c.id === activeCharacterId)?.id ?? playerCharacters[0]?.id ?? "");
   }
 
   // Opened from an invite link: fill in the code and show the preview.
@@ -119,8 +134,14 @@ export function CampaignsPanel({
 
   async function confirmJoin() {
     if (!joinPreview) return;
-    setJoining(true);
-    const characterId = playerCharacters.find((c) => c.id === activeCharacterId)?.id ?? playerCharacters[0]?.id ?? null;
+    const name = cleanPlayerName(myName);
+    if (!name) { setJoinError("Type your name so the DM knows who is joining."); return; }
+    setJoining(true); setJoinError(null);
+    // The DM sees this name first, before any character name.
+    const { error: nameError } = await db.from("user_profiles").upsert({ user_id: userId, display_name: name }, { onConflict: "user_id" });
+    if (nameError) { setJoining(false); setJoinError("Couldn't save your name. Try again."); return; }
+    setMyName(name);
+    const characterId = playerCharacters.some((c) => c.id === joinCharacterId) ? joinCharacterId : null;
     // join_campaign checks the code and that the character is yours.
     const { data: membershipId, error } = await db.rpc("join_campaign", {
       _code: joinPreview.code,
@@ -185,15 +206,21 @@ export function CampaignsPanel({
             {joinPreview.description && (
               <div className="text-xs italic mt-1">{joinPreview.description}</div>
             )}
-            {playerCharacters.length === 0 ? (
-              <div className="text-xs text-[var(--color-blood)] italic mt-2">Create a player character first.</div>
-            ) : (
-              <div className="text-[11px] text-[var(--color-muted)] mt-2">
-                Sharing "{playerCharacters.find((c) => c.id === activeCharacterId)?.name ?? playerCharacters[0].name}" — you can change per-campaign after joining.
-              </div>
-            )}
+            <label className="block mt-2">
+              <span className="text-[11px] text-[var(--color-muted)]">Your name (the DM sees this first)</span>
+              <input className="j-input w-full text-sm mt-0.5" value={myName} maxLength={PLAYER_NAME_MAX}
+                placeholder="e.g. Haider" onChange={(e) => setMyName(e.target.value)} />
+            </label>
+            <label className="block mt-2">
+              <span className="text-[11px] text-[var(--color-muted)]">Character to bring (optional)</span>
+              <select className="j-input w-full text-xs mt-0.5" value={joinCharacterId} onChange={(e) => setJoinCharacterId(e.target.value)}>
+                <option value="">No character yet</option>
+                {playerCharacters.map((c) => <option key={c.id} value={c.id}>{c.name || "Unnamed"}</option>)}
+              </select>
+              <span className="text-[10px] text-[var(--color-muted)]">You can change it after joining.</span>
+            </label>
             <div className="flex gap-2 mt-2">
-              <button className="j-btn" disabled={joining || playerCharacters.length === 0} onClick={confirmJoin}>
+              <button className="j-btn" disabled={joining || !cleanPlayerName(myName)} onClick={confirmJoin}>
                 {joining ? "Joining…" : "Confirm Join"}
               </button>
               <button className="j-btn j-btn-ghost" onClick={() => { setJoinPreview(null); setJoinCode(""); }}>Cancel</button>
