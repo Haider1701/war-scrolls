@@ -38,7 +38,8 @@ import { replayTours } from "@/lib/tour";
 import { GmNotifications } from "@/components/GmNotifications";
 import { useToast } from "@/components/Toast";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
-import { ChatToastWatcher, PartyChat } from "@/components/campaign/PartyChat";
+import { ChatToastWatcher } from "@/components/campaign/PartyChat";
+import { ChatLobby } from "@/components/live/ChatLobby";
 import { DiscordSettings } from "@/components/campaign/DiscordSettings";
 import { LiveTable } from "@/components/live/LiveTable";
 import { DmLiveButton } from "@/components/live/LiveEntry";
@@ -693,7 +694,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                 {view === "battle" && <DmBattleMapPanel campaignId={selected.campaign.id} userId={userId} />}
                  {view === "combat" && <CombatTracker campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "journal" && <div className="space-y-4"><div className="flex justify-end"><NpcGeneratorButton campaignId={selected.campaign.id} /></div><CampaignJournal campaignId={selected.campaign.id} userId={userId} isDm /></div>}
-                 {view === "chat" && <PartyChat campaignId={selected.campaign.id} userId={userId} isDm />}
+                 {view === "chat" && <ChatLobby key={selected.campaign.id} campaignId={selected.campaign.id} userId={userId} isDm />}
                  <ChatToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "chat"} />
                  {view === "rolls" && <PartyRollsFeed campaignId={selected.campaign.id} userId={userId} isDm />}
                  <RollToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "rolls"} />

@@ -11,7 +11,8 @@ import { DmQuestPanel } from "@/components/campaign/QuestPanels";
 import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
 import { useToast } from "@/components/Toast";
 import { LiveParty } from "./LiveParty";
-import { PartyChat } from "@/components/campaign/PartyChat";
+import { ChatLobbyView } from "./ChatLobby";
+import { useLobbyPresence } from "@/lib/useLobby";
 import {
   elapsedMs,
   formatClock,
@@ -102,6 +103,9 @@ export function LiveTable({
   const [titleDraft, setTitleDraft] = useState("");
   const [lastEnded, setLastEnded] = useState<LiveSession | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Who's online and the voice call stay up while the DM switches side panels.
+  const presence = useLobbyPresence(campaignId, userId);
+  const voice = presence.voice;
 
   useEffect(() => {
     void db.from("campaigns").select("name").eq("id", campaignId).maybeSingle()
@@ -148,9 +152,9 @@ export function LiveTable({
   function panelBody(id: PanelId): ReactNode {
     switch (id) {
       case "party":
-        return <LiveParty campaignId={campaignId} userId={userId} isDm={isDm} />;
+        return <LiveParty campaignId={campaignId} userId={userId} isDm={isDm} online={presence.online} />;
       case "chat":
-        return <PartyChat campaignId={campaignId} userId={userId} isDm={isDm} />;
+        return <ChatLobbyView campaignId={campaignId} userId={userId} isDm={isDm} presence={presence} compact />;
       case "combat":
         return <CombatTracker campaignId={campaignId} members={members} />;
       case "sounds":
@@ -220,6 +224,39 @@ export function LiveTable({
               </button>
             )}
           </div>
+        )}
+        {voice.channelId ? (
+          <div className={`lt-voice-pill${voice.selfSpeaking && !voice.muted ? " is-speaking" : ""}`} role="group" aria-label="Voice call">
+            <button
+              type="button"
+              className="lt-icon-btn"
+              aria-pressed={voice.muted}
+              onClick={voice.toggleMute}
+              aria-label={voice.muted ? "Unmute your microphone" : "Mute your microphone"}
+              title={voice.muted ? "Unmute" : "Mute"}
+            >
+              {voice.muted ? "🔕" : "🎙️"}
+            </button>
+            <span className="hidden sm:inline text-xs">
+              {voice.peers.filter((p) => p.state === "connected").length + 1} in voice
+            </span>
+            <button type="button" className="lt-icon-btn lt-hangup" onClick={() => void voice.leave()} aria-label="Leave the voice call" title="Leave voice">
+              ✕
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="lt-icon-btn"
+            onClick={() => {
+              setPanel("chat");
+              setPanelOpen(true);
+            }}
+            aria-label="Open chat and voice"
+            title="Chat and voice"
+          >
+            💬
+          </button>
         )}
         <button
           className="lt-icon-btn lt-panel-toggle"

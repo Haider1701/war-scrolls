@@ -42,7 +42,8 @@ function useCampaignChat(campaignId: string, userId: string) {
     const err = p.error || m.error || w.error;
     if (err) { setState(isNotSetUp(err) ? "off" : "error"); return; }
     setPeople((p.data ?? []) as ChatPerson[]);
-    setParty(mergeById([], (m.data ?? []) as PartyMessage[]));
+    // Messages posted in a chat lobby channel live there; this is the general table.
+    setParty(mergeById([], ((m.data ?? []) as PartyMessage[]).filter((x: any) => !x.channel_id)));
     setWhispers(mergeById([], (w.data ?? []) as WhisperMessage[], PAGE * 2));
     setState("ready");
   }, [campaignId]);
@@ -55,6 +56,7 @@ function useCampaignChat(campaignId: string, userId: string) {
       .on("postgres_changes" as any, { event: "INSERT", schema: "public", table: "campaign_chat_messages", filter: `campaign_id=eq.${campaignId}` },
         (payload: any) => {
           const row = payload.new as PartyMessage;
+          if ((row as any)?.channel_id) return;
           if (row?.id) setParty((cur) => mergeById(cur, [row]));
           // Someone new joined: fetch the names again.
           if (row?.sender_id && !peopleRef.current.some((x) => x.user_id === row.sender_id)) void loadPeople();
@@ -81,7 +83,7 @@ function useCampaignChat(campaignId: string, userId: string) {
  * plus a secret conversation with each other person. Secret messages can only be
  * read by the two people in them, DM included (checked by the database).
  */
-export function PartyChat({ campaignId, userId, isDm }: { campaignId: string; userId: string; isDm: boolean }) {
+export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { campaignId: string; userId: string; isDm: boolean; secretsOnly?: boolean }) {
   const { people, party, whispers, state, setParty, setWhispers, reload } = useCampaignChat(campaignId, userId);
   const [open, setOpen] = useState<ConversationKey>(PARTY);
   const [draft, setDraft] = useState("");
@@ -94,6 +96,11 @@ export function PartyChat({ campaignId, userId, isDm }: { campaignId: string; us
   const targets = useMemo(() => whisperTargets(people, userId), [people, userId]);
   const unread = useMemo(() => unreadWhispers(whispers, userId), [whispers, userId]);
   const partyUnread = unreadParty(party, userId, lastSeen);
+
+  // In the chat lobby the party table is a channel of its own, so only secret conversations show here.
+  useEffect(() => {
+    if (secretsOnly && open === PARTY && targets[0]) setOpen(targets[0].user_id);
+  }, [secretsOnly, open, targets]);
 
   useEffect(() => { setLastSeen(readLastSeen(campaignId, userId)); }, [campaignId, userId]);
 
@@ -152,6 +159,15 @@ export function PartyChat({ campaignId, userId, isDm }: { campaignId: string; us
     );
   }
 
+  if (secretsOnly && open === PARTY) {
+    return (
+      <section className="space-y-2" aria-label="Private messages">
+        <h3 className="j-h text-xl">✉️ Private messages</h3>
+        <p className="text-sm italic text-[var(--color-muted)]">No one else has joined this campaign yet.</p>
+      </section>
+    );
+  }
+
   const convButton = (key: ConversationKey, label: string, count: number, secret: boolean) => (
     <button key={key} type="button" className="j-chip chat-conv" aria-pressed={open === key} onClick={() => setOpen(key)}
       aria-label={`${label}${count ? `, ${count} unread` : ""}`}>
@@ -163,15 +179,15 @@ export function PartyChat({ campaignId, userId, isDm }: { campaignId: string; us
   return (
     <section className="space-y-3" aria-label="Party chat">
       <div>
-        <h3 className="j-h text-xl">💬 Party Chat</h3>
+        <h3 className="j-h text-xl">{secretsOnly ? "✉️ Private messages" : "💬 Party Chat"}</h3>
         <p className="text-xs text-[var(--color-muted)]">
-          The party table is read by everyone in the campaign. 🤫 Secret messages are read only by the two people in them{isDm ? ", not even by you as DM" : ", not even the DM"}, unless one of them is the DM.
+          {secretsOnly ? "" : "The party table is read by everyone in the campaign. "}🤫 Secret messages are read only by the two people in them{isDm ? ", not even by you as DM" : ", not even the DM"}, unless one of them is the DM.
         </p>
       </div>
 
       <div className="chat-layout">
         <nav className="chat-convs" aria-label="Conversations">
-          {convButton(PARTY, "Whole party", open === PARTY ? 0 : partyUnread, false)}
+          {!secretsOnly && convButton(PARTY, "Whole party", open === PARTY ? 0 : partyUnread, false)}
           {targets.map((p) => convButton(p.user_id, personLabel(p), unread[p.user_id] ?? 0, true))}
           {targets.length === 0 && <p className="text-xs italic text-[var(--color-muted)] px-1">No one else has joined yet.</p>}
         </nav>
@@ -252,7 +268,16 @@ export function ChatToastWatcher({ campaignIds, userId, paused = false }: { camp
 }
 
 /** Player side: the chat of the character's campaign, with a picker when it is in more than one. */
-export function PlayerChatTab({ campaignIds, userId }: { campaignIds: string[]; userId: string }) {
+export function PlayerChatTab({
+  campaignIds,
+  userId,
+  renderChat,
+}: {
+  campaignIds: string[];
+  userId: string;
+  /** Draws the chat for the picked campaign (the chat lobby); the classic party chat when left out. */
+  renderChat?: (campaignId: string) => React.ReactNode;
+}) {
   const [names, setNames] = useState<Record<string, string>>({});
   const [current, setCurrent] = useState<string | null>(campaignIds[0] ?? null);
   const key = campaignIds.join(",");
@@ -278,7 +303,7 @@ export function PlayerChatTab({ campaignIds, userId }: { campaignIds: string[]; 
           </select>
         </label>
       )}
-      <PartyChat key={current} campaignId={current} userId={userId} isDm={false} />
+      {renderChat ? renderChat(current) : <PartyChat key={current} campaignId={current} userId={userId} isDm={false} />}
     </div>
   );
 }

@@ -45,6 +45,7 @@ import { PlayerHomebrewPanel } from "./campaign/HomebrewPanel";
 import { PlayerTurnBanner } from "./combat/PlayerTurnBanner";
 import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
 import { ChatToastWatcher, PlayerChatTab } from "@/components/campaign/PartyChat";
+import { ChatLobby } from "@/components/live/ChatLobby";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
 import { useShareRollsTo } from "@/components/DiceRoller";
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
@@ -316,7 +317,14 @@ export function Journal({
     if (id === "loot") return <PlayerPartyLoot campaignIds={campaignIds} userId={userId} />;
     if (id === "homebrew") return <PlayerHomebrewPanel campaignIds={campaignIds} characterId={readOnly ? null : character.id} />;
     if (id === "chronicle") return <PlayerJournalPanel campaignIds={campaignIds} />;
-    if (id === "chat") return <PlayerChatTab campaignIds={campaignIds} userId={userId} />;
+    if (id === "chat")
+      return (
+        <PlayerChatTab
+          campaignIds={campaignIds}
+          userId={userId}
+          renderChat={(cid) => <ChatLobby key={cid} campaignId={cid} userId={userId} isDm={false} />}
+        />
+      );
     if (id === "rolls") return campaignIds[0] ? <PartyRollsFeed campaignId={campaignIds[0]} userId={userId} isDm={false} /> : null;
     return null;
   }
