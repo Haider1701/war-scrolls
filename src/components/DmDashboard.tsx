@@ -17,6 +17,7 @@ import { DmHandoutPanel } from "./campaign/HandoutPanels";
 import { DmLorePanel } from "./campaign/LorePanels";
 import { SessionScheduler } from "./campaign/SessionScheduler";
 import { PartyLootPanel } from "./campaign/PartyLootPanel";
+import { DmShopsPanel } from "./campaign/ShopsPanel";
 import { DmHomebrewPanel } from "./campaign/HomebrewPanel";
 import { Soundboard, SoundsPlayingBar, stopAllSounds } from "./campaign/Soundboard";
 import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
@@ -45,9 +46,9 @@ import { DiscordSettings } from "@/components/campaign/DiscordSettings";
 import { LiveTable } from "@/components/live/LiveTable";
 import { DmLiveButton } from "@/components/live/LiveEntry";
 
-const DM_VIEWS = ["roster", "party", "map", "battle", "journal", "combat", "chat", "rolls", "schedule", "quests", "hub", "handouts", "lore", "loot", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
+const DM_VIEWS = ["roster", "party", "map", "battle", "journal", "combat", "chat", "rolls", "schedule", "quests", "hub", "handouts", "lore", "loot", "shops", "monsters", "homebrew", "sounds", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
-const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["hub", "🏰 Campaign Hub"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
+const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["hub", "🏰 Campaign Hub"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["shops", "🛒 Shops"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
@@ -703,6 +704,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                  {view === "schedule" && <SessionScheduler campaignId={selected.campaign.id} userId={userId} isDm myName="DM" campaignName={selected.campaign.name} />}
                  {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "loot" && <PartyLootPanel campaignId={selected.campaign.id} userId={userId} isDm />}
+                 {view === "shops" && <DmShopsPanel campaignId={selected.campaign.id} />}
                  {view === "homebrew" && <DmHomebrewPanel campaignId={selected.campaign.id} userId={userId} />}
                  {view === "sounds" && <Soundboard />}
                  {view === "lore" && <DmLorePanel campaignId={selected.campaign.id} />}
