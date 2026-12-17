@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+// @ts-ignore bun's own test module has no type file in this project
+import { mock } from "bun:test";
 
 // A tiny localStorage and a fake user_state table, so the sync logic can be
 // checked without a browser or a database.
