@@ -24,6 +24,8 @@ export function CharacterSelect({
   const dmBadge = useDmBadge(userId, isDm);
 
   const players = characters.filter((c) => c.character_type === "player");
+  const activePlayers = players.filter((c) => (c.fate ?? "active") === "active");
+  const hallOfFame = players.filter((c) => c.fate === "retired" || c.fate === "fallen");
   const npcs = characters.filter((c) => c.character_type === "npc");
   const playersAtLimit = players.length >= MAX_PLAYERS;
   const npcsAtLimit = npcs.length >= MAX_NPCS;
@@ -62,7 +64,7 @@ export function CharacterSelect({
           title="⚔️ Your Player Characters"
           accent="player"
           empty="No heroes yet. Forge one to begin your saga."
-          items={players}
+          items={activePlayers}
           onPlay={onPlay}
           onAsk={setConfirming}
           showNew={!allAtLimit}
@@ -70,6 +72,23 @@ export function CharacterSelect({
           atLimit={playersAtLimit}
           limitNote={`${MAX_PLAYERS} player maximum`}
         />
+
+        {hallOfFame.length > 0 && <>
+          <div className="h-8" />
+          <Section
+            title="🏛️ Hall of Fame"
+            accent="player"
+            empty=""
+            items={hallOfFame}
+            onPlay={onPlay}
+            onAsk={setConfirming}
+            showNew={false}
+            onNew={onCreate}
+            atLimit={false}
+            limitNote=""
+            note="Retired and fallen heroes. They still use a player slot. Open one to bring them back, or start a new hero who carries on their legacy."
+          />
+        </>}
 
         <div className="h-8" />
 
@@ -122,8 +141,9 @@ export function CharacterSelect({
 }
 
 function Section({
-  title, accent, empty, items, onPlay, onAsk, atLimit, limitNote,
+  title, accent, empty, items, onPlay, onAsk, atLimit, limitNote, note,
 }: {
+  note?: string;
   title: string;
   accent: "player" | "npc";
   empty: string;
@@ -143,6 +163,7 @@ function Section({
           {items.length} {atLimit ? `· ${limitNote}` : ""}
         </span>
       </div>
+      {note && <p className="text-xs text-[var(--color-muted)] italic mb-3 px-1">{note}</p>}
       {items.length === 0 ? (
         <div className="j-card text-center py-8 text-[var(--color-muted)] italic">{empty}</div>
       ) : (
@@ -167,6 +188,8 @@ function Section({
                 </div>
                 <p className="text-sm text-[var(--color-flame)] italic truncate">{c.class_level || c.subtitle || "—"}</p>
                 <p className="text-xs text-[var(--color-muted)] truncate">{c.race || "—"}</p>
+                {(c.fate === "fallen" || c.fate === "retired") && <p className="text-xs mt-1"><span className="font-semibold">{c.fate === "fallen" ? "🕯️ Fallen" : "🏡 Retired"}</span>{c.fate_at ? ` · ${new Date(c.fate_at).toLocaleDateString()}` : ""}{c.epitaph ? <span className="block italic text-[var(--color-muted)] line-clamp-2">“{c.epitaph}”</span> : null}</p>}
+                {c.legacy_gift && (c.fate ?? "active") === "active" && <p className="text-xs mt-1 truncate" title={c.legacy_gift}>🏛️ {c.legacy_gift}</p>}
                 <div className="flex gap-2 mt-4">
                   <button className="j-btn flex-1" onClick={() => onPlay(c.id)}>Open</button>
                   <button className="j-btn j-btn-ghost" onClick={() => onAsk(c)}>Delete</button>

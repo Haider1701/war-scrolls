@@ -29,6 +29,12 @@ export type Character = {
   ai_generated?: boolean;
   pending_level_up?: boolean;
   in_game_age?: string | null;
+  /** Character legacy (migration 0053). Missing before it's applied. */
+  fate?: "active" | "retired" | "fallen";
+  fate_at?: string | null;
+  epitaph?: string | null;
+  legacy_from?: string | null;
+  legacy_gift?: string | null;
   level_up_approved_by_dm?: boolean;
   features: { title: string; description: string }[];
 
