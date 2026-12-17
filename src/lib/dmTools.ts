@@ -92,4 +92,38 @@ export const BUILT_IN_TABLES: { name: string; entries: string[] }[] = [
     "Bandits pretending to be pilgrims", "A wounded messenger", "A wandering minstrel with news",
     "A shrine with a fresh offering", "Tracks of something very large", "A hermit who wants to trade", "An abandoned campfire, still warm",
   ] },
+  { name: "Loot (small)", entries: [
+    "3d6 copper and a bone die", "A silver locket with a portrait", "2d4 gold pieces wrapped in a note", "A potion of healing",
+    "A fine dagger with a chipped gem", "A pouch of rare spices worth 15 gp", "A scroll with one cantrip", "An ornate key",
+    "A pearl worth 50 gp", "A map to a nearby cache",
+  ] },
+  { name: "Plot hooks", entries: [
+    "A dying courier begs the party to finish a delivery.", "A child offers a stolen treasure map for a meal.",
+    "The mayor's daughter has run off to join a cult.", "A ghost asks the party to find who killed it.",
+    "A bounty notice shows one of the party's faces.", "A merchant needs guards for a cursed cargo.",
+    "Strange lights rise from the old mine each night.", "A rival adventuring party claims the party's last job.",
+    "A dragon has sent a polite letter.", "The town well has started granting wishes, badly.",
+  ] },
+  { name: "Dungeon dressing", entries: [
+    "Fresh claw marks on the door", "A skeleton holding a note", "Dripping water and a faint song", "Collapsed ceiling with a narrow gap",
+    "A statue with one hand pointing", "Smell of burnt sugar", "A trapped chest that is actually empty", "Wet footprints that stop mid-room",
+    "Old campsite with a cold firepit", "Writing on the wall in an unknown language",
+  ] },
+  { name: "Shop specials", entries: [
+    "Rope that never tangles (5 gp)", "A lantern that burns blue near undead (25 gp)", "Boots of slightly quieter walking (10 gp)",
+    "A bag of everlasting crumbs (2 gp)", "A whistle only dogs and goblins hear (3 gp)", "Ink that glows in the dark (4 gp)",
+    "A self-heating teapot (15 gp)", "A compass that points to the nearest tavern (20 gp)", "Chalk that can't be wiped off (1 gp)",
+    "A hat with a hidden pocket (6 gp)",
+  ] },
+  { name: "City events", entries: [
+    "A parade blocks the main street", "Pickpockets work the market", "A public trial in the square", "Festival with free ale",
+    "Guards searching every cart", "A fire breaks out in the docks", "A famous bard is in town", "Riot over bread prices",
+    "A noble's wedding procession", "Wanted posters for a strange creature",
+  ] },
+  { name: "Critical hit flavour", entries: [
+    "The blow knocks their helmet clean off.", "They stagger back, dropping their shield.", "A spray of sparks lights the room.",
+    "The weapon lodges deep and has to be pulled free.", "The enemy spins and falls to one knee.", "A sickening crack echoes.",
+    "They're knocked into the nearest wall.", "Their battle cry turns into a gasp.", "The strike leaves a glowing wound.",
+    "The crowd, if any, goes silent.",
+  ] },
 ];

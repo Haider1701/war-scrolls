@@ -4,6 +4,9 @@ import { WhisperThread, isMissingTable } from "./WhisperThread";
 import {
   BUILT_IN_TABLES, advanceCalendar, formatCalendar, parseEntries, rollOnTable, sanitizeCalendar, type WorldCalendar,
 } from "@/lib/dmTools";
+import { PREP_TEMPLATES } from "@/lib/dmToolkit";
+import { SessionTimer } from "./SessionTimer";
+import { QuickNpcCard, HiddenRollsCard } from "./DmQuickTools";
 
 const db = supabase as any;
 
@@ -13,11 +16,14 @@ type RandomTable = { id: string; name: string; entries: string[] };
 
 const NEEDS_UPDATE = "This tool needs a small database update before it can save. It will start working once the update is applied.";
 
-/** Low-effort DM tools: whispers, session prep checklist, random tables and the in-world calendar. */
+/** Low-effort DM tools: session timer, hidden rolls, quick NPCs, whispers, session prep checklist, random tables and the in-world calendar. */
 export function DmToolsPanel({ campaignId, userId, members }: { campaignId: string; userId: string; members: MemberLite[] }) {
   return (
     <div className="space-y-6">
+      <SessionTimer storageKey={`ember:session-timer:${campaignId}`} />
       <WorldCalendarCard campaignId={campaignId} />
+      <HiddenRollsCard campaignId={campaignId} userId={userId} />
+      <QuickNpcCard campaignId={campaignId} />
       <WhispersCard campaignId={campaignId} userId={userId} members={members} />
       <PrepChecklistCard campaignId={campaignId} />
       <RandomTablesCard campaignId={campaignId} />
@@ -96,6 +102,19 @@ function PrepChecklistCard({ campaignId }: { campaignId: string }) {
     if (err) { setError("That item didn't save. Try again."); return; }
     setItems([...items, data]); setDraft(""); setError(null);
   }
+  async function addTemplate(name: string) {
+    const t = PREP_TEMPLATES.find((x) => x.name === name);
+    if (!t || !items) return;
+    const have = new Set(items.map((i) => i.text.toLowerCase()));
+    const fresh = t.items.filter((i) => !have.has(i.toLowerCase()));
+    if (!fresh.length) { setError(null); return; }
+    const start = items.length ? Math.max(...items.map((i) => i.position)) + 1 : 0;
+    const { data, error: err } = await db.from("campaign_prep_items")
+      .insert(fresh.map((text, n) => ({ campaign_id: campaignId, text, position: start + n })))
+      .select("id,text,done,position");
+    if (err) { setError("The template didn't save. Try again."); return; }
+    setItems([...items, ...(data ?? [])]); setError(null);
+  }
   async function toggle(it: PrepItem) {
     setItems((cur) => cur?.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x)) ?? cur);
     const { error: err } = await db.from("campaign_prep_items").update({ done: !it.done }).eq("id", it.id);
@@ -139,6 +158,12 @@ function PrepChecklistCard({ campaignId }: { campaignId: string }) {
             <input className="j-input flex-1 min-h-[44px]" maxLength={300} placeholder="Add a prep item" value={draft} onChange={(e) => setDraft(e.target.value)} />
             <button type="submit" className="j-btn min-h-[44px]" disabled={!draft.trim()}>Add</button>
           </form>
+          <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]">Add a ready-made list
+            <select className="j-input min-h-[44px] flex-1" value="" onChange={(e) => { if (e.target.value) void addTemplate(e.target.value); }} aria-label="Add a prep template">
+              <option value="">Choose a template…</option>
+              {PREP_TEMPLATES.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.items.length} items)</option>)}
+            </select>
+          </label>
           {doneCount > 0 && <button type="button" className="j-btn-ghost text-sm min-h-[44px] px-3" onClick={clearDone}>Clear finished items</button>}
         </>
       )}
