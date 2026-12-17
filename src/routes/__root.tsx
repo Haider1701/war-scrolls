@@ -11,7 +11,7 @@ import { UpdateBanner } from "../components/UpdateBanner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { GOOGLE_FONTS_URL } from "@/lib/themes";
+import { BASE_FONTS_URL } from "@/lib/themes";
 import { applyTextSize, readTextSize } from "@/lib/a11y";
 
 function NotFoundComponent() {
@@ -67,7 +67,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: GOOGLE_FONTS_URL },
+      { rel: "stylesheet", href: BASE_FONTS_URL },
     ],
   }),
   shellComponent: RootShell,

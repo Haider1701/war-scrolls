@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "./ThemeProvider";
-import { DEFAULT_CUSTOM, FONT_PAIRS, type CustomTheme } from "@/lib/themes";
+import { DEFAULT_CUSTOM, FONT_PAIRS, GOOGLE_FONTS_URL, ensureFonts, type CustomTheme } from "@/lib/themes";
 
 const db = supabase as any;
 
@@ -18,6 +18,7 @@ const FIELDS: { key: keyof CustomTheme["colors"]; label: string }[] = [
 ];
 
 export function CustomThemeBuilder({ userId, onClose }: { userId: string; onClose: () => void }) {
+  useEffect(() => ensureFonts(GOOGLE_FONTS_URL), []);
   const { customTheme, saveTheme } = useTheme();
   const initial: CustomTheme = customTheme
     ? JSON.parse(JSON.stringify(customTheme))

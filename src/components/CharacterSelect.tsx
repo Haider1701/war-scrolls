@@ -5,7 +5,7 @@ import { type Character, MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
 import { Embers } from "./Embers";
 import { SideSwitch } from "./SideSwitch";
 import { useIsDm } from "@/lib/dmAccess";
-import { useDmBadge } from "./DmDashboard";
+import { useDmBadge } from "@/hooks/use-dm-badge";
 
 const db = supabase as any;
 
