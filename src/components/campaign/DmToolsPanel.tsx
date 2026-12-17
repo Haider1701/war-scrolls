@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { WhisperThread, isMissingTable } from "./WhisperThread";
+import { TravelPlannerCard } from "./TravelPlannerCard";
 import {
   BUILT_IN_TABLES, advanceCalendar, formatCalendar, parseEntries, rollOnTable, sanitizeCalendar, type WorldCalendar,
 } from "@/lib/dmTools";
@@ -33,6 +34,7 @@ export function DmToolsPanel({ campaignId, userId, members }: { campaignId: stri
       <WhispersCard campaignId={campaignId} userId={userId} members={members} />
       <PrepChecklistCard campaignId={campaignId} />
       <RandomTablesCard campaignId={campaignId} />
+      <TravelPlannerCard campaignId={campaignId} />
     </div>
   );
 }
