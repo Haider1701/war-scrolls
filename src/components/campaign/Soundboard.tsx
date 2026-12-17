@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, SCENES, SOUNDS, SoundEngine, matchesSearch, type Credit, type Scene, type SoundCategory, type SoundDef } from "@/lib/soundboard";
+import { newAudioContext } from "@/lib/audioSession";
+import { makePublisher, type Loops, type SoundPublisher } from "@/lib/soundSync";
+import { sendTableSounds } from "@/lib/useTableSounds";
 
 /**
  * DM soundboard. Some sounds are made live in the browser (Web Audio); the rest are
@@ -14,24 +17,58 @@ let sharedEngine: SoundEngine | null = null;
 let sharedMaster = 70;
 const sharedVolumes: Record<string, number> = {};
 const listeners = new Set<() => void>();
-const announce = () => listeners.forEach((l) => l());
+
+// In the live table the board is also played on the players' devices (soundSync.ts).
+let publisher: SoundPublisher | null = null;
+let sharedCampaign: string | null = null;
+let playersHear = true;
+
+function currentLoops(): Loops {
+  const out: Loops = {};
+  if (!playersHear) return out;
+  for (const id of sharedEngine?.playing ?? []) out[id] = sharedVolumes[id] ?? 60;
+  return out;
+}
+function pushLoops() { publisher?.loops(currentLoops()); }
+
+const announce = () => { pushLoops(); listeners.forEach((l) => l()); };
+
+/**
+ * Play this board on the players' devices of one campaign too (null: this device only).
+ * The table gets the board as it is now, so sounds left on from an earlier session stop.
+ */
+export function shareSoundsWith(campaignId: string | null) {
+  if (campaignId === sharedCampaign) return;
+  if (publisher) { publisher.loops({}); void publisher.flush(); }
+  sharedCampaign = campaignId;
+  publisher = campaignId ? makePublisher(campaignId, sendTableSounds, { onError: (e) => console.warn("Table sounds didn't reach the players", e) }) : null;
+  if (publisher) { publisher.loops(currentLoops()); void publisher.flush(); }
+  listeners.forEach((l) => l());
+}
+
+function setPlayersHear(on: boolean) {
+  playersHear = on;
+  announce();
+}
 
 function getEngine(): SoundEngine | null {
   if (sharedEngine) return sharedEngine;
-  const AC: typeof AudioContext | undefined = typeof window !== "undefined" ? (window.AudioContext ?? (window as any).webkitAudioContext) : undefined;
-  if (!AC) return null;
-  sharedCtx = new AC();
+  const ctx = newAudioContext();
+  if (!ctx) return null;
+  sharedCtx = ctx;
   sharedEngine = new SoundEngine(sharedCtx, { onChange: announce });
   sharedEngine.setMaster(sharedMaster);
   return sharedEngine;
 }
 export function stopAllSounds() { sharedEngine?.stopAll(); announce(); }
 
-type EngineState = { playing: string[]; loading: string[]; failed: string[] };
+type EngineState = { playing: string[]; loading: string[]; failed: string[]; sharing: boolean; playersHear: boolean };
 const readState = (): EngineState => ({
   playing: sharedEngine?.playing ?? [],
   loading: sharedEngine?.loading ?? [],
   failed: sharedEngine ? [...sharedEngine.failed] : [],
+  sharing: !!publisher,
+  playersHear,
 });
 
 function useEngineState(): EngineState {
@@ -68,7 +105,7 @@ function allCredits(): Credit[] {
 }
 
 export function Soundboard() {
-  const { playing, loading, failed } = useEngineState();
+  const { playing, loading, failed, sharing, playersHear: toPlayers } = useEngineState();
   const [volumes, setVolumes] = useState<Record<string, number>>(() => ({ ...sharedVolumes }));
   const [master, setMaster] = useState(sharedMaster);
   const [flash, setFlash] = useState<string | null>(null);
@@ -86,10 +123,14 @@ export function Soundboard() {
     const e = getEngine();
     if (!e) { setUnsupported(true); return; }
     if (s.kind === "loop") e.toggle(s.id, vol(s.id, "loop"));
-    else { e.play(s.id, vol(s.id, "once")); setFlash(s.id); window.setTimeout(() => setFlash((f) => f === s.id ? null : f), 400); }
+    else {
+      e.play(s.id, vol(s.id, "once"));
+      if (playersHear) publisher?.shot(s.id, vol(s.id, "once"));
+      setFlash(s.id); window.setTimeout(() => setFlash((f) => f === s.id ? null : f), 400);
+    }
     announce();
   }
-  function changeVolume(id: string, v: number) { setVol(id, v); sharedEngine?.setVolume(id, v); }
+  function changeVolume(id: string, v: number) { setVol(id, v); sharedEngine?.setVolume(id, v); if (sharedEngine?.isPlaying(id)) pushLoops(); }
   function scene(sc: Scene) {
     const e = getEngine();
     if (!e) { setUnsupported(true); return; }
@@ -101,10 +142,14 @@ export function Soundboard() {
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">🎵 Soundboard</h3><p className="text-xs text-[var(--color-muted)]">Monsters, battle, crowds, music and weather. Background sounds and music keep going until you tap them again, and you can play several at once. Sounds play from this device.</p></div>
+      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">🎵 Soundboard</h3><p className="text-xs text-[var(--color-muted)]">Monsters, battle, crowds, music and weather. Background sounds and music keep going until you tap them again, and you can play several at once. {sharing ? (toPlayers ? "Players hear them on their own devices once they turn table sound on." : "Sounds play from this device only.") : "Sounds play from this device."}</p></div>
       <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]">Volume<input type="range" className="accent-[var(--color-ember)]" min={0} max={100} value={master} aria-label="Main volume" onChange={(e) => { const v = Number(e.target.value); setMaster(v); sharedMaster = v; sharedEngine?.setMaster(v); }}/></label>
       <button className="j-btn" onClick={stopAllSounds} disabled={!playing.length}>⏹ Stop all</button>
     </div>
+    {sharing && <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" className="accent-[var(--color-ember)]" checked={toPlayers} onChange={(e) => setPlayersHear(e.target.checked)}/>
+      🔊 Players hear these too
+    </label>}
     {unsupported && <div className="j-affliction text-sm" role="alert">This browser can't play sounds. Try Chrome, Edge, Firefox or Safari.</div>}
 
     <div className="space-y-2">
