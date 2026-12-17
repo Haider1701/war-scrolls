@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
-import type { CustomTheme } from "@/lib/themes";
+import { GOOGLE_FONTS_URL, ensureFonts, type CustomTheme } from "@/lib/themes";
 import { THEMES, fontPair, useTheme, type ThemeId } from "../ThemeProvider";
 import { CustomThemeBuilder } from "../CustomThemeBuilder";
 import { CampaignsPanel } from "../CampaignsPanel";
@@ -78,6 +78,8 @@ function CampaignsPage({ userId, characters, activeCharacterId }: Common) {
 type LibraryTheme = { id: string; name: string; theme: CustomTheme };
 
 function ThemesPage({ userId, characters, activeCharacterId }: Common) {
+  // The previews show every font pair, so load them all here.
+  useEffect(() => ensureFonts(GOOGLE_FONTS_URL), []);
   const { theme, saveTheme } = useTheme();
   const [showBuilder, setShowBuilder] = useState(false);
   const [library, setLibrary] = useState<LibraryTheme[]>([]);

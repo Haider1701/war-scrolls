@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import type { Character } from "@/lib/types";
-import { THEMES, FONT_PAIRS, type ThemeId, type CustomTheme, fontPair } from "@/lib/themes";
+import { THEMES, FONT_PAIRS, type ThemeId, type CustomTheme, fontPair, ensureFontPair } from "@/lib/themes";
 import { ensureContrast } from "@/lib/a11y";
 
 export { THEMES, FONT_PAIRS, fontPair };
@@ -35,6 +35,7 @@ export function applyThemeVars(el: HTMLElement, themeId: ThemeId, customTheme: C
   const preset = THEMES.find((t) => t.id === themeId);
   const pairId = themeId === "custom" ? customTheme?.fontPairId : preset?.fontPairId;
   const pair = fontPair(pairId);
+  ensureFontPair(pair);
   el.style.setProperty("--font-uncial", `"${pair.heading}", serif`);
   el.style.setProperty("--font-fell", `"${pair.body}", serif`);
 
