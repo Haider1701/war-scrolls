@@ -86,6 +86,7 @@ import {
   travelDays,
   type Move,
 } from "@/lib/battleStory";
+import { ReplayRolls } from "./ReplayRolls";
 
 type Props = { campaignId: string; userId?: string };
 
@@ -2031,7 +2032,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                   <div>
                     <b>⏪ Replay the fight</b>
                     <div className="text-xs text-[var(--color-muted)]">
-                      Every token move is kept (the latest 3000). Only you see the replay.
+                      Every token move is kept (the latest 3000), with the dice rolled along the way. Only you see the replay.
                     </div>
                   </div>
                   {moves.length ? (
@@ -2051,6 +2052,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                       <div className="text-xs">
                         {replayLabel(moves, replayStep ?? moves.length)}
                       </div>
+                      <ReplayRolls campaignId={campaignId} moves={moves} step={replayStep} />
                       <div className="flex flex-wrap gap-2">
                         <button
                           className="j-btn !py-1 text-xs"
