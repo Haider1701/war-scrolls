@@ -18,6 +18,8 @@ import { SpellsTab } from "./tabs/SpellsTab";
 import { SessionsTab } from "./tabs/SessionsTab";
 import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { NotesTab } from "./tabs/NotesTab";
+import { CompanionsTab } from "./tabs/CompanionsTab";
+import { CraftingTab } from "./tabs/CraftingTab";
 import { DiceTrayTab } from "./tabs/DiceTrayTab";
 import { SheetChecklist } from "./SheetChecklist";
 import { SheetReviewBanner } from "./SheetReviewBanner";
@@ -64,6 +66,8 @@ const TABS = [
   { id: "spells", label: "Spells" },
   { id: "sessions", label: "Sessions" },
   { id: "npcs", label: "NPCs & Gear" },
+  { id: "companions", label: "🐾 Companions" },
+  { id: "crafting", label: "⚒️ Crafting" },
   { id: "notes", label: "Notes" },
   { id: "dice", label: "Dice Tray" },
 ];
@@ -309,6 +313,8 @@ export function Journal({
     if (id === "story") return <MyStoryTab characterId={character.id} characterName={character.name || "Your character"} campaignIds={campaignIds} readOnly={readOnly} />;
     if (id === "sessions") return <SessionsTab characterId={character.id} readOnly={readOnly} />;
     if (id === "npcs") return <NpcsGearTab characterId={character.id} readOnly={readOnly} />;
+    if (id === "companions") return <CompanionsTab characterId={character.id} readOnly={readOnly} />;
+    if (id === "crafting") return <CraftingTab characterId={character.id} readOnly={readOnly} />;
     if (id === "notes") return <NotesTab characterId={character.id} readOnly={readOnly} />;
     if (id === "dice") return <DiceTrayTab />;
     if (id === "map") return <PlayerMapTab userId={userId} characterId={character.id} readOnly={readOnly} highlightSessionId={mapSessionId} />;

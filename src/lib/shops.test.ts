@@ -38,3 +38,13 @@ describe("shops", () => {
     }
   });
 });
+
+import { payFromPurse } from "./shops";
+describe("paying from a purse", () => {
+  it("matches the server", () => {
+    expect(payFromPurse({ cp: 0, sp: 0, ep: 0, gp: 10, pp: 0 }, 150)).toEqual({ pp: 0, gp: 8, ep: 0, sp: 5, cp: 0 });
+    expect(payFromPurse({ cp: 5, sp: 0, ep: 0, gp: 0, pp: 1 }, 1)).toEqual({ pp: 1, gp: 0, ep: 0, sp: 0, cp: 4 });
+    expect(payFromPurse({ cp: 0, sp: 0, ep: 0, gp: 0, pp: 1 }, 1)).toEqual({ pp: 0, gp: 9, ep: 0, sp: 9, cp: 9 });
+    expect(payFromPurse({ cp: 0, sp: 0, ep: 0, gp: 1, pp: 0 }, 101)).toBeNull();
+  });
+});
