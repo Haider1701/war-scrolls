@@ -15,6 +15,7 @@ import { TEXT_SIZES, applyTextSize, readTextSize, type TextSize } from "@/lib/a1
 import { replayTours } from "@/lib/tour";
 import { TURN_STYLES, currentTurnStyle, readTurnStyle, saveTurnStyle, type TurnStyle } from "@/lib/pageTurn";
 import { MENU_PAGES, type MenuPageId } from "@/lib/menuPages";
+import { LearnToPlay } from "../learn/LearnToPlay";
 
 const db = supabase as any;
 
@@ -55,6 +56,7 @@ export function MenuPage({
         <SettingsPage userId={common.userId} readOnly={readOnly} onToggleReadOnly={onToggleReadOnly} highlightGm={highlightGm} />
       )}
       {page === "export" && <ExportPage {...common} />}
+      {page === "learn" && <LearnToPlay />}
     </div>
   );
 }
