@@ -115,3 +115,11 @@ describe("session timer", () => {
     expect(formatDuration(3723000)).toBe("1:02:03");
   });
 });
+
+describe("CR_LIST order", () => {
+  it("runs from lowest to highest, fractions first", async () => {
+    const { CR_LIST } = await import("./dmToolkit");
+    expect(CR_LIST.slice(0, 5)).toEqual(["0", "1/8", "1/4", "1/2", "1"]);
+    expect(CR_LIST[CR_LIST.length - 1]).toBe("30");
+  });
+});

@@ -175,7 +175,7 @@ export function DmRollRequestCard({ campaignId }: { campaignId: string }) {
               <optgroup key={g.kind} label={g.label}>
                 {ROLL_TARGETS.filter((t) => t.kind === g.kind).map((t) => (
                   <option key={targetKey(t)} value={targetKey(t)}>
-                    {t.emoji} {t.name}
+                    {t.emoji} {g.kind === "skill" ? t.name : targetLabel(t.kind, t.name)}
                   </option>
                 ))}
               </optgroup>

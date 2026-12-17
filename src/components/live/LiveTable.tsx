@@ -96,7 +96,11 @@ export function LiveTable({
   const [campaignName, setCampaignName] = useState("");
   const panels = isDm ? DM_PANELS : PLAYER_PANELS;
   const [panel, setPanel] = useState<PanelId>("party");
+  // On phones and narrow tablets the panel would leave the map a thin strip, so it starts closed there.
   const [panelOpen, setPanelOpen] = useState(true);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia?.("(max-width: 1023px)").matches) setPanelOpen(false);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);

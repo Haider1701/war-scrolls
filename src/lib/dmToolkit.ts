@@ -271,7 +271,12 @@ export const CR_XP: Record<string, number> = {
   "29": 135000,
   "30": 155000,
 };
-export const CR_LIST = Object.keys(CR_XP);
+/** Lowest to highest. (Object.keys puts "1/8", "1/4", "1/2" after "30", so sort by value.) */
+export const CR_LIST = Object.keys(CR_XP).sort((a, b) => crNumber(a) - crNumber(b));
+function crNumber(cr: string): number {
+  const [n, d] = cr.split("/").map(Number);
+  return d ? n / d : n;
+}
 export const crToXp = (cr: string) => CR_XP[cr] ?? 0;
 
 const LEVEL_NAMES = ["Easy", "Medium", "Hard", "Deadly"] as const;
