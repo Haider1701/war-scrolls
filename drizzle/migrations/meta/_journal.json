@@ -204,6 +204,13 @@
       "when": 1798492800000,
       "tag": "0033_table_extras",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798233600000,
+      "tag": "0050_puzzle_handouts",
+      "breakpoints": true
     }
   ]
 }
