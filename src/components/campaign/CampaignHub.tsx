@@ -8,6 +8,7 @@ import { CampaignTimeline } from "./CampaignTimeline";
 import { DowntimePanel } from "./DowntimePanel";
 import { Achievements } from "./Achievements";
 import { CalendarEvents } from "./CalendarEvents";
+import { SafetyTools } from "./SafetyTools";
 
 const db = supabase as any;
 
@@ -93,6 +94,11 @@ export const HUB_SECTIONS: Section[] = [
     id: "calendar",
     label: "📅 Calendar",
     render: (p) => <CalendarEvents campaignId={p.campaignId} isDm={p.isDm} />,
+  },
+  {
+    id: "safety",
+    label: "🛑 Safety",
+    render: (p) => <SafetyTools campaignId={p.campaignId} isDm={p.isDm} />,
   },
 ];
 
