@@ -24,6 +24,34 @@ export function addCoins(p: Coins, delta: Partial<Coins>): Coins | null {
   return next;
 }
 
+/** Same as the server's purse_pay: keep the biggest coins you can, change in gp/sp/cp. Null when short. */
+export function payFromPurse(c: Coins, costCp: number): Coins | null {
+  const worth = [1000, 100, 50, 10, 1];
+  const have = [c.pp, c.gp, c.ep, c.sp, c.cp].map((n) => Math.max(0, Math.trunc(Number(n) || 0)));
+  const total = have.reduce((s, n, i) => s + n * worth[i], 0);
+  const cost = Math.trunc(costCp);
+  if (cost < 0 || total < cost) return null;
+  let left = total - cost;
+  const keep = have.map((n, i) => { const k = Math.min(n, Math.floor(left / worth[i])); left -= k * worth[i]; return k; });
+  keep[1] += Math.floor(left / 100); left %= 100;
+  keep[3] += Math.floor(left / 10); left %= 10;
+  keep[4] += left;
+  return { pp: keep[0], gp: keep[1], ep: keep[2], sp: keep[3], cp: keep[4] };
+}
+
+/**
+ * Spend coins from the purse. Takes the exact coins asked for when they are there;
+ * otherwise pays the same value from what the purse holds and gives change, the way
+ * a shopkeeper would. Returns null only when the purse is worth less than the cost.
+ */
+export function spendCoins(p: Coins, cost: Partial<Coins>): Coins | null {
+  const negated = Object.fromEntries(COIN_KEYS.map((k) => [k, -Math.abs(Math.trunc(Number(cost[k]) || 0))])) as Coins;
+  const exact = addCoins(p, negated);
+  if (exact) return exact;
+  const costCp = COIN_KEYS.reduce((s, k) => s - negated[k] * COIN_IN_CP[k], 0);
+  return payFromPurse(p, costCp);
+}
+
 /**
  * Split the purse fairly between people: each gets the same value, paid in the
  * gold, silver and copper (electrum and platinum are changed). What can't be split

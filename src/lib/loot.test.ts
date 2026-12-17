@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCoins, formatCoins, fromCp, lootValue, purseInGp, splitPurse, EMPTY_PURSE } from "./loot";
+import { addCoins, spendCoins, payFromPurse, formatCoins, fromCp, lootValue, purseInGp, splitPurse, EMPTY_PURSE } from "./loot";
 
 describe("loot", () => {
   it("values the purse", () => {
@@ -26,5 +26,26 @@ describe("loot", () => {
       { quantity: 1, value_gp: 12.5, holder_character_id: "c1" },
       { quantity: 2, value_gp: null, holder_character_id: null },
     ])).toEqual({ stash: 150, held: 12.5, total: 162.5 });
+  });
+});
+
+describe("spendCoins", () => {
+  const purse = (c: Partial<typeof EMPTY_PURSE>) => ({ ...EMPTY_PURSE, ...c });
+  it("takes the exact coins when the purse has them", () => {
+    expect(spendCoins(purse({ gp: 5, cp: 30 }), { gp: 2 })).toEqual(purse({ gp: 3, cp: 30 }));
+  });
+  it("makes change when the exact coins aren't there", () => {
+    // The live bug: 1400 cp couldn't pay 2 gp.
+    expect(spendCoins(purse({ cp: 1400 }), { gp: 2 })).toEqual(purse({ cp: 1200 }));
+    const out = spendCoins(purse({ pp: 1 }), { sp: 5 })!;
+    expect(out).not.toBeNull();
+    expect(out.pp * 1000 + out.gp * 100 + out.ep * 50 + out.sp * 10 + out.cp).toBe(950);
+  });
+  it("refuses when the purse is worth too little", () => {
+    expect(spendCoins(purse({ gp: 1 }), { gp: 2 })).toBeNull();
+  });
+  it("is the same payFromPurse the shops use", async () => {
+    const shops = await import("./shops");
+    expect(shops.payFromPurse).toBe(payFromPurse);
   });
 });
