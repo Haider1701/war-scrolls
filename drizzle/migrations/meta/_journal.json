@@ -190,6 +190,13 @@
       "when": 1798320000000,
       "tag": "0031_dm_toolkit",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798406400000,
+      "tag": "0032_shared_progress",
+      "breakpoints": true
     }
   ]
 }

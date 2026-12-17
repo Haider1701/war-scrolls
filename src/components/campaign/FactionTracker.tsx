@@ -222,14 +222,12 @@ export function FactionTracker({ campaignId, isDm }: { campaignId: string; isDm:
             e.preventDefault();
             if (!name.trim()) return;
             void run(
-              db
-                .from("campaign_factions")
-                .insert({
-                  campaign_id: campaignId,
-                  name: name.trim().slice(0, 80),
-                  emblem,
-                  sort_order: factions.length,
-                }),
+              db.from("campaign_factions").insert({
+                campaign_id: campaignId,
+                name: name.trim().slice(0, 80),
+                emblem,
+                sort_order: factions.length,
+              }),
             );
             setName("");
           }}
