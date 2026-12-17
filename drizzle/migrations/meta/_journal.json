@@ -176,6 +176,13 @@
       "when": 1798406400000,
       "tag": "0024_chat_lobby",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798233600000,
+      "tag": "0030_player_story",
+      "breakpoints": true
     }
   ]
 }

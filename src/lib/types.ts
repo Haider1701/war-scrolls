@@ -58,6 +58,11 @@ export type Character = {
   status_conditions?: string[];
   concentration_spell?: string | null;
   hit_dice_used?: number;
+  // Player story fields (migration 0030)
+  exhaustion_level?: number;
+  condition_timers?: Record<string, { rounds: number | null; note?: string }>;
+  inspiration?: boolean;
+  rest_reminders?: string[];
 };
 
 export type CharacterImage = {

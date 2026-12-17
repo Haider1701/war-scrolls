@@ -37,6 +37,8 @@ import { useSharedBattleMap } from "./battle/useSharedBattleMap";
 import { PlayerPartyTab } from "./party/PlayerPartyTab";
 import { PlayerCombatTab } from "./combat/PlayerCombatTab";
 import { PlayerQuestPanel } from "./campaign/QuestPanels";
+import { MyStoryTab } from "./tabs/MyStoryTab";
+import { CampaignHub } from "./campaign/CampaignHub";
 import { PlayerHandoutPanel, PlayerHandoutWatcher } from "./campaign/HandoutPanels";
 import { PlayerLorePanel } from "./campaign/LorePanels";
 import { PlayerScheduler } from "./campaign/SessionScheduler";
@@ -57,6 +59,7 @@ const TABS = [
   { id: "table", label: "⚔ Table" },
   { id: "stats", label: "Stats" },
   { id: "backstory", label: "Backstory" },
+  { id: "story", label: "🌟 My Story" },
   { id: "spells", label: "Spells" },
   { id: "sessions", label: "Sessions" },
   { id: "npcs", label: "NPCs & Gear" },
@@ -141,7 +144,7 @@ export function Journal({
     ...(hasBattle ? [{ id: "battle", label: "🧭 Battle Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
-    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "chat", label: "💬 Party Chat" }, { id: "rolls", label: "🎲 Rolls" }] : []),
+    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "hub", label: "🏰 Campaign Hub" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "chat", label: "💬 Party Chat" }, { id: "rolls", label: "🎲 Rolls" }] : []),
   ];
 
   // Does this character's DM have an active campaign map?
@@ -195,7 +198,7 @@ export function Journal({
     if (tab === "map" && !hasMap) setTab("cover");
     if (tab === "battle" && !hasBattle) setTab("cover");
     if (tab === "combat" && !hasCombat) setTab("cover");
-    if (["party", "schedule", "loot", "homebrew"].includes(tab) && !hasCampaign) setTab("cover");
+    if (["party", "schedule", "loot", "homebrew", "hub"].includes(tab) && !hasCampaign) setTab("cover");
   }, [hasMap, hasBattle, hasCombat, hasCampaign, tab]);
 
   // A battle map pin opens its Lore page.
@@ -302,6 +305,7 @@ export function Journal({
     if (id === "stats") return <StatsTab key={`${character.class_level}|${character.class_level_2}|${character.hp_max}`} character={character} onChange={setCharacter} readOnly={readOnly} />;
     if (id === "backstory") return <BackstoryTab character={character} onChange={setCharacter} readOnly={readOnly} />;
     if (id === "spells") return <SpellsTab characterId={character.id} readOnly={readOnly} />;
+    if (id === "story") return <MyStoryTab characterId={character.id} characterName={character.name || "Your character"} campaignIds={campaignIds} readOnly={readOnly} />;
     if (id === "sessions") return <SessionsTab characterId={character.id} readOnly={readOnly} />;
     if (id === "npcs") return <NpcsGearTab characterId={character.id} readOnly={readOnly} />;
     if (id === "notes") return <NotesTab characterId={character.id} readOnly={readOnly} />;
@@ -309,14 +313,15 @@ export function Journal({
     if (id === "map") return <PlayerMapTab userId={userId} characterId={character.id} readOnly={readOnly} highlightSessionId={mapSessionId} />;
     if (id === "party") return <PlayerPartyTab userId={userId} characterId={character.id} />;
     if (id === "combat") return <PlayerCombatTab userId={userId} characterId={character.id} />;
-    if (id === "quests") return <PlayerQuestPanel campaignIds={campaignIds} />;
+    if (id === "hub") return campaignIds[0] ? <CampaignHub campaignId={campaignIds[0]} userId={userId} isDm={false} /> : null;
+    if (id === "quests") return <PlayerQuestPanel campaignIds={campaignIds} characterId={character.id} readOnly={readOnly} />;
     if (id === "handouts") return <PlayerHandoutPanel campaignIds={campaignIds} userId={userId} />;
     if (id === "battle") return <PlayerBattleMapTab userId={userId} campaignIds={campaignIds} />;
     if (id === "lore") return <PlayerLorePanel campaignIds={campaignIds} openId={lorePageId} />;
     if (id === "schedule") return <PlayerScheduler campaignIds={campaignIds} userId={userId} myName={character.name || "Player"} />;
     if (id === "loot") return <PlayerPartyLoot campaignIds={campaignIds} userId={userId} />;
     if (id === "homebrew") return <PlayerHomebrewPanel campaignIds={campaignIds} characterId={readOnly ? null : character.id} />;
-    if (id === "chronicle") return <PlayerJournalPanel campaignIds={campaignIds} />;
+    if (id === "chronicle") return <PlayerJournalPanel campaignIds={campaignIds} userId={userId} />;
     if (id === "chat")
       return (
         <PlayerChatTab

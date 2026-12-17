@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+import { MyQuestTracker } from "./MyQuestTracker";
 const db = supabase as any;
 type QuestStatus = "active" | "completed" | "failed";
 type Objective = { id: string; quest_id: string; text: string; is_done: boolean; sort_order: number };
@@ -98,7 +99,7 @@ function QuestEditor({ quest, busy, onClose, onSave }: { quest: Quest | null; bu
   </div></div>;
 }
 
-export function PlayerQuestPanel({ campaignIds }: { campaignIds: string[] }) {
+export function PlayerQuestPanel({ campaignIds, characterId, readOnly }: { campaignIds: string[]; characterId?: string; readOnly?: boolean }) {
   const [quests, setQuests] = useState<Quest[]>([]);
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
@@ -118,6 +119,7 @@ export function PlayerQuestPanel({ campaignIds }: { campaignIds: string[] }) {
     return () => { void supabase.removeChannel(channel); };
   }, [campaignIds.join(","), load]);
   return <section className="space-y-4"><div><h3 className="j-h text-xl">📜 Quests</h3><p className="text-xs text-[var(--color-muted)]">Your campaign objectives</p></div>
+    {characterId && !loading && <MyQuestTracker characterId={characterId} campaignQuests={quests.filter((q) => q.status === "active")} readOnly={readOnly} />}
     {loading ? <div className="py-8 text-center text-[var(--color-muted)]"><span className="j-spinner"/></div> : !quests.length ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No active quests yet.</div> : groups.map((group) => { const list = quests.filter((q) => q.status === group.status); return list.length ? <div key={group.status} className="space-y-2"><h4 className="j-h">{group.icon} {group.title}</h4>{list.map((q) => <article key={q.id} className="j-card space-y-2"><h5 className="j-h">{q.title}</h5>{q.description && <p className="text-sm whitespace-pre-wrap">{q.description}</p>}{q.reward && <p className="text-xs text-[var(--color-flame)]">Reward · {q.reward}</p>}{q.objectives.map((o) => <div key={o.id} className={`text-sm ${o.is_done ? "line-through opacity-60" : ""}`}>{o.is_done ? "☑" : "☐"} {o.text}</div>)}<div className="text-[10px] text-[var(--color-muted)]">{q.objectives.filter((o) => o.is_done).length}/{q.objectives.length}</div></article>)}</div> : null; })}
   </section>;
 }

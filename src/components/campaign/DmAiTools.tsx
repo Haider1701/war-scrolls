@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/Toast";
 import { notifyDiscord } from "@/lib/discordClient";
+import { RecapVotes } from "./RecapVotes";
 
 const db = supabase as any;
 type NpcDraft = { name: string; race: string; role: string; personality: string; quirk: string; secret: string; voice_tip: string; plot_hook: string };
@@ -141,6 +142,6 @@ export function CampaignJournal({ campaignId, userId, isDm }: { campaignId: stri
   }, [campaignId]);
   return <section className="space-y-4"><div className="flex flex-wrap items-center gap-2"><div className="flex-1"><h3 className="j-h text-lg">Campaign Journal</h3><p className="text-sm text-[var(--color-muted)] mt-1">Shared chronicles from your table.</p></div>{isDm && userId && <RecapGenerator campaignId={campaignId} userId={userId} onSaved={() => setReloadKey((k) => k + 1)}/>}</div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
-    {loading ? <div className="py-8 text-center text-[var(--color-muted)]">Opening the chronicle…</div> : entries.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No shared chronicles yet. Generate a session recap to start one.</div> : entries.map((entry) => <article key={entry.id} className="j-card"><div className="text-[10px] uppercase text-[var(--color-muted)]">{entry.entry_type.replaceAll("_", " ")} · {new Date(entry.created_at).toLocaleDateString()}</div><p className="mt-2 whitespace-pre-wrap text-sm leading-7">{entry.content}</p></article>)}
+    {loading ? <div className="py-8 text-center text-[var(--color-muted)]">Opening the chronicle…</div> : entries.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No shared chronicles yet. Generate a session recap to start one.</div> : entries.map((entry) => <article key={entry.id} className="j-card"><div className="text-[10px] uppercase text-[var(--color-muted)]">{entry.entry_type.replaceAll("_", " ")} · {new Date(entry.created_at).toLocaleDateString()}</div><p className="mt-2 whitespace-pre-wrap text-sm leading-7">{entry.content}</p>{userId && <RecapVotes entryId={entry.id} campaignId={campaignId} userId={userId} isDm={isDm} />}</article>)}
   </section>;
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character, SpellMeta } from "@/lib/types";
-import { abilityMod, fmtMod } from "@/lib/types";
+import { abilityMod, fmtMod, totalLevel } from "@/lib/types";
+import { TablePlayExtras } from "@/components/tabs/TablePlayExtras";
 import { CONDITIONS } from "@/components/party/PartyDashboard";
 import { useDiceRoller } from "@/components/DiceRoller";
 import { TableSpellsPanel } from "@/components/tabs/TableSpellsPanel";
@@ -322,6 +323,19 @@ export function TableModeTab({ character, onChange, readOnly }: {
           <p key={c} className="text-xs text-[var(--color-muted)]"><b className="text-[var(--color-flame)]">{c}:</b> {CONDITIONS[c]}</p>
         ))}
       </section>
+
+      <TablePlayExtras
+        characterId={character.id}
+        level={totalLevel(character)}
+        conditions={live.status_conditions}
+        onConditions={(next, message) => save({ status_conditions: next }, message)}
+        onRestPatch={(patch, message) => save(patch as Partial<Live>, message)}
+        meta={meta}
+        onMetaChange={setMeta}
+        readOnly={readOnly}
+        onNotice={(m) => { setError(null); setNotice(m); }}
+        onError={setError}
+      />
 
       {/* Quick dice */}
       <section className="j-card">

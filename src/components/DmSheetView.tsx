@@ -10,6 +10,7 @@ import { SpellsTab } from "./tabs/SpellsTab";
 import { SessionsTab } from "./tabs/SessionsTab";
 import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { NotesTab } from "./tabs/NotesTab";
+import { MyStoryTab } from "./tabs/MyStoryTab";
 import { supabase } from "@/integrations/supabase/client";
 import { SheetReviewPanel } from "./SheetReviewPanel";
 
@@ -17,6 +18,7 @@ const TABS = [
   { id: "cover", label: "Cover" },
   { id: "stats", label: "Stats" },
   { id: "backstory", label: "Backstory" },
+  { id: "story", label: "🌟 Story" },
   { id: "spells", label: "Spells" },
   { id: "sessions", label: "Sessions" },
   { id: "npcs", label: "NPCs & Gear" },
@@ -76,6 +78,7 @@ export function DmSheetView({
     if (id === "cover") return <CoverTab character={character} onChange={async () => {}} readOnly />;
     if (id === "stats") return <StatsTab character={character} onChange={() => {}} readOnly />;
     if (id === "backstory") return <BackstoryTab character={character} onChange={() => {}} readOnly />;
+    if (id === "story") return <MyStoryTab characterId={character.id} characterName={character.name || "This character"} campaignIds={campaignId ? [campaignId] : []} readOnly />;
     if (id === "spells") return <SpellsTab characterId={character.id} readOnly />;
     if (id === "sessions") return <SessionsTab characterId={character.id} readOnly />;
     if (id === "npcs") return <NpcsGearTab characterId={character.id} readOnly />;
