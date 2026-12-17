@@ -15,6 +15,7 @@ import { TEXT_SIZES, applyTextSize, readTextSize, type TextSize } from "@/lib/a1
 import { replayTours } from "@/lib/tour";
 import { TURN_STYLES, currentTurnStyle, readTurnStyle, saveTurnStyle, type TurnStyle } from "@/lib/pageTurn";
 import { MENU_PAGES, type MenuPageId } from "@/lib/menuPages";
+import { saveNavLayout, useNavLayout } from "@/lib/navLayout";
 import { LearnToPlay } from "../learn/LearnToPlay";
 
 const db = supabase as any;
@@ -216,6 +217,7 @@ function SettingsPage({
   const [isGm, setIsGm] = useState(false);
   const [textSize, setTextSize] = useState<TextSize>(() => readTextSize());
   const [turnStyle, setTurnStyle] = useState<TurnStyle>(() => readTurnStyle() ?? currentTurnStyle());
+  const navLayout = useNavLayout();
   const reducedMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
@@ -280,6 +282,24 @@ function SettingsPage({
           {TURN_STYLES.find((t) => t.id === turnStyle)?.hint}
           {reducedMotion && turnStyle === "book" && " Your device asks for less motion, so a gentle fade plays instead."}
         </p>
+      </section>
+
+      <section className="hidden md:block">
+        <Label id="nav-layout-label">Page list (this device)</Label>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="nav-layout-label">
+          {([["side", "⬅️ Sidebar on the left"], ["top", "⬆️ Tabs on top"]] as const).map(([id, label]) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={navLayout === id}
+              className={`j-btn ${navLayout === id ? "" : "j-btn-ghost"}`}
+              onClick={() => saveNavLayout(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-[var(--color-muted)] mt-2">On tablets and laptops. Phones always show the tabs on top.</p>
       </section>
 
       <section>
