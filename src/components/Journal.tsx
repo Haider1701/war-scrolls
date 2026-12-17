@@ -48,6 +48,8 @@ import { ChatToastWatcher, PlayerChatTab } from "@/components/campaign/PartyChat
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
 import { useShareRollsTo } from "@/components/DiceRoller";
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
+import { LiveTable } from "@/components/live/LiveTable";
+import { PlayerLiveBanner } from "@/components/live/LiveEntry";
 
 const TABS = [
   { id: "cover", label: "Cover" },
@@ -91,6 +93,8 @@ export function Journal({
     if (peekPendingJoin()) setMenuPage("campaigns");
   }, []);
   const [codexOpen, setCodexOpen] = useState(false);
+  // The live table of a campaign that is being played right now.
+  const [liveFor, setLiveFor] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -323,6 +327,10 @@ export function Journal({
     return <Codex character={character} onClose={() => setCodexOpen(false)} />;
   }
 
+  if (liveFor && campaignIds.includes(liveFor)) {
+    return <LiveTable campaignId={liveFor} userId={userId} isDm={false} onClose={() => setLiveFor(null)} />;
+  }
+
   return (
     <div className="min-h-screen relative">
       <Embers />
@@ -462,6 +470,7 @@ export function Journal({
 
       <main className="max-w-6xl mx-auto p-3 md:p-8">
         <div className="relative">
+          {hasCampaign && !readOnly && <div className="mb-3"><PlayerLiveBanner campaignIds={campaignIds} onJoin={setLiveFor} /></div>}
           {hasCombat && !readOnly && (menuPage || tab !== "combat") && <PlayerTurnBanner userId={userId} characterId={character.id} onOpen={() => go("combat")} />}
           <PageTurn pageKey={menuPage ? `menu:${menuPage}` : tab} direction={turnDir}>
             <div

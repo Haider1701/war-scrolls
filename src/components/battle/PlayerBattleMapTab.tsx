@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BattleBoard, type BoardPing, type BoardTool } from "./BattleBoard";
 import { useSharedBattleMap } from "./useSharedBattleMap";
+import { usePartyPortraits } from "./usePartyPortraits";
 import {
   addPlayerMark,
   moveToken,
@@ -37,6 +38,7 @@ const POLL_MS = 20_000;
 export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
   const shared = useSharedBattleMap(campaignIds);
   const mapId = shared?.id ?? null;
+  const portraits = usePartyPortraits(shared?.campaign_id, false);
   const [view, setView] = useState<PlayerBattleView | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -273,6 +275,7 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
 
       <div className="bt-board-wrap">
         <BattleBoard
+          portraits={portraits}
           geom={m}
           imageUrl={imageUrl}
           fog={fog}

@@ -119,6 +119,8 @@ type Props = {
   route?: Pt[];
   routeLabel?: string;
   onCut?: (a: Pt, b: Pt) => void;
+  /** Character portraits by character id: player tokens show the face. */
+  portraits?: Record<string, string>;
 };
 
 const MIN_ZOOM = 0.05;
@@ -1372,6 +1374,17 @@ export function BattleBoard(props: Props) {
                   }}
                 >
                   <span className="bt-token-face" aria-hidden>
+                    {!t.icon && t.character_id && props.portraits?.[t.character_id] ? (
+                      <img
+                        className="bt-token-portrait"
+                        src={props.portraits[t.character_id]}
+                        alt=""
+                        draggable={false}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = "none";
+                        }}
+                      />
+                    ) : null}
                     {t.icon || initials(t.name)}
                   </span>
                   {!!t.elevation_ft && (
