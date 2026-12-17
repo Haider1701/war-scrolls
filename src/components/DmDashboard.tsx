@@ -33,9 +33,9 @@ import { CampaignHelpersCard } from "@/components/codm/CampaignHelpersCard";
 import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
 import { loadCoDmCampaignIds, removeHelper } from "@/lib/coDm";
 
-const DM_VIEWS = ["roster", "party", "map", "battle", "journal", "combat", "chat", "rolls", "schedule", "quests", "hub", "handouts", "lore", "loot", "shops", "monsters", "homebrew", "sounds", "rules", "tools", "settings"] as const;
+const DM_VIEWS = ["roster", "party", "map", "battle", "builder", "journal", "combat", "chat", "rolls", "schedule", "quests", "hub", "handouts", "lore", "loot", "shops", "monsters", "homebrew", "sounds", "rules", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
-const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["hub", "🏰 Campaign Hub"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["shops", "🛒 Shops"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["rules", "📖 Rules"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
+const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["builder", "🛠️ Map Builder"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["hub", "🏰 Campaign Hub"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["shops", "🛒 Shops"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["rules", "📖 Rules"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
@@ -46,6 +46,7 @@ const MemorialWall = lazyNamed(() => import("@/components/legacy/MemorialWall"),
 const PartyDashboard = lazyNamed(() => import("./party/PartyDashboard"), "PartyDashboard");
 const WorldMapPanel = lazyNamed(() => import("./map/WorldMapPanel"), "WorldMapPanel");
 const DmBattleMapPanel = lazyNamed(() => import("./battle/DmBattleMapPanel"), "DmBattleMapPanel");
+const MapBuilder = lazyNamed(() => import("./battle/MapBuilder"), "MapBuilder");
 const CombatTracker = lazyNamed(() => import("./combat/CombatTracker"), "CombatTracker");
 const DmQuestPanel = lazyNamed(() => import("./campaign/QuestPanels"), "DmQuestPanel");
 const DmHandoutPanel = lazyNamed(() => import("./campaign/HandoutPanels"), "DmHandoutPanel");
@@ -130,6 +131,8 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
   const [notesError, setNotesError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [view, setViewState] = useState<DmView>("roster");
+  // The map the Map Builder's "Use in game" asked the Battle Map to open.
+  const [battleMapId, setBattleMapId] = useState<string | null>(null);
   const [viewDir, setViewDir] = useState<"next" | "prev">("next");
   const [searchOpen, setSearchOpen] = useState(false);
   // The live table (map + tools + session clock) for the open campaign.
@@ -715,7 +718,8 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                   onViewSheet={(cid) => { const m = selected.members.find((x) => x.character_id === cid); if (m?.character && m.share_sheet_with_dm) setSelectedSheet({ character: m.character, playerName: m.player_name, campaignName: selected.campaign.name, campaignId: selected.campaign.id }); else alert("This player hasn't shared their sheet with you yet. Request access from the Player Roster."); }} />}
                 {view === "party" && <MemorialWall campaignId={selected.campaign.id} isDm />}
                 {view === "map" && <WorldMapPanel campaignId={selected.campaign.id} userId={userId} />}
-                {view === "battle" && <DmBattleMapPanel campaignId={selected.campaign.id} userId={userId} />}
+                {view === "battle" && <DmBattleMapPanel campaignId={selected.campaign.id} userId={userId} initialMapId={battleMapId} onOpenBuilder={() => setView("builder")} />}
+                {view === "builder" && <MapBuilder campaignId={selected.campaign.id} onUseInGame={(id) => { setBattleMapId(id); setView("battle"); }} />}
                  {view === "combat" && <CombatTracker campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "journal" && <div className="space-y-4"><div className="flex justify-end"><NpcGeneratorButton campaignId={selected.campaign.id} /></div><CampaignJournal campaignId={selected.campaign.id} userId={userId} isDm /></div>}
                  {view === "chat" && <ChatLobby key={selected.campaign.id} campaignId={selected.campaign.id} userId={userId} isDm />}

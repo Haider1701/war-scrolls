@@ -14,13 +14,10 @@ import {
   type CutMode,
   activeCombat,
   addFeature,
-  createBuiltMap,
   deleteFeature,
   getTiles,
   listFeatures,
   pingMap,
-  savePictureFromTiles,
-  saveTiles,
   toggleDoor,
   updateFeature,
   type BattleFeature,
@@ -72,7 +69,6 @@ import {
   TOKEN_COLORS,
   type Pt,
 } from "@/lib/battleMap";
-import { fillTilesRect, MAX_BUILD_SIDE, paintTiles, TILE_TYPES, tileById } from "@/lib/battleTiles";
 import { blockingSegments, openCells, sightCells } from "@/lib/battleSight";
 import {
   CONDITIONS,
@@ -88,7 +84,16 @@ import {
 } from "@/lib/battleStory";
 import { ReplayRolls } from "./ReplayRolls";
 
-type Props = { campaignId: string; userId?: string };
+type Props = {
+  campaignId: string;
+  userId?: string;
+  /** Open this map first (the Map Builder's "Use in game"). */
+  initialMapId?: string | null;
+  /** Shows a button that opens the Map Builder page. */
+  onOpenBuilder?: () => void;
+  /** At the live table: run the game only. Making and uploading maps is in the Map Builder. */
+  live?: boolean;
+};
 
 const TOOLS: {
   id: BoardTool;
@@ -116,8 +121,6 @@ const TOOLS: {
   { id: "cone", icon: "◺", label: "Cone area", group: "draw" },
   { id: "square", icon: "◻", label: "Square area", group: "draw" },
   { id: "ray", icon: "━", label: "Line area", group: "draw" },
-  { id: "build", icon: "🧱", label: "Paint squares", group: "build" },
-  { id: "buildBox", icon: "▦", label: "Fill a box of squares", group: "build" },
   { id: "route", icon: "🧭", label: "Plan a route", group: "story" },
   { id: "cut", icon: "✂️", label: "Cut out a handout", group: "story" },
 ];
@@ -155,7 +158,7 @@ const KIND_LABEL: Record<TokenKind, string> = {
   object: "Object",
 };
 
-export function DmBattleMapPanel({ campaignId }: Props) {
+export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live }: Props) {
   const portraits = usePartyPortraits(campaignId, true);
   const [maps, setMaps] = useState<BattleMap[]>([]);
   const [mapId, setMapId] = useState<string | null>(null);
@@ -185,7 +188,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
   const [newName, setNewName] = useState("");
   const [showUpload, setShowUpload] = useState(false);
   const [side, setSide] = useState<
-    "board" | "tokens" | "pins" | "world" | "sight" | "moments" | "build" | "grid"
+    "board" | "tokens" | "pins" | "world" | "sight" | "moments" | "grid"
   >("board");
   // Round 3
   const [showSight, setShowSight] = useState(false);
@@ -207,12 +210,6 @@ export function DmBattleMapPanel({ campaignId }: Props) {
   const [pings, setPings] = useState<BoardPing[]>([]);
   const [tiles, setTiles] = useState<Uint8Array | null>(null);
   const [tilesVersion, setTilesVersion] = useState(0);
-  const [tilesDirty, setTilesDirty] = useState(false);
-  const [buildType, setBuildType] = useState(2);
-  const [showBuild, setShowBuild] = useState(false);
-  const [build, setBuild] = useState({ name: "", cols: 20, rows: 15, fill: 1 });
-  const tilesRef = useRef<Uint8Array | null>(null);
-  tilesRef.current = tiles;
   const imgRef = useRef<HTMLImageElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const mapRef = useRef<BattleMap | null>(null);
@@ -241,8 +238,8 @@ export function DmBattleMapPanel({ campaignId }: Props) {
   );
 
   useEffect(() => {
-    void loadMaps();
-  }, [loadMaps]);
+    void loadMaps(initialMapId);
+  }, [loadMaps, initialMapId]);
 
   useEffect(() => {
     void partyMembers(campaignId).then(setParty);
@@ -273,7 +270,6 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     setSelFeatureId(null);
     setPings([]);
     setTiles(null);
-    setTilesDirty(false);
     setRoute([]);
     setMoves([]);
     setReplayStep(null);
@@ -902,67 +898,7 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     if (show) say("Players now see this map.");
   }
 
-  // ------------------------------------------------------------ round 2: maps built square by square
-
-  async function onBuild() {
-    setBusy(true);
-    const res = await createBuiltMap(campaignId, build.name, build.cols, build.rows, build.fill);
-    setBusy(false);
-    if (res.error && !res.map) {
-      say(res.error, true);
-      return;
-    }
-    setShowBuild(false);
-    setShowUpload(false);
-    await loadMaps(res.map!.id);
-    setSide("build");
-    setTool("build");
-    say("Map made. Pick a kind of ground and paint the squares, then press Save picture.");
-  }
-
-  const paintTile = (p: Pt) => {
-    const m = mapRef.current;
-    const t = tilesRef.current;
-    if (!m || !t) return;
-    if (paintTiles(t, m.cols, m.rows, p, Math.max(0.5, brush - 0.5), buildType)) {
-      setTilesVersion((v) => v + 1);
-      setTilesDirty(true);
-    }
-  };
-
-  const boxTile = (a: Pt, b: Pt) => {
-    const m = mapRef.current;
-    const t = tilesRef.current;
-    if (!m || !t) return;
-    setTiles(fillTilesRect(t, m.cols, m.rows, a, b, buildType));
-    setTilesVersion((v) => v + 1);
-    setTilesDirty(true);
-  };
-
-  async function saveBuilt() {
-    if (!map || !tiles) return;
-    setBusy(true);
-    const err = await saveTiles(map, tiles);
-    if (err) {
-      setBusy(false);
-      say(err, true);
-      return;
-    }
-    const res = await savePictureFromTiles(map, tiles);
-    setBusy(false);
-    if (res.map) {
-      setMap(res.map);
-      mapRef.current = res.map;
-      imgRef.current = null;
-      setImageUrl(await pictureUrl(res.map.image_path));
-    }
-    if (res.error) {
-      say(res.error, true);
-      return;
-    }
-    setTilesDirty(false);
-    say("Picture saved. Players see the new map, with the fog still on.");
-  }
+  // Maps are built in the Map Builder now (its own page); here they are only played.
 
   // ------------------------------------------------------------ round 3: line of sight
 
@@ -1202,13 +1138,11 @@ export function DmBattleMapPanel({ campaignId }: Props) {
     secretDoor: "Like a door, but players can't see it until you mark it found.",
     trap: "Tap a square to hide a trap there.",
     link: "Tap where the stairs or exit are, then pick the map it leads to.",
-    build: "Paint squares with the chosen ground.",
-    buildBox: "Drag a box to fill it with the chosen ground.",
     wall: "Drag along grid lines to draw a wall. Walls block sight. Players never see them.",
     route: "Tap stop after stop to plan a journey. The total shows as you go.",
     cut: "Drag a box around the part of the map to hand out.",
   };
-  const visibleTools = TOOLS.filter((t) => t.group !== "build" || !!tiles);
+  const visibleTools = TOOLS.filter((t) => t.group !== "build");
 
   return (
     <div className="space-y-3">
@@ -1229,80 +1163,25 @@ export function DmBattleMapPanel({ campaignId }: Props) {
             ))}
           </select>
         )}
-        <button className="j-btn !py-1 !px-3 text-sm" onClick={() => setShowUpload((v) => !v)}>
-          ＋ New map
-        </button>
-        <button
-          className="j-btn j-btn-ghost !py-1 !px-3 text-sm"
-          onClick={() => setShowBuild((v) => !v)}
-        >
-          🧱 Build a map
-        </button>
+        {!live && (
+          <button className="j-btn !py-1 !px-3 text-sm" onClick={() => setShowUpload((v) => !v)}>
+            ＋ Upload a map
+          </button>
+        )}
+        {onOpenBuilder && (
+          <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" onClick={onOpenBuilder}>
+            🛠️ Map Builder
+          </button>
+        )}
       </div>
 
-      {showBuild && (
-        <div className="j-card space-y-2">
-          <div className="text-sm">
-            Build a map square by square: walls, floors, water, grass and more. No picture needed.
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <label className="block text-xs text-[var(--color-muted)] col-span-2 sm:col-span-1">
-              Name
-              <input
-                className="j-input mt-1"
-                value={build.name}
-                maxLength={80}
-                placeholder="e.g. Goblin cave"
-                onChange={(e) => setBuild((b) => ({ ...b, name: e.target.value }))}
-              />
-            </label>
-            <label className="block text-xs text-[var(--color-muted)]">
-              Squares across
-              <input
-                type="number"
-                className="j-input mt-1"
-                min={4}
-                max={MAX_BUILD_SIDE}
-                value={build.cols}
-                onChange={(e) => setBuild((b) => ({ ...b, cols: Number(e.target.value) }))}
-              />
-            </label>
-            <label className="block text-xs text-[var(--color-muted)]">
-              Squares down
-              <input
-                type="number"
-                className="j-input mt-1"
-                min={4}
-                max={MAX_BUILD_SIDE}
-                value={build.rows}
-                onChange={(e) => setBuild((b) => ({ ...b, rows: Number(e.target.value) }))}
-              />
-            </label>
-            <label className="block text-xs text-[var(--color-muted)]">
-              Start as
-              <select
-                className="j-input mt-1"
-                value={build.fill}
-                onChange={(e) => setBuild((b) => ({ ...b, fill: Number(e.target.value) }))}
-              >
-                {TILE_TYPES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button className="j-btn !py-1 text-sm" disabled={busy} onClick={() => void onBuild()}>
-            {busy ? "Making the map…" : "Make the map"}
-          </button>
-          <div className="text-xs text-[var(--color-muted)]">
-            Up to {MAX_BUILD_SIDE} × {MAX_BUILD_SIDE} squares.
-          </div>
+      {live && maps.length === 0 && (
+        <div className="j-card text-sm">
+          No maps yet. Make one in the 🛠️ Map Builder on your DM dashboard, and it shows up here.
         </div>
       )}
 
-      {(showUpload || maps.length === 0) && (
+      {!live && (showUpload || maps.length === 0) && (
         <div className="j-card space-y-2">
           <div className="text-sm">
             Upload a battle map picture (JPG, PNG or WEBP, under 15 MB). Players only ever get a
@@ -1359,13 +1238,13 @@ export function DmBattleMapPanel({ campaignId }: Props) {
               </span>
             ))}
             <span className="ml-auto text-xs text-[var(--color-muted)]">
-              {saving ? "Saving fog…" : tilesDirty ? "Squares not saved yet" : ""}
+              {saving ? "Saving fog…" : ""}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-muted)] min-h-[1.75rem]">
             <span>{toolHelp[tool]}</span>
-            {(tool === "reveal" || tool === "hide" || tool === "build") && (
+            {(tool === "reveal" || tool === "hide") && (
               <label className="flex items-center gap-2">
                 Brush
                 <input
@@ -1451,8 +1330,6 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                 weather={map.weather ?? "none"}
                 features={features}
                 pings={pings}
-                tiles={tilesDirty ? tiles : null}
-                tilesVersion={tilesVersion}
                 onFeatureTap={(f) => {
                   setSelFeatureId(f.id);
                   setSelTokenId(null);
@@ -1471,9 +1348,6 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                   setCut({ a, b });
                   setCutForm((f) => ({ ...f, title: f.title || `Part of ${map.name}` }));
                 }}
-                onTilePaint={paintTile}
-                onTilePaintEnd={() => undefined}
-                onTileBox={boxTile}
                 onDraw={(k, pts) => void onDraw(k, pts)}
                 onImageLoad={(img) => {
                   imgRef.current = img;
@@ -1641,7 +1515,6 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                     ["world", "Light & doors"],
                     ["sight", "Sight"],
                     ["moments", "Replay & saves"],
-                    ...(tiles ? ([["build", "Build"]] as const) : []),
                     ["grid", "Grid"],
                   ] as const
                 ).map(([id, label]) => (
@@ -2145,44 +2018,6 @@ export function DmBattleMapPanel({ campaignId }: Props) {
                       ))}
                     </ul>
                   </div>
-                </div>
-              )}
-
-              {side === "build" && tiles && (
-                <div className="j-card space-y-2 text-sm">
-                  <div className="text-xs text-[var(--color-muted)]">
-                    Pick a kind of ground, then use 🧱 or ▦ on the map.
-                  </div>
-                  <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Ground">
-                    {TILE_TYPES.map((t) => (
-                      <button
-                        key={t.id}
-                        role="radio"
-                        aria-checked={buildType === t.id}
-                        className={`flex items-center gap-1 rounded px-1 py-1 text-xs border ${buildType === t.id ? "border-[var(--color-ember,#ff6a00)]" : "border-transparent"}`}
-                        onClick={() => {
-                          setBuildType(t.id);
-                          if (tool !== "build" && tool !== "buildBox") setTool("build");
-                        }}
-                      >
-                        <span
-                          className="inline-block w-4 h-4 rounded-sm shrink-0"
-                          style={{ background: t.color }}
-                        />
-                        <span className="truncate">{t.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="text-xs">
-                    Painting: <b>{tileById(buildType).name}</b>
-                  </div>
-                  <button
-                    className="j-btn !py-1 text-xs"
-                    disabled={busy || !tilesDirty}
-                    onClick={() => void saveBuilt()}
-                  >
-                    {busy ? "Saving…" : tilesDirty ? "Save picture" : "Saved"}
-                  </button>
                 </div>
               )}
 
