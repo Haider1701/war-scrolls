@@ -1,23 +1,48 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import { AuthScreen, NewPasswordScreen, captureResetFlag, clearResetFlag, hasResetFlag } from "@/components/Auth";
-import { CreateWizard } from "@/components/CreateWizard";
-import { Journal } from "@/components/Journal";
-import { NpcPage } from "@/components/NpcPage";
-import { CharacterSelect } from "@/components/CharacterSelect";
 import { ToastProvider } from "@/components/Toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { DiceRollerProvider } from "@/components/DiceRoller";
 import { capturePendingJoin } from "@/lib/pendingJoin";
 import { PageTurn } from "@/components/PageTurn";
 import { turnDirection } from "@/lib/pageTurn";
-import { DmDashboard } from "@/components/DmDashboard";
 import { SIDE_EVENT, parseSide, readSide, type Side } from "@/lib/side";
 import { VerifyAccountScreen } from "@/components/VerifyAccountScreen";
 import { gateFromCheck } from "@/lib/accountVerify";
+import { lazyNamed } from "@/lib/lazyNamed";
 import { clearLocalCopies, pullAccountStorage, signOutAccountStorage } from "@/lib/accountStorage";
+
+// The big screens load only when they're needed, so the sign-in page and the
+// first screen of a signed-in account don't wait for every other screen's code.
+const loadJournal = () => import("@/components/Journal");
+const loadSelect = () => import("@/components/CharacterSelect");
+const loadDm = () => import("@/components/DmDashboard");
+const Journal = lazyNamed(loadJournal, "Journal");
+const CharacterSelect = lazyNamed(loadSelect, "CharacterSelect");
+const CreateWizard = lazyNamed(() => import("@/components/CreateWizard"), "CreateWizard");
+const NpcPage = lazyNamed(() => import("@/components/NpcPage"), "NpcPage");
+const DmDashboard = lazyNamed(loadDm, "DmDashboard");
+
+/** Start downloading the screen a signed-in account will most likely see first. */
+function prefetchFirstScreen() {
+  const go = (p: Promise<unknown>) => void p.catch(() => {});
+  if (readSide() === "dm") go(loadDm());
+  else {
+    go(loadJournal());
+    go(loadSelect());
+  }
+}
+
+function Kindling() {
+  return (
+    <div className="min-h-screen flex items-center justify-center text-[var(--color-muted)] italic gap-3" role="status">
+      <span className="j-spinner" /> Kindling the codex…
+    </div>
+  );
+}
 
 const SCREEN_ORDER = ["auth", "verify", "password", "select", "create", "book", "dm"];
 const screenRank = (screen: string) => (screen.startsWith("book:") ? "book" : screen);
@@ -66,6 +91,7 @@ function Index() {
       return;
     }
     setUserId(u.user.id);
+    prefetchFirstScreen();
     const { data: verified, error: verifyError } = await db.rpc("is_verified_account");
     if (gateFromCheck(verified, verifyError) === "verify") {
       setMustVerify(u.user.email ?? "");
@@ -93,6 +119,11 @@ function Index() {
   useEffect(() => {
     capturePendingJoin();
     captureResetFlag();
+    // A saved sign-in means a journal or DM screen comes next: fetch its code
+    // while the account check runs, instead of after it.
+    try {
+      if (Object.keys(window.localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"))) prefetchFirstScreen();
+    } catch { /* storage blocked */ }
     reload();
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
@@ -159,13 +190,7 @@ function Index() {
     }
   }, [screen]);
 
-  if (!ready) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-[var(--color-muted)] italic gap-3">
-        <span className="j-spinner" /> Kindling the codex…
-      </div>
-    );
-  }
+  if (!ready) return <Kindling />;
 
   const active = characters.find((c) => c.id === activeId) ?? null;
 
@@ -180,6 +205,7 @@ function Index() {
       <ToastProvider>
         <DiceRollerProvider>
           <PageTurn pageKey={screen} direction={screenDir} resetScroll>
+          <Suspense fallback={<Kindling />}>
           {!userId ? (
             <AuthScreen />
           ) : mustVerify !== null ? (
@@ -229,6 +255,7 @@ function Index() {
               onSignOut={signOut}
             />
           )}
+          </Suspense>
           </PageTurn>
         </DiceRollerProvider>
       </ToastProvider>

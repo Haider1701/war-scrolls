@@ -66,33 +66,58 @@ export const DEFAULT_CUSTOM: CustomTheme = {
   },
 };
 
+/** Google Fonts spec for each family used by FONT_PAIRS. */
+const FONT_SPECS: Record<string, string> = {
+  "Alegreya": "Alegreya:ital,wght@0,400;0,500;0,700;1,400",
+  "Cinzel": "Cinzel:wght@400;600;700",
+  "Cinzel Decorative": "Cinzel+Decorative:wght@400;700",
+  "Cormorant Garamond": "Cormorant+Garamond:ital,wght@0,500;0,700;1,500",
+  "Crimson Text": "Crimson+Text:ital,wght@0,400;0,600;1,400",
+  "EB Garamond": "EB+Garamond:ital,wght@0,400;0,600;1,400",
+  "IM Fell English": "IM+Fell+English:ital@0;1",
+  "Inter": "Inter:wght@400;600",
+  "Lato": "Lato:ital,wght@0,400;0,700;1,400",
+  "Lora": "Lora:ital,wght@0,400;0,600;1,400",
+  "Merriweather": "Merriweather:ital,wght@0,400;0,700;1,400",
+  "Nunito": "Nunito:ital,wght@0,400;0,700;1,400",
+  "Philosopher": "Philosopher:ital,wght@0,400;0,700;1,400",
+  "Playfair Display": "Playfair+Display:wght@400;700",
+  "Raleway": "Raleway:ital,wght@0,400;0,600;1,400",
+  "Uncial Antiqua": "Uncial+Antiqua",
+  "UnifrakturMaguntia": "UnifrakturMaguntia",
+};
+
+/** A Google Fonts stylesheet address for the given families. */
+export function fontsUrl(families: string[]): string {
+  const specs = [...new Set(families)].map((f) => FONT_SPECS[f]).filter(Boolean).sort();
+  return "https://fonts.googleapis.com/css2?" + specs.map((s) => "family=" + s).join("&") + "&display=swap";
+}
+
 /**
- * One Google Fonts stylesheet with every pair above, so each theme's fonts
- * actually load (before, only Uncial Antiqua and IM Fell English did).
- * Browsers only download the font files a page really uses.
+ * Only the default pair (Cinzel · Alegreya) loads with the page, so a phone
+ * on slow data isn't held up by 17 font families before anything shows.
+ * Other pairs load when a theme uses them (or the theme picker shows them).
  */
-export const GOOGLE_FONTS_URL =
-  "https://fonts.googleapis.com/css2?" +
-  [
-    "family=Alegreya:ital,wght@0,400;0,500;0,700;1,400",
-    "family=Cinzel:wght@400;600;700",
-    "family=Cinzel+Decorative:wght@400;700",
-    "family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500",
-    "family=Crimson+Text:ital,wght@0,400;0,600;1,400",
-    "family=EB+Garamond:ital,wght@0,400;0,600;1,400",
-    "family=IM+Fell+English:ital@0;1",
-    "family=Inter:wght@400;600",
-    "family=Lato:ital,wght@0,400;0,700;1,400",
-    "family=Lora:ital,wght@0,400;0,600;1,400",
-    "family=Merriweather:ital,wght@0,400;0,700;1,400",
-    "family=Nunito:ital,wght@0,400;0,700;1,400",
-    "family=Philosopher:ital,wght@0,400;0,700;1,400",
-    "family=Playfair+Display:wght@400;700",
-    "family=Raleway:ital,wght@0,400;0,600;1,400",
-    "family=Uncial+Antiqua",
-    "family=UnifrakturMaguntia",
-  ].join("&") +
-  "&display=swap";
+export const BASE_FONTS_URL = fontsUrl([FONT_PAIRS[0].heading, FONT_PAIRS[0].body]);
+
+/** Every pair, for the theme picker's previews. */
+export const GOOGLE_FONTS_URL = fontsUrl(FONT_PAIRS.flatMap((p) => [p.heading, p.body]));
+
+/** Add a font stylesheet to the page once (no-op on the server). */
+export function ensureFonts(url: string) {
+  if (typeof document === "undefined" || url === BASE_FONTS_URL) return;
+  if (document.querySelector(`link[data-fonts="${CSS.escape(url)}"]`)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = url;
+  link.dataset.fonts = url;
+  document.head.appendChild(link);
+}
+
+/** Load the fonts a pair needs. */
+export function ensureFontPair(pair: FontPair) {
+  ensureFonts(fontsUrl([pair.heading, pair.body]));
+}
 
 export function fontPair(id?: string | null): FontPair {
   return FONT_PAIRS.find((f) => f.id === id) ?? FONT_PAIRS[0];

@@ -1,6 +1,4 @@
-import { MemorialWall } from "@/components/legacy/MemorialWall";
-import { PartyDashboard } from "./party/PartyDashboard";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   Abilities, Attack, Campaign, Character, Currency, Equipment,
@@ -8,24 +6,9 @@ import type {
 } from "@/lib/types";
 import { abilityMod, fmtMod, formatMulticlass, totalLevel } from "@/lib/types";
 import { DmSheetView } from "./DmSheetView";
-import { CampaignHub } from "./campaign/CampaignHub";
 import { loadCampaignReviews, reviewBadge, type CampaignReview } from "@/lib/sheetReview";
-import { WorldMapPanel } from "./map/WorldMapPanel";
-import { DmBattleMapPanel } from "./battle/DmBattleMapPanel";
-import { CombatTracker } from "./combat/CombatTracker";
-import { DmQuestPanel } from "./campaign/QuestPanels";
-import { DmHandoutPanel } from "./campaign/HandoutPanels";
-import { DmLorePanel } from "./campaign/LorePanels";
-import { SessionScheduler } from "./campaign/SessionScheduler";
-import { PartyLootPanel } from "./campaign/PartyLootPanel";
-import { DmShopsPanel } from "./campaign/ShopsPanel";
-import { DmHomebrewPanel } from "./campaign/HomebrewPanel";
 import { Soundboard, SoundsPlayingBar, stopAllSounds } from "./campaign/Soundboard";
-import { CampaignJournal, NpcGeneratorButton } from "./campaign/DmAiTools";
-import { MonsterLibrary } from "./campaign/MonsterLibrary";
-import { DmToolsPanel } from "@/components/campaign/DmToolsPanel";
 import { PartyAlertWatcher } from "@/components/party/PartyAlertWatcher";
-import { RulesLookup } from "@/components/RulesLookup";
 import { createCampaign, makeJoinCode, useIsDm } from "@/lib/dmAccess";
 import { pickCampaignAfterLoad } from "@/lib/dmSelection";
 import { PageTurn } from "@/components/PageTurn";
@@ -44,9 +27,7 @@ import { GmNotifications } from "@/components/GmNotifications";
 import { useToast } from "@/components/Toast";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
 import { ChatToastWatcher } from "@/components/campaign/PartyChat";
-import { ChatLobby } from "@/components/live/ChatLobby";
 import { DiscordSettings } from "@/components/campaign/DiscordSettings";
-import { LiveTable } from "@/components/live/LiveTable";
 import { DmLiveButton } from "@/components/live/LiveEntry";
 import { CampaignHelpersCard } from "@/components/codm/CampaignHelpersCard";
 import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
@@ -57,6 +38,35 @@ type DmView = (typeof DM_VIEWS)[number];
 const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["hub", "🏰 Campaign Hub"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["shops", "🛒 Shops"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["rules", "📖 Rules"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
+
+import { lazyNamed } from "@/lib/lazyNamed";
+
+// Each tab's code loads the first time the tab opens, so the DM screen starts faster.
+const MemorialWall = lazyNamed(() => import("@/components/legacy/MemorialWall"), "MemorialWall");
+const PartyDashboard = lazyNamed(() => import("./party/PartyDashboard"), "PartyDashboard");
+const WorldMapPanel = lazyNamed(() => import("./map/WorldMapPanel"), "WorldMapPanel");
+const DmBattleMapPanel = lazyNamed(() => import("./battle/DmBattleMapPanel"), "DmBattleMapPanel");
+const CombatTracker = lazyNamed(() => import("./combat/CombatTracker"), "CombatTracker");
+const DmQuestPanel = lazyNamed(() => import("./campaign/QuestPanels"), "DmQuestPanel");
+const DmHandoutPanel = lazyNamed(() => import("./campaign/HandoutPanels"), "DmHandoutPanel");
+const DmLorePanel = lazyNamed(() => import("./campaign/LorePanels"), "DmLorePanel");
+const SessionScheduler = lazyNamed(() => import("./campaign/SessionScheduler"), "SessionScheduler");
+const PartyLootPanel = lazyNamed(() => import("./campaign/PartyLootPanel"), "PartyLootPanel");
+const DmShopsPanel = lazyNamed(() => import("./campaign/ShopsPanel"), "DmShopsPanel");
+const DmHomebrewPanel = lazyNamed(() => import("./campaign/HomebrewPanel"), "DmHomebrewPanel");
+const MonsterLibrary = lazyNamed(() => import("./campaign/MonsterLibrary"), "MonsterLibrary");
+const DmToolsPanel = lazyNamed(() => import("@/components/campaign/DmToolsPanel"), "DmToolsPanel");
+const RulesLookup = lazyNamed(() => import("@/components/RulesLookup"), "RulesLookup");
+const ChatLobby = lazyNamed(() => import("@/components/live/ChatLobby"), "ChatLobby");
+const LiveTable = lazyNamed(() => import("@/components/live/LiveTable"), "LiveTable");
+const CampaignHub = lazyNamed(() => import("./campaign/CampaignHub"), "CampaignHub");
+const loadAiTools = () => import("./campaign/DmAiTools");
+const CampaignJournal = lazyNamed(loadAiTools, "CampaignJournal");
+const NpcGeneratorButton = lazyNamed(loadAiTools, "NpcGeneratorButton");
+
+function PanelLoading() {
+  return <div className="py-10 text-center text-[var(--color-muted)]" role="status"><span className="j-spinner" /> Opening…</div>;
+}
 
 const db = supabase as any;
 
@@ -91,26 +101,7 @@ type SheetBundle = {
 };
 
 /** Count of unread DM notices (homebrew requests and the like), for the side switch. */
-export function useDmBadge(userId: string, isDm: boolean): number {
-  const [pendingCount, setPendingCount] = useState(0);
-
-  useEffect(() => {
-    if (!isDm) { setPendingCount(0); return; }
-    let alive = true;
-    async function loadCount() {
-      const { data } = await db.from("gm_notifications").select("id").eq("gm_user_id", userId).eq("is_read", false);
-      if (alive) setPendingCount((data ?? []).length);
-    }
-    loadCount();
-    const ch = supabase
-      .channel("dm-badge-" + userId)
-      .on("postgres_changes", { event: "*", schema: "public", table: "gm_notifications", filter: `gm_user_id=eq.${userId}` }, loadCount)
-      .subscribe();
-    return () => { alive = false; supabase.removeChannel(ch); };
-  }, [isDm, userId]);
-
-  return pendingCount;
-}
+export { useDmBadge } from "@/hooks/use-dm-badge";
 
 /** The Dungeon Master side: its own full page, separate from the player journal. */
 export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: () => void }) {
@@ -390,13 +381,15 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
 
   if (liveFor && selected && selected.campaign.id === liveFor) {
     return (
-      <LiveTable
-        campaignId={selected.campaign.id}
-        userId={userId}
-        isDm
-        members={selected.members}
-        onClose={() => setLiveFor(null)}
-      />
+      <Suspense fallback={<PanelLoading />}>
+        <LiveTable
+          campaignId={selected.campaign.id}
+          userId={userId}
+          isDm
+          members={selected.members}
+          onClose={() => setLiveFor(null)}
+        />
+      </Suspense>
     );
   }
 
@@ -713,6 +706,10 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                   }}
                 />
                 <PageTurn pageKey={view} direction={viewDir}><div className="space-y-5" id="dm-view">
+                 <ChatToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "chat"} />
+                 <RollToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "rolls"} />
+                 <PartyAlertWatcher campaignId={selected.campaign.id} userId={userId} isDm />
+                <Suspense fallback={<PanelLoading />}>
                 {view === "party" && <PartyDashboard campaignId={selected.campaign.id} userId={userId} isDm
                   onGrantLevelUp={async (cid) => { await db.rpc("dm_set_level_up", { _character_id: cid, _pending: true }); load(); }}
                   onViewSheet={(cid) => { const m = selected.members.find((x) => x.character_id === cid); if (m?.character && m.share_sheet_with_dm) setSelectedSheet({ character: m.character, playerName: m.player_name, campaignName: selected.campaign.name, campaignId: selected.campaign.id }); else alert("This player hasn't shared their sheet with you yet. Request access from the Player Roster."); }} />}
@@ -722,10 +719,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                  {view === "combat" && <CombatTracker campaignId={selected.campaign.id} members={selected.members} />}
                  {view === "journal" && <div className="space-y-4"><div className="flex justify-end"><NpcGeneratorButton campaignId={selected.campaign.id} /></div><CampaignJournal campaignId={selected.campaign.id} userId={userId} isDm /></div>}
                  {view === "chat" && <ChatLobby key={selected.campaign.id} campaignId={selected.campaign.id} userId={userId} isDm />}
-                 <ChatToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "chat"} />
                  {view === "rolls" && <PartyRollsFeed campaignId={selected.campaign.id} userId={userId} isDm />}
-                 <RollToastWatcher campaignIds={[selected.campaign.id]} userId={userId} paused={view === "rolls"} />
-                 <PartyAlertWatcher campaignId={selected.campaign.id} userId={userId} isDm />
                  {view === "quests" && <DmQuestPanel campaignId={selected.campaign.id} />}
                  {view === "schedule" && <SessionScheduler campaignId={selected.campaign.id} userId={userId} isDm myName="DM" campaignName={selected.campaign.name} />}
                  {view === "handouts" && <DmHandoutPanel campaignId={selected.campaign.id} members={selected.members} />}
@@ -830,7 +824,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                   </div>
                 </section>
                 </>)}
-                </div></PageTurn>
+                </Suspense></div></PageTurn>
                 <SoundsPlayingBar onOpen={() => setView("sounds")} />
               </div>
             )}

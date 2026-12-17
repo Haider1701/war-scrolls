@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { PageTurn } from "@/components/PageTurn";
 import { turnDirection } from "@/lib/pageTurn";
 import { SearchPalette } from "@/components/SearchPalette";
@@ -11,54 +11,61 @@ import type { Character } from "@/lib/types";
 import { MAX_PLAYERS } from "@/lib/types";
 import { Embers } from "./Embers";
 import { CoverTab } from "./tabs/CoverTab";
-import { TableModeTab } from "@/components/tabs/TableModeTab";
 import { StatsTab } from "./tabs/StatsTab";
-import { BackstoryTab } from "./tabs/BackstoryTab";
-import { SpellsTab } from "./tabs/SpellsTab";
-import { SessionsTab } from "./tabs/SessionsTab";
-import { NpcsGearTab } from "./tabs/NpcsGearTab";
-import { NotesTab } from "./tabs/NotesTab";
-import { CompanionsTab } from "./tabs/CompanionsTab";
-import { CraftingTab } from "./tabs/CraftingTab";
-import { LegacyCard } from "./legacy/LegacyCard";
-import { DiceTrayTab } from "./tabs/DiceTrayTab";
 import { SheetChecklist } from "./SheetChecklist";
 import { SheetReviewBanner } from "./SheetReviewBanner";
 import { JournalMenu } from "./JournalMenu";
-import { MenuPage } from "./menu/MenuPages";
 import type { MenuPageId } from "@/lib/menuPages";
 import { SideSwitch } from "./SideSwitch";
-import { useDmBadge } from "./DmDashboard";
+import { useDmBadge } from "@/hooks/use-dm-badge";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 import { useIsDm } from "@/lib/dmAccess";
 import { peekPendingJoin } from "@/lib/pendingJoin";
-import { Codex } from "./codex/Codex";
-import { PlayerMapTab } from "./map/PlayerMapTab";
 import { PartyMiniMapDock } from "./map/PartyMiniMap";
-import { PlayerBattleMapTab } from "./battle/PlayerBattleMapTab";
 import { useSharedBattleMap } from "./battle/useSharedBattleMap";
-import { PlayerPartyTab } from "./party/PlayerPartyTab";
-import { PlayerCombatTab } from "./combat/PlayerCombatTab";
-import { PlayerQuestPanel } from "./campaign/QuestPanels";
-import { MyStoryTab } from "./tabs/MyStoryTab";
-import { CampaignHub } from "./campaign/CampaignHub";
 import { PlayerHandoutPanel, PlayerHandoutWatcher } from "./campaign/HandoutPanels";
-import { PlayerLorePanel } from "./campaign/LorePanels";
-import { PlayerScheduler } from "./campaign/SessionScheduler";
-import { PlayerPartyLoot } from "./campaign/PartyLootPanel";
-import { PlayerShopsPanel } from "./campaign/ShopsPanel";
-import { PlayerHomebrewPanel } from "./campaign/HomebrewPanel";
 import { PlayerTurnBanner } from "./combat/PlayerTurnBanner";
-import { PlayerJournalPanel } from "./campaign/PlayerJournalPanel";
 import { ChatToastWatcher, PlayerChatTab } from "@/components/campaign/PartyChat";
-import { ChatLobby } from "@/components/live/ChatLobby";
 import { PartyRollsFeed, RollToastWatcher } from "@/components/campaign/PartyRolls";
 import { useShareRollsTo } from "@/components/DiceRoller";
 import { PartyAlertWatcher } from "@/components/party/PartyAlertWatcher";
-import { RulesLookup } from "@/components/RulesLookup";
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
-import { LiveTable } from "@/components/live/LiveTable";
 import { PlayerLiveBanner } from "@/components/live/LiveEntry";
+import { lazyNamed } from "@/lib/lazyNamed";
+
+// Tabs other than the cover and stats load their code the first time they open.
+const TableModeTab = lazyNamed(() => import("@/components/tabs/TableModeTab"), "TableModeTab");
+const BackstoryTab = lazyNamed(() => import("./tabs/BackstoryTab"), "BackstoryTab");
+const SpellsTab = lazyNamed(() => import("./tabs/SpellsTab"), "SpellsTab");
+const SessionsTab = lazyNamed(() => import("./tabs/SessionsTab"), "SessionsTab");
+const NpcsGearTab = lazyNamed(() => import("./tabs/NpcsGearTab"), "NpcsGearTab");
+const NotesTab = lazyNamed(() => import("./tabs/NotesTab"), "NotesTab");
+const CompanionsTab = lazyNamed(() => import("./tabs/CompanionsTab"), "CompanionsTab");
+const CraftingTab = lazyNamed(() => import("./tabs/CraftingTab"), "CraftingTab");
+const LegacyCard = lazyNamed(() => import("./legacy/LegacyCard"), "LegacyCard");
+const DiceTrayTab = lazyNamed(() => import("./tabs/DiceTrayTab"), "DiceTrayTab");
+const MenuPage = lazyNamed(() => import("./menu/MenuPages"), "MenuPage");
+const Codex = lazyNamed(() => import("./codex/Codex"), "Codex");
+const PlayerMapTab = lazyNamed(() => import("./map/PlayerMapTab"), "PlayerMapTab");
+const PlayerBattleMapTab = lazyNamed(() => import("./battle/PlayerBattleMapTab"), "PlayerBattleMapTab");
+const PlayerPartyTab = lazyNamed(() => import("./party/PlayerPartyTab"), "PlayerPartyTab");
+const PlayerCombatTab = lazyNamed(() => import("./combat/PlayerCombatTab"), "PlayerCombatTab");
+const PlayerQuestPanel = lazyNamed(() => import("./campaign/QuestPanels"), "PlayerQuestPanel");
+const MyStoryTab = lazyNamed(() => import("./tabs/MyStoryTab"), "MyStoryTab");
+const CampaignHub = lazyNamed(() => import("./campaign/CampaignHub"), "CampaignHub");
+const PlayerLorePanel = lazyNamed(() => import("./campaign/LorePanels"), "PlayerLorePanel");
+const PlayerScheduler = lazyNamed(() => import("./campaign/SessionScheduler"), "PlayerScheduler");
+const PlayerPartyLoot = lazyNamed(() => import("./campaign/PartyLootPanel"), "PlayerPartyLoot");
+const PlayerShopsPanel = lazyNamed(() => import("./campaign/ShopsPanel"), "PlayerShopsPanel");
+const PlayerHomebrewPanel = lazyNamed(() => import("./campaign/HomebrewPanel"), "PlayerHomebrewPanel");
+const PlayerJournalPanel = lazyNamed(() => import("./campaign/PlayerJournalPanel"), "PlayerJournalPanel");
+const ChatLobby = lazyNamed(() => import("@/components/live/ChatLobby"), "ChatLobby");
+const RulesLookup = lazyNamed(() => import("@/components/RulesLookup"), "RulesLookup");
+const LiveTable = lazyNamed(() => import("@/components/live/LiveTable"), "LiveTable");
+
+function TabLoading() {
+  return <div className="py-10 text-center text-[var(--color-muted)]" role="status"><span className="j-spinner" /> Turning the page…</div>;
+}
 
 const TABS = [
   { id: "cover", label: "Cover" },
@@ -350,11 +357,11 @@ export function Journal({
   const tabIdx = tabs.findIndex((t) => t.id === tab);
 
   if (codexOpen) {
-    return <Codex character={character} onClose={() => setCodexOpen(false)} />;
+    return <Suspense fallback={<TabLoading />}><Codex character={character} onClose={() => setCodexOpen(false)} /></Suspense>;
   }
 
   if (liveFor && campaignIds.includes(liveFor)) {
-    return <LiveTable campaignId={liveFor} userId={userId} isDm={false} onClose={() => setLiveFor(null)} />;
+    return <Suspense fallback={<TabLoading />}><LiveTable campaignId={liveFor} userId={userId} isDm={false} onClose={() => setLiveFor(null)} /></Suspense>;
   }
 
   return (
@@ -509,6 +516,7 @@ export function Journal({
               className="j-page relative p-5 md:p-10 pl-12 md:pl-16 focus:outline-none"
             >
               <div className="j-spine" />
+              <Suspense fallback={<TabLoading />}>
               {menuPage ? (
                 <MenuPage
                   page={menuPage}
@@ -531,6 +539,7 @@ export function Journal({
                   {tabContent(tab)}
                 </>
               )}
+              </Suspense>
             </div>
           </PageTurn>
 
