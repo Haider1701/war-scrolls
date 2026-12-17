@@ -12,7 +12,9 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
   const [session, setSession] = useState<CombatSession | null>(null);
   const [combatants, setCombatants] = useState<Combatant[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [name, setName] = useState("Goblin");
+  const [name, setName] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [rolling, setRolling] = useState(false);
   const [hp, setHp] = useState(12);
   const [ac, setAc] = useState(13);
   const [initiativeMod, setInitiativeMod] = useState(2);
@@ -20,10 +22,11 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
   const load = useCallback(async () => {
     const { data: sessions } = await db.from("combat_sessions").select("*").eq("campaign_id", campaignId).eq("is_active", true).order("created_at", { ascending: false }).limit(1);
     const active = (sessions?.[0] as CombatSession) ?? null;
-    setSession(active);
-    if (!active) { setCombatants([]); return; }
+    if (!active) { setSession(null); setCombatants([]); setLoaded(true); return; }
     const { data } = await db.from("combat_combatants").select("*").eq("combat_session_id", active.id).order("turn_order");
+    setSession(active);
     setCombatants((data ?? []) as Combatant[]);
+    setLoaded(true);
   }, [campaignId]);
 
   useEffect(() => { load(); }, [load]);
@@ -58,11 +61,15 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
   }
 
   async function rollAll() {
-    const rolled = combatants.map((c) => ({ ...c, initiative_roll: Math.ceil(Math.random() * 20) + c.initiative_modifier }))
-      .sort((a, b) => b.initiative_roll - a.initiative_roll || b.dex_score - a.dex_score);
-    await Promise.all(rolled.map((c, index) => db.from("combat_combatants").update({ initiative_roll: c.initiative_roll, turn_order: index }).eq("id", c.id)));
-    if (session) await db.from("combat_sessions").update({ current_turn_index: 0, round_number: 1 }).eq("id", session.id);
-    load();
+    if (rolling || combatants.length === 0) return;
+    setRolling(true);
+    try {
+      const rolled = combatants.map((c) => ({ ...c, initiative_roll: Math.ceil(Math.random() * 20) + c.initiative_modifier }))
+        .sort((a, b) => b.initiative_roll - a.initiative_roll || b.dex_score - a.dex_score);
+      await Promise.all(rolled.map((c, index) => db.from("combat_combatants").update({ initiative_roll: c.initiative_roll, turn_order: index }).eq("id", c.id)));
+      if (session) await db.from("combat_sessions").update({ current_turn_index: 0, round_number: 1 }).eq("id", session.id);
+      await load();
+    } finally { setRolling(false); }
   }
 
   async function nextTurn() {
@@ -111,6 +118,8 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
     load();
   }
 
+  if (!loaded) return <div className="py-16 text-center text-sm text-[var(--color-muted)]" role="status">Loading the encounter…</div>;
+
   if (!session) return (
     <div className="py-16 text-center">
       <div className="text-5xl mb-3">⚔️</div><h3 className="j-h text-xl">The battlefield is quiet</h3>
@@ -125,9 +134,9 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         <div><div className="text-[10px] uppercase text-[var(--color-muted)]">Active encounter</div><h3 className="j-h text-xl">{session.name}</h3></div>
         <div className="flex-1" />
         <span className="j-card !py-1 !px-3 j-round-flash">Round {session.round_number}</span>
-        <button className="j-btn j-btn-ghost !py-1.5" onClick={rollAll}>🎲 Roll All</button>
+        <button className="j-btn j-btn-ghost !py-1.5" onClick={rollAll} disabled={rolling || combatants.length === 0} aria-busy={rolling}>{rolling ? "🎲 Rolling…" : "🎲 Roll All"}</button>
         <button className="j-btn !py-1.5" onClick={nextTurn}>Next Turn →</button>
-        <button className="j-btn j-btn-ghost !py-1.5" onClick={async () => { await db.from("combat_sessions").update({ is_active: false }).eq("id", session.id); load(); }}>End</button>
+        <button className="j-btn j-btn-ghost !py-1.5" onClick={async () => { if (!window.confirm("End this encounter? The turn order is cleared from the table.")) return; await db.from("combat_sessions").update({ is_active: false }).eq("id", session.id); setSelectedId(null); load(); }}>End</button>
       </div>
       <label className="flex items-center gap-2 text-xs text-[var(--color-muted)] min-h-[44px]">
         <input type="checkbox" className="h-5 w-5" checked={!!session.show_monster_hp} onChange={(e) => void toggleMonsterHp(e.target.checked)} />
@@ -137,7 +146,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
       {current && <div className="j-turn-banner rounded-lg px-4 py-2 text-center"><b>{current.name}</b> is acting now</div>}
       <div className="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)] gap-4">
         <div className="space-y-2">
-          {combatants.map((c, index) => <button key={c.id} className={`j-combat-row ${current?.id === c.id ? "is-current" : ""} ${selectedId === c.id ? "is-selected" : ""} ${c.is_defeated ? "is-defeated" : ""}`} onClick={() => setSelectedId(c.id)}>
+          {combatants.map((c, index) => <button key={c.id} className={`j-combat-row ${current?.id === c.id ? "is-current" : ""} ${selectedId === c.id ? "is-selected" : ""} ${c.is_defeated ? "is-defeated" : ""}`} aria-pressed={selectedId === c.id} onClick={() => setSelectedId((id) => id === c.id ? null : c.id)}>
             <span className="w-8 text-center j-glow-text text-lg">{c.initiative_roll || "—"}</span>
             <span className="min-w-0 flex-1"><span className="j-combat-name block truncate">{index + 1}. {c.name}</span><span className="block text-[10px] text-[var(--color-muted)]">AC {c.ac} · HP {c.hp_current}/{c.hp_max}{c.hp_temp ? ` +${c.hp_temp}` : ""}</span></span>
             <span className="text-xs text-[var(--color-muted)]">{c.combatant_type}</span>
@@ -146,6 +155,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         </div>
         <aside className="j-card space-y-3">
           {selected ? <>
+            <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setSelectedId(null)}>← Add combatant</button>
             <div className="flex items-center"><h4 className="j-h flex-1">{selected.name}</h4><button className="j-btn j-btn-ghost !p-1.5" aria-label="Remove combatant" onClick={() => removeCombatant(selected.id)}>🗑️</button></div>
             <div className="grid grid-cols-3 gap-2">
               <NumberField label="HP" value={selected.hp_current} onChange={(v) => patchCombatant(selected.id, { hp_current: v, is_defeated: v <= 0 })} />
@@ -156,8 +166,8 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
             <button className="j-btn j-btn-ghost w-full" onClick={() => patchCombatant(selected.id, { is_defeated: !selected.is_defeated })}>{selected.is_defeated ? "Restore Combatant" : "Mark Defeated"}</button>
           </> : <>
             <h4 className="j-h">Add combatant</h4>
-            <div className="space-y-1">{members.filter((m) => m.character).map((m) => <button key={m.character_id} className="j-btn j-btn-ghost w-full text-left" onClick={() => { const c = m.character; if (!c) return; add({ name: c.name, combatant_type: "player", character_id: c.id, player_user_id: m.player_user_id, hp_current: c.hp_current, hp_max: c.hp_max, ac: c.armor_class, speed: c.speed, initiative_modifier: c.initiative ?? 0 }); }}>＋ {m.character?.name}</button>)}</div>
-            <div className="border-t border-[rgba(255,106,0,.2)] pt-3 space-y-2"><input aria-label="Monster name" className="j-input w-full" value={name} onChange={(e) => setName(e.target.value)} placeholder="Monster name" /><div className="grid grid-cols-3 gap-2"><NumberField label="HP" value={hp} onChange={setHp} /><NumberField label="AC" value={ac} onChange={setAc} /><NumberField label="Init" value={initiativeMod} onChange={setInitiativeMod} /></div><button className="j-btn w-full" onClick={() => add({ name, combatant_type: "monster" })}>Add Monster</button></div>
+            <div className="space-y-1">{members.filter((m) => m.character && !combatants.some((c) => c.character_id === m.character_id)).map((m) => <button key={m.character_id} className="j-btn j-btn-ghost w-full text-left" onClick={() => { const c = m.character; if (!c) return; add({ name: c.name, combatant_type: "player", character_id: c.id, player_user_id: m.player_user_id, hp_current: c.hp_current, hp_max: c.hp_max, ac: c.armor_class, speed: c.speed, initiative_modifier: c.initiative ?? 0 }); }}>＋ {m.character?.name}</button>)}</div>
+            <div className="border-t border-[rgba(255,106,0,.2)] pt-3 space-y-2"><input aria-label="Monster name" className="j-input w-full" value={name} onChange={(e) => setName(e.target.value)} placeholder="Monster name, e.g. Goblin" /><div className="grid grid-cols-3 gap-2"><NumberField label="HP" value={hp} onChange={setHp} /><NumberField label="AC" value={ac} onChange={setAc} /><NumberField label="Init" value={initiativeMod} onChange={setInitiativeMod} /></div><button className="j-btn w-full" disabled={!name.trim()} onClick={() => { void add({ name: name.trim(), combatant_type: "monster" }); setName(""); }}>Add Monster</button></div>
           </>}
         </aside>
       </div>
