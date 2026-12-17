@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { VERIFY_FIRST, accountIsVerified } from "@/lib/accountVerify";
 import { createClient } from "@supabase/supabase-js";
 import { generateChatCompletion } from "@lovable.dev/ai-gateway";
 
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/api/dm-ai")({
         });
         const { data: auth, error: authError } = await client.auth.getUser();
         if (authError || !auth.user) return json({ error: "Your sign-in expired. Sign in and try again." }, 401);
+        if (!(await accountIsVerified(client as any))) return json({ error: VERIFY_FIRST }, 403);
         // Who counts as a DM is decided by campaign ownership below (and again
         // inside consume_dm_ai_usage), never by the "Game Master mode" switch,
         // which any user can turn on.

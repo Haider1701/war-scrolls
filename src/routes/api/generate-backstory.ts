@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { VERIFY_FIRST, accountIsVerified } from "@/lib/accountVerify";
 import { createClient } from "@supabase/supabase-js";
 
 const FREE_LIMIT = 5;
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/api/generate-backstory")({
         if (userErr || !user) {
           return json({ error: "Your session expired. Sign in again to continue." }, 401);
         }
+        if (!(await accountIsVerified(supabase as any))) return json({ error: VERIFY_FIRST }, 403);
 
         // The count lives in ai_backstory_usage, which players can read but
         // not change. This early check only saves an AI call; the real gate is

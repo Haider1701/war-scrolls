@@ -10,6 +10,7 @@ function fakeWorld(nextCodes: number[] = [123456]) {
   const users: User[] = [];
   const rows: (CodeRow & { ip: string | null })[] = [];
   const sent: { to: string; code: string; purpose: Purpose }[] = [];
+  const marked: string[] = [];
   const queue = [...nextCodes];
   const deps: AuthCodeDeps = {
     async findUser(email) {
@@ -25,6 +26,10 @@ function fakeWorld(nextCodes: number[] = [123456]) {
       const u = users.find((x) => x.id === id)!;
       if (attrs.password) u.password = attrs.password;
       if (attrs.confirm) u.confirmed = true;
+    },
+    async markVerified(id) {
+      marked.push(id);
+      users.find((x) => x.id === id)!.confirmed = true;
     },
     async insertCode(row) {
       rows.push({ ...row, id: `c${++seq}`, attempts: 0, consumed_at: null, created_at: new Date(clock).toISOString() });
@@ -49,7 +54,7 @@ function fakeWorld(nextCodes: number[] = [123456]) {
     now: () => clock,
     randomInt: () => queue.shift() ?? 111111,
   };
-  return { deps, users, rows, sent, svc: createAuthCodeService(deps), tick: (ms: number) => { clock += ms; } };
+  return { deps, users, rows, sent, marked, svc: createAuthCodeService(deps), tick: (ms: number) => { clock += ms; } };
 }
 
 describe("helpers", () => {
@@ -79,6 +84,7 @@ describe("sign-up", () => {
     expect(w.rows[0].code_hash).not.toContain("654321");
     expect((await w.svc.verify("new@player.com", "signup", "654 321", undefined)).status).toBe(200);
     expect(w.users[0].confirmed).toBe(true);
+    expect(w.marked).toEqual(["u1"]);
     // The same code can't be used twice.
     expect((await w.svc.verify("new@player.com", "signup", "654321", undefined)).status).toBe(400);
   });
@@ -197,5 +203,35 @@ describe("email", () => {
     expect(JSON.parse(seen!.init.body as string).to).toEqual([{ email: "p@a.co" }]);
     const failing = (async () => new Response("bad key", { status: 401 })) as unknown as typeof fetch;
     await expect(sendWithBrevo(cfg, "p@a.co", buildCodeEmail("1", "signup"), failing)).rejects.toThrow(/Brevo returned 401/);
+  });
+});
+
+describe("accounts the platform confirmed but the app hasn't verified", () => {
+  it("can ask for a sign-up code and verifying adds them to the verified list", async () => {
+    const w = fakeWorld([222333]);
+    // confirmed here means "on the app's verified list", which a fresh account isn't.
+    w.users.push({ id: "auto", email: "fresh@a.co", password: "p", confirmed: false });
+    expect((await w.svc.send("fresh@a.co", "signup", null)).status).toBe(200);
+    expect(w.sent).toEqual([{ to: "fresh@a.co", code: "222333", purpose: "signup" }]);
+    expect((await w.svc.verify("fresh@a.co", "signup", "000000", undefined)).status).toBe(400);
+    expect(w.marked).toEqual([]);
+    expect((await w.svc.verify("fresh@a.co", "signup", "222333", undefined)).status).toBe(200);
+    expect(w.marked).toEqual(["auto"]);
+  });
+  it("a password-reset code also verifies the account", async () => {
+    const w = fakeWorld([444555]);
+    w.users.push({ id: "auto", email: "fresh@a.co", password: "p", confirmed: false });
+    expect((await w.svc.send("fresh@a.co", "recovery", null)).status).toBe(200);
+    expect((await w.svc.verify("fresh@a.co", "recovery", "444555", "newpass1")).status).toBe(200);
+    expect(w.marked).toEqual(["auto"]);
+  });
+  it("doesn't touch the list for accounts that are already verified", async () => {
+    const w = fakeWorld([777888]);
+    w.users.push({ id: "old", email: "old@a.co", password: "p", confirmed: true });
+    expect((await w.svc.send("old@a.co", "signup", null)).status).toBe(200);
+    expect(w.sent).toHaveLength(0);
+    await w.svc.send("old@a.co", "recovery", null);
+    expect((await w.svc.verify("old@a.co", "recovery", "777888", "newpass1")).status).toBe(200);
+    expect(w.marked).toEqual([]);
   });
 });
