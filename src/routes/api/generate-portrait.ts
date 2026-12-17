@@ -1,13 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { VERIFY_FIRST, accountIsVerified } from "@/lib/accountVerify";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { GatewayError, PaymentRequiredError, RateLimitError, generateImage } from "@lovable.dev/ai-gateway";
+import { generateImage } from "@lovable.dev/ai-gateway";
 import {
   PORTRAIT_EXTRA_MAX, PORTRAIT_LIMIT, buildPortraitPrompt, cleanText, imageMimeFromBase64, isPortraitStyle,
 } from "@/lib/portraitPrompt";
+import { makePortrait, type PortraitFailure } from "@/lib/portraitGenerate";
 
-const MODEL = "google/gemini-3.1-flash-image";
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: unknown, status = 200) { return Response.json(body, { status, headers: { "cache-control": "no-store" } }); }
@@ -37,16 +36,13 @@ async function refund(url: string, userId: string) {
   } catch { /* the count stays used; nothing else to do */ }
 }
 
-/** The picture as base64, whether the model sent the data itself or a link to it. */
-async function pictureData(item: { b64_json?: string; url?: string } | undefined): Promise<string | null> {
-  if (item?.b64_json) return item.b64_json.length <= (MAX_IMAGE_BYTES * 4) / 3 ? item.b64_json : null;
-  if (!item?.url || !/^https:\/\//i.test(item.url)) return null;
-  const res = await fetch(item.url, { redirect: "follow" });
-  if (!res.ok) return null;
-  const buf = new Uint8Array(await res.arrayBuffer());
-  if (buf.byteLength === 0 || buf.byteLength > MAX_IMAGE_BYTES) return null;
-  return Buffer.from(buf).toString("base64");
-}
+const FAILURE: Record<PortraitFailure, { status: number; error: string }> = {
+  busy: { status: 429, error: "The painter is busy. Try again in a minute." },
+  no_balance: { status: 402, error: "The app's AI balance has run out, so portraits are paused." },
+  unavailable: { status: 503, error: "AI portraits are unavailable right now." },
+  network: { status: 502, error: "Could not reach the AI service. Try again." },
+  no_picture: { status: 502, error: "No picture came back. Try again, or change the words in \"Their look\"." },
+};
 
 export const Route = createFileRoute("/api/generate-portrait")({
   server: {
@@ -90,23 +86,21 @@ export const Route = createFileRoute("/api/generate-portrait")({
         }
 
         const prompt = buildPortraitPrompt(character, style, extra);
-        let b64: string | null = null;
-        try {
-          const result = await generateImage({ model: MODEL, prompt, image_config: { aspect_ratio: "3:4" } } as any) as { data?: { b64_json?: string; url?: string }[] };
-          b64 = await pictureData(result?.data?.[0]);
-        } catch (err) {
+        const outcome = await makePortrait(
+          (payload) => generateImage(payload as any),
+          prompt,
+          (u, init) => fetch(u, init),
+          (b64) => imageMimeFromBase64(b64) !== null,
+        );
+        if (!outcome.ok) {
+          // Shows up in the server logs, so a failure can be traced later.
+          console.error("generate-portrait failed:", outcome.reason, outcome.detail);
           await refund(url, userId);
-          const left = { used: Math.max(0, used - 1), limit: PORTRAIT_LIMIT };
-          if (err instanceof RateLimitError) return json({ error: "The painter is busy. Try again in a minute.", ...left }, 429);
-          if (err instanceof PaymentRequiredError) return json({ error: "The app's AI balance has run out, so portraits are paused.", ...left }, 402);
-          if (err instanceof GatewayError) return json({ error: "The picture couldn't be made. Try different words.", ...left }, 502);
-          return json({ error: "Could not reach the AI service. Try again.", ...left }, 502);
+          const { status, error } = FAILURE[outcome.reason];
+          return json({ error, used: Math.max(0, used - 1), limit: PORTRAIT_LIMIT }, status);
         }
-        const mime = b64 ? imageMimeFromBase64(b64) : null;
-        if (!b64 || !mime) {
-          await refund(url, userId);
-          return json({ error: "No picture came back. Try different words.", used: Math.max(0, used - 1), limit: PORTRAIT_LIMIT }, 502);
-        }
+        const b64 = outcome.b64;
+        const mime = imageMimeFromBase64(b64);
         return json({ image: b64, mime, used, limit: PORTRAIT_LIMIT });
       },
     },
