@@ -232,6 +232,13 @@
       "when": 1798492800000,
       "tag": "0053_character_legacy",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798579200000,
+      "tag": "0054_co_dm_spectators",
+      "breakpoints": true
     }
   ]
 }

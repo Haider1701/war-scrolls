@@ -69,11 +69,13 @@ export function useIsDm(userId: string | null): boolean {
     if (!userId) { setIsDm(false); return; }
     let alive = true;
     async function check() {
-      const [{ data: prefs }, { data: camps }] = await Promise.all([
+      const [{ data: prefs }, { data: camps }, { data: helps }] = await Promise.all([
         db.from("user_preferences").select("is_gm").eq("user_id", userId).maybeSingle(),
         db.from("campaigns").select("id").eq("dm_user_id", userId).limit(1),
+        // Co-DMs get the DM side too. Before the co-DM update this table is missing; that's fine.
+        db.from("campaign_co_dms").select("campaign_id").eq("user_id", userId).limit(1),
       ]);
-      if (alive) setIsDm(!!prefs?.is_gm || (camps ?? []).length > 0);
+      if (alive) setIsDm(!!prefs?.is_gm || (camps ?? []).length > 0 || (helps ?? []).length > 0);
     }
     check();
     window.addEventListener(DM_CHANGED_EVENT, check);
