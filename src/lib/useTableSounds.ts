@@ -9,6 +9,7 @@ import { SOUND_IDS, SoundEngine } from "./soundboard";
 import { newAudioContext } from "./audioSession";
 import {
   cleanLoops,
+  makeRowFollower,
   planLoops,
   type LiveSoundsRow,
   type Loops,
@@ -17,9 +18,33 @@ import {
 
 const db = supabase as any;
 
+/** How often a player's device reads the DM's board while the live table is in view. */
+const CATCH_UP_MS = 4000;
+
+/** Broadcast topic that tells the table "the DM's board changed, read it again". */
+const pingTopic = (campaignId: string) => `table-sounds-ping-${campaignId}`;
+
+// The DM's device keeps one ping channel per campaign.
+const pingChannels = new Map<string, any>();
+function pingTable(campaignId: string) {
+  let ch = pingChannels.get(campaignId);
+  if (!ch) {
+    ch = supabase.channel(pingTopic(campaignId)).subscribe();
+    pingChannels.set(campaignId, ch);
+  }
+  // The ping carries nothing: players read the row themselves, through row security,
+  // so a ping from anyone else can only make them read it once more.
+  void Promise.resolve(ch.send({ type: "broadcast", event: "changed", payload: {} })).catch(
+    () => {},
+  );
+}
+
 /** Writes the DM's board for the table (row security lets only the DM team write). */
-export const sendTableSounds: SendSounds = (patch) =>
-  db.from("campaign_live_sounds").upsert(patch, { onConflict: "campaign_id" });
+export const sendTableSounds: SendSounds = async (patch) => {
+  const res = await db.from("campaign_live_sounds").upsert(patch, { onConflict: "campaign_id" });
+  if (!res?.error) pingTable(patch.campaign_id);
+  return res;
+};
 
 const PREF_KEY = "ember.tableSound";
 const readPref = (): "on" | "off" | null => {
@@ -69,21 +94,35 @@ export function useTableSounds(campaignId: string): TableSounds {
   const volRef = useRef(volume);
   volRef.current = volume;
 
-  // Read the row now and follow changes.
+  // Read the row now and follow changes. Live updates come two ways (the database's
+  // change feed, and a "changed" ping that the DM's device sends); each one makes the
+  // player read the row again. The row is also read every few seconds while the page is
+  // in view, so a missed live update only delays a sound instead of losing it.
   useEffect(() => {
     let alive = true;
-    void db
-      .from("campaign_live_sounds")
-      .select("campaign_id, loops, shot_id, shot_volume, shot_key")
-      .eq("campaign_id", campaignId)
-      .maybeSingle()
-      .then(({ data }: { data: LiveSoundsRow | null }) => {
+    const follower = makeRowFollower({
+      read: async () => {
+        const { data, error } = await db
+          .from("campaign_live_sounds")
+          .select("campaign_id, loops, shot_id, shot_volume, shot_key")
+          .eq("campaign_id", campaignId)
+          .maybeSingle();
+        if (error) throw error;
+        return (data as LiveSoundsRow | null) ?? null;
+      },
+      apply: (data) => {
         if (!alive) return;
         // A sound played before you came in isn't played again.
         if (lastShot.current === undefined) lastShot.current = data?.shot_key ?? null;
-        if (data) setRow((prev) => prev ?? data);
-      });
-    const ch = supabase
+        setRow(data);
+      },
+      intervalMs: CATCH_UP_MS,
+      isVisible: () => typeof document === "undefined" || document.visibilityState === "visible",
+    });
+    follower.check();
+    follower.start();
+
+    const changes = supabase
       .channel(`live-sounds-${campaignId}-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes" as any,
@@ -93,14 +132,32 @@ export function useTableSounds(campaignId: string): TableSounds {
           table: "campaign_live_sounds",
           filter: `campaign_id=eq.${campaignId}`,
         },
-        (p: any) => {
-          if (alive && p.new && p.new.campaign_id === campaignId) setRow(p.new as LiveSoundsRow);
-        },
+        () => follower.check(),
       )
+      .subscribe((status: string, err?: unknown) => {
+        if (status === "SUBSCRIBED") follower.check();
+        else if (status !== "CLOSED")
+          console.warn(`Table sounds live updates: ${status}`, err ?? "");
+      });
+    const ping = supabase
+      .channel(pingTopic(campaignId))
+      .on("broadcast" as any, { event: "changed" }, () => follower.check())
       .subscribe();
+
+    const back = () => {
+      if (document.visibilityState === "visible") follower.check();
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    window.addEventListener("online", back);
     return () => {
       alive = false;
-      void supabase.removeChannel(ch);
+      follower.stop();
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+      window.removeEventListener("online", back);
+      void supabase.removeChannel(changes);
+      void supabase.removeChannel(ping);
     };
   }, [campaignId]);
 
