@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { addCoins, COIN_KEYS, EMPTY_PURSE, formatCoins, lootValue, purseInGp, splitPurse, type Coins } from "@/lib/loot";
+import { addCoins, COIN_KEYS, EMPTY_PURSE, formatCoins, lootValue, purseInGp, spendCoins, splitPurse, type Coins } from "@/lib/loot";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";
 import { useCampaignNames } from "./SessionScheduler";
@@ -129,8 +129,8 @@ function PurseCard({ purse, partySize, onSave }: { purse: Coins; partySize: numb
   const parsed = Object.fromEntries(COIN_KEYS.map((k) => [k, Math.trunc(Number(delta[k]) || 0)])) as Coins;
   const any = COIN_KEYS.some((k) => parsed[k] !== 0);
   function apply(sign: 1 | -1) {
-    const d = Object.fromEntries(COIN_KEYS.map((k) => [k, parsed[k] * sign])) as Coins;
-    const next = addCoins(purse, d);
+    // Spending makes change (1400 cp can pay 2 gp); adding just adds.
+    const next = sign === 1 ? addCoins(purse, parsed) : spendCoins(purse, parsed);
     if (!next) { setMsg("The purse doesn't have that much."); return; }
     setMsg(""); setDelta({ cp: "", sp: "", ep: "", gp: "", pp: "" }); onSave(next);
   }
