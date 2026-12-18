@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { distinctNames } from "./names";
 import { fitGrid, fogFromHex, fogToHex, guessCellPx, newFog, cellOpen, type Pt } from "./battleMap";
 import {
   drawTiles,
@@ -572,7 +573,8 @@ export async function activeCombat(
   };
 }
 
-export type PartyMember = { user_id: string; character_id: string | null; name: string };
+/** name is the character's own name; label adds the player when two characters share a name. */
+export type PartyMember = { user_id: string; character_id: string | null; name: string; label: string };
 
 /** The DM's list of players and their characters (for "Add the party"). */
 export async function partyMembers(campaignId: string): Promise<PartyMember[]> {
@@ -581,10 +583,20 @@ export async function partyMembers(campaignId: string): Promise<PartyMember[]> {
     .select("player_user_id,character_id,name")
     .eq("campaign_id", campaignId)
     .order("name");
-  return (data ?? []).map((m: any) => ({
+  const rows = (data ?? []) as any[];
+  const ids = Array.from(new Set(rows.map((m) => m.player_user_id).filter(Boolean)));
+  const { data: profiles } = ids.length
+    ? await db.from("user_profiles").select("user_id,display_name").in("user_id", ids)
+    : { data: [] };
+  const playerName = new Map<string, string>(((profiles ?? []) as any[]).map((p) => [p.user_id, p.display_name]));
+  const labels = distinctNames(
+    rows.map((m) => ({ key: m.player_user_id, name: m.name || "Adventurer", player: playerName.get(m.player_user_id) })),
+  );
+  return rows.map((m) => ({
     user_id: m.player_user_id,
     character_id: m.character_id,
     name: m.name || "Adventurer",
+    label: labels[m.player_user_id] ?? (m.name || "Adventurer"),
   }));
 }
 

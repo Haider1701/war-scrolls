@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Character } from "@/lib/types";
 import type { Combatant, CombatSession } from "@/lib/combatTypes";
+import { distinctNames } from "@/lib/names";
 
 const db = supabase as any;
 const CONDITIONS = ["Blinded", "Charmed", "Frightened", "Grappled", "Poisoned", "Prone", "Restrained", "Stunned"];
 
-type MemberOption = { player_user_id: string; character_id: string | null; character?: Character };
+type MemberOption = { player_user_id: string; player_name?: string; character_id: string | null; character?: Character };
 
 export function CombatTracker({ campaignId, members }: { campaignId: string; members: MemberOption[] }) {
   const [session, setSession] = useState<CombatSession | null>(null);
+  const memberLabels = distinctNames(members.filter((m) => m.character).map((m) => ({ key: m.character!.id, name: m.character!.name, player: m.player_name })));
   const [combatants, setCombatants] = useState<Combatant[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -166,7 +168,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
             <button className="j-btn j-btn-ghost w-full" onClick={() => patchCombatant(selected.id, { is_defeated: !selected.is_defeated })}>{selected.is_defeated ? "Restore Combatant" : "Mark Defeated"}</button>
           </> : <>
             <h4 className="j-h">Add combatant</h4>
-            <div className="space-y-1">{members.filter((m) => m.character && !combatants.some((c) => c.character_id === m.character_id)).map((m) => <button key={m.character_id} className="j-btn j-btn-ghost w-full text-left" onClick={() => { const c = m.character; if (!c) return; add({ name: c.name, combatant_type: "player", character_id: c.id, player_user_id: m.player_user_id, hp_current: c.hp_current, hp_max: c.hp_max, ac: c.armor_class, speed: c.speed, initiative_modifier: c.initiative ?? 0 }); }}>＋ {m.character?.name}</button>)}</div>
+            <div className="space-y-1">{members.filter((m) => m.character && !combatants.some((c) => c.character_id === m.character_id)).map((m) => <button key={m.character_id} className="j-btn j-btn-ghost w-full text-left" onClick={() => { const c = m.character; if (!c) return; add({ name: c.name, combatant_type: "player", character_id: c.id, player_user_id: m.player_user_id, hp_current: c.hp_current, hp_max: c.hp_max, ac: c.armor_class, speed: c.speed, initiative_modifier: c.initiative ?? 0 }); }}>＋ {(m.character && memberLabels[m.character.id]) || m.character?.name}</button>)}</div>
             <div className="border-t border-[rgba(255,106,0,.2)] pt-3 space-y-2"><input aria-label="Monster name" className="j-input w-full" value={name} onChange={(e) => setName(e.target.value)} placeholder="Monster name, e.g. Goblin" /><div className="grid grid-cols-3 gap-2"><NumberField label="HP" value={hp} onChange={setHp} /><NumberField label="AC" value={ac} onChange={setAc} /><NumberField label="Init" value={initiativeMod} onChange={setInitiativeMod} /></div><button className="j-btn w-full" disabled={!name.trim()} onClick={() => { void add({ name: name.trim(), combatant_type: "monster" }); setName(""); }}>Add Monster</button></div>
           </>}
         </aside>

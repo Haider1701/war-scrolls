@@ -164,7 +164,7 @@ export function typingNames(
         now - t(p.typing_at) < TYPING_MS &&
         isOnline(p, now),
     )
-    .map((p) => personName(people.find((x) => x.user_id === p.user_id)))
+    .map((p) => personName(people.find((x) => x.user_id === p.user_id), people))
     .filter(Boolean);
 }
 
@@ -175,9 +175,14 @@ export function typingLine(names: string[]) {
   return "Several people are typing…";
 }
 
-export function personName(p: LobbyPerson | undefined | null) {
+export function personName(p: LobbyPerson | undefined | null, people?: LobbyPerson[]) {
   if (!p) return "Someone";
-  return p.character_name || p.display_name || (p.is_dm ? "DM" : "Adventurer");
+  const short = p.character_name || p.display_name || (p.is_dm ? "DM" : "Adventurer");
+  // Two characters with the same name: add the player's name so people can tell them apart.
+  const clash = p.character_name && people?.some(
+    (o) => o.user_id !== p.user_id && (o.character_name || "").trim().toLowerCase() === p.character_name!.trim().toLowerCase(),
+  );
+  return clash && p.display_name ? `${p.character_name!.trim()} (${p.display_name})` : short;
 }
 
 /** Unread messages from others in a channel since the person last looked. */

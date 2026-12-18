@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { splitXp, xpProgress } from "@/lib/sharedProgress";
+import { distinctNames } from "@/lib/names";
+import { useParty } from "./RecapVotes";
 import { isMissingTable } from "./WhisperThread";
 
 const db = supabase as any;
@@ -34,6 +36,9 @@ export function XpRewards({
   isDm: boolean;
 }) {
   const [party, setParty] = useState<Progress[]>([]);
+  const { party: people } = useParty(campaignId);
+  const playerOf = (uid: string) => people.find((p) => p.player_user_id === uid)?.player_name;
+  const labels = distinctNames(party.map((m) => ({ key: m.character_id, name: m.character_name, player: playerOf(m.player_user_id) })));
   const [log, setLog] = useState<Reward[]>([]);
   const [missing, setMissing] = useState(false);
   const [kind, setKind] = useState<"xp" | "milestone">("xp");
@@ -133,7 +138,7 @@ export function XpRewards({
             <div key={m.character_id} className="space-y-1">
               <div className="flex items-baseline gap-2 text-sm">
                 <b className="flex-1">
-                  {m.character_name}
+                  {labels[m.character_id] ?? m.character_name}
                   {m.player_user_id === userId ? " (you)" : ""}
                 </b>
                 <span className="text-[var(--color-muted)]">
@@ -218,7 +223,7 @@ export function XpRewards({
                   checked={!!picked[m.character_id]}
                   onChange={(e) => setPicked({ ...picked, [m.character_id]: e.target.checked })}
                 />{" "}
-                {m.character_name}
+                {labels[m.character_id] ?? m.character_name}
               </label>
             ))}
           </fieldset>

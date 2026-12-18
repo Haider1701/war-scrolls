@@ -478,7 +478,7 @@ function ChannelList({
                         speaking={speaking}
                       />
                       <span className="truncate">
-                        {me ? "You" : personName(byId.get(m.user_id))}
+                        {me ? "You" : personName(byId.get(m.user_id), data.people)}
                       </span>
                       {m.deafened ? (
                         <span title="Deafened" aria-label="deafened">
@@ -541,7 +541,7 @@ function VoiceBar({
   const others = v.peers.length;
   const connected = v.peers.filter((p) => p.state === "connected").length;
   const failed = v.peers.filter((p) => p.state === "failed");
-  const nameOf = (id: string) => personName(people.find((p) => p.user_id === id));
+  const nameOf = (id: string) => personName(people.find((p) => p.user_id === id), people);
   return (
     <div className="lb-voicebar" role="region" aria-label="Voice call">
       {v.joining && <p className="lb-voice-state">Asking for your microphone…</p>}
@@ -739,7 +739,7 @@ function ChannelView({
                     <article
                       tabIndex={0}
                       className={`lb-msg${i === 0 ? " is-first" : ""}${mine ? " is-mine" : ""}`}
-                      aria-label={`${mine ? "You" : personName(person)}: ${m.body.slice(0, 60)}`}
+                      aria-label={`${mine ? "You" : personName(person, data.people)}: ${m.body.slice(0, 60)}`}
                     >
                       {m.reply_to && (
                         <div className="lb-quote">
@@ -749,7 +749,7 @@ function ChannelView({
                               <b>
                                 {quoted.sender_id === userId
                                   ? "You"
-                                  : personName(byId.get(quoted.sender_id))}
+                                  : personName(byId.get(quoted.sender_id), data.people)}
                               </b>{" "}
                               {quoted.body.slice(0, 90)}
                             </>
@@ -773,7 +773,7 @@ function ChannelView({
                                 className="lb-name"
                                 style={{ color: person?.is_dm ? "var(--color-flame)" : undefined }}
                               >
-                                {mineGroup ? "You" : personName(person)}
+                                {mineGroup ? "You" : personName(person, data.people)}
                               </span>
                               {person?.is_dm && <span className="lb-tag">DM</span>}
                               <time dateTime={m.created_at}>{clockTime(m.created_at)}</time>
@@ -825,7 +825,7 @@ function ChannelView({
                                   className={`lb-react${c.mine ? " is-mine" : ""}`}
                                   aria-pressed={c.mine}
                                   title={c.who
-                                    .map((id) => (id === userId ? "You" : personName(byId.get(id))))
+                                    .map((id) => (id === userId ? "You" : personName(byId.get(id), data.people)))
                                     .join(", ")}
                                   onClick={() => void react(m.id, c.emoji)}
                                 >
@@ -936,7 +936,7 @@ function ChannelView({
               <b>
                 {replyTo.sender_id === userId
                   ? "yourself"
-                  : personName(byId.get(replyTo.sender_id))}
+                  : personName(byId.get(replyTo.sender_id), data.people)}
               </b>
               <span className="truncate"> {replyTo.body.slice(0, 60)}</span>
               <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)}>
