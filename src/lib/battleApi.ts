@@ -16,6 +16,7 @@ import {
   type SnapFeature,
   type SnapToken,
 } from "./battleStory";
+import { drawObjects, objectsToJson, parseObjects, solidWalls, type MapObject } from "./mapObjects";
 
 const db = supabase as any;
 const BUCKET = "battle-maps";
@@ -275,7 +276,9 @@ export async function updateBattleMap(
 }
 
 export async function deleteBattleMap(map: BattleMap) {
-  const paths = [map.image_path, map.player_image_path].filter(Boolean) as string[];
+  const paths = [map.image_path, map.player_image_path, objectsPath(map)].filter(
+    Boolean,
+  ) as string[];
   if (paths.length) await supabase.storage.from(BUCKET).remove(paths);
   await db.from("battle_maps").delete().eq("id", map.id);
 }
@@ -663,6 +666,13 @@ export async function getTiles(
   return tilesFromHex(data?.tiles ?? null, map.cols, map.rows);
 }
 
+/** Which of these maps were made in the Map Builder (they have squares saved). */
+export async function listBuiltMapIds(mapIds: string[]): Promise<Set<string>> {
+  if (!mapIds.length) return new Set();
+  const { data } = await db.from("battle_map_tiles").select("map_id").in("map_id", mapIds);
+  return new Set(((data ?? []) as { map_id: string }[]).map((r) => r.map_id));
+}
+
 export async function saveTiles(map: BattleMap, tiles: Uint8Array) {
   const { error } = await db
     .from("battle_map_tiles")
@@ -675,7 +685,12 @@ export function builtCellPx(cols: number, rows: number) {
   return Math.max(16, Math.min(TILE_PX, Math.floor(4096 / Math.max(cols, rows))));
 }
 
-async function renderTiles(tiles: Uint8Array, cols: number, rows: number): Promise<Blob | null> {
+async function renderTiles(
+  tiles: Uint8Array,
+  cols: number,
+  rows: number,
+  objects: MapObject[] = [],
+): Promise<Blob | null> {
   const px = builtCellPx(cols, rows);
   const canvas = document.createElement("canvas");
   canvas.width = cols * px;
@@ -683,6 +698,7 @@ async function renderTiles(tiles: Uint8Array, cols: number, rows: number): Promi
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   drawTiles(ctx, tiles, cols, rows, px);
+  drawObjects(ctx, objects, px);
   return (
     (await canvasToBlob(canvas, "image/webp", 0.88)) ??
     (await canvasToBlob(canvas, "image/jpeg", 0.88))
@@ -696,6 +712,12 @@ export async function createBuiltMap(
   cols: number,
   rows: number,
   fill = 1,
+  opts: {
+    unit?: "ft" | "mi";
+    feetPerCell?: number;
+    tiles?: Uint8Array;
+    objects?: MapObject[];
+  } = {},
 ): Promise<{ error?: string; map?: BattleMap }> {
   cols = Math.max(4, Math.min(MAX_BUILD_SIDE, Math.round(cols)));
   rows = Math.max(4, Math.min(MAX_BUILD_SIDE, Math.round(rows)));
@@ -711,25 +733,165 @@ export async function createBuiltMap(
       cols,
       rows,
       fog: fogToHex(newFog(cols, rows, false)),
+      ...(opts.unit === "mi" ? { unit: "mi" } : {}),
+      ...(opts.feetPerCell ? { feet_per_cell: opts.feetPerCell } : {}),
     })
     .select("*")
     .single();
   if (error || !row) return { error: friendly(error, "Couldn't make the map.") };
-  const tiles = newTiles(cols, rows, fill);
+  const tiles =
+    opts.tiles && opts.tiles.length === cols * rows
+      ? new Uint8Array(opts.tiles)
+      : newTiles(cols, rows, fill);
   const err = await saveTiles(row as BattleMap, tiles);
   if (err) {
     await db.from("battle_maps").delete().eq("id", row.id);
     return { error: err };
   }
-  return savePictureFromTiles(row as BattleMap, tiles);
+  if (opts.objects?.length) {
+    const oe = await saveObjects(row as BattleMap, opts.objects);
+    if (oe) return { error: oe, map: row as BattleMap };
+  }
+  return savePictureFromTiles(row as BattleMap, tiles, opts.objects ?? []);
+}
+
+// ---------------------------------------------------------------- Map Builder: objects on built maps
+
+/**
+ * Objects (houses, trees, campfires…) live in a small JSON file next to the
+ * map's picture in the private bucket, so only the DM and co-DMs can read
+ * them. Players only ever see them drawn into the fogged picture.
+ */
+export function objectsPath(map: Pick<BattleMap, "id" | "campaign_id">) {
+  return `${map.campaign_id}/${map.id}/objects.json`;
+}
+
+export async function getObjects(
+  map: Pick<BattleMap, "id" | "campaign_id" | "cols" | "rows">,
+): Promise<MapObject[]> {
+  const { data, error } = await supabase.storage.from(BUCKET).download(objectsPath(map));
+  if (error || !data) return [];
+  try {
+    return parseObjects(JSON.parse(await data.text()), map.cols, map.rows);
+  } catch {
+    return [];
+  }
+}
+
+export async function saveObjects(
+  map: Pick<BattleMap, "id" | "campaign_id">,
+  objects: MapObject[],
+) {
+  const blob = new Blob([objectsToJson(objects)], { type: "application/json" });
+  const { error } = await supabase.storage.from(BUCKET).upload(objectsPath(map), blob, {
+    contentType: "application/json",
+    upsert: true,
+    cacheControl: "0",
+  });
+  return error ? friendly(error, "Couldn't save the objects.") : null;
+}
+
+/** Walls the Map Builder made carry this DM note (the server blanks a wall's label). */
+export const BUILDER_WALL_NOTE = "Made by the Map Builder from objects that block sight.";
+
+/**
+ * Objects marked "blocks sight" become hidden walls on a battle map, so fog
+ * reveals and darkvision stop at houses, boulders and castle walls. The walls
+ * the Map Builder made before are replaced; walls the DM drew stay.
+ */
+export async function syncObjectWalls(
+  map: BattleMap,
+  objects: MapObject[],
+): Promise<string | null> {
+  const { data: old, error: readErr } = await db
+    .from("battle_features")
+    .select("id,x,y,x2,y2")
+    .eq("map_id", map.id)
+    .eq("kind", "wall")
+    .eq("dm_note", BUILDER_WALL_NOTE);
+  if (readErr) return friendly(readErr, "Couldn't update the walls.");
+  const want = map.unit === "mi" ? [] : solidWalls(objects, map.cols, map.rows);
+  const key = (x: number, y: number, x2: number, y2: number) => `${x},${y},${x2},${y2}`;
+  const wanted = new Set(want.map(([x, y, x2, y2]) => key(x, y, x2, y2)));
+  const have = new Set<string>();
+  const drop: string[] = [];
+  for (const r of (old ?? []) as { id: string; x: number; y: number; x2: number; y2: number }[]) {
+    const k = key(Number(r.x), Number(r.y), Number(r.x2), Number(r.y2));
+    if (wanted.has(k) && !have.has(k)) have.add(k);
+    else drop.push(r.id);
+  }
+  // Only what changed, so players' screens don't refresh for every wall again.
+  for (let i = 0; i < drop.length; i += 200) {
+    const { error } = await db
+      .from("battle_features")
+      .delete()
+      .in("id", drop.slice(i, i + 200));
+    if (error) return friendly(error, "Couldn't update the walls.");
+  }
+  const add = want
+    .filter(([x, y, x2, y2]) => !have.has(key(x, y, x2, y2)))
+    .map(([x, y, x2, y2]) => ({
+      map_id: map.id,
+      campaign_id: map.campaign_id,
+      kind: "wall",
+      x,
+      y,
+      x2,
+      y2,
+      dm_note: BUILDER_WALL_NOTE,
+    }));
+  for (let i = 0; i < add.length; i += 200) {
+    const { error } = await db.from("battle_features").insert(add.slice(i, i + 200));
+    if (error) return friendly(error, "Couldn't save the walls.");
+  }
+  return null;
+}
+
+/** Save everything the Map Builder changed: squares, objects, walls, then the picture. */
+export async function saveBuiltMap(
+  map: BattleMap,
+  tiles: Uint8Array,
+  objects: MapObject[],
+): Promise<{ error?: string; map?: BattleMap }> {
+  const te = await saveTiles(map, tiles);
+  if (te) return { error: te };
+  const oe = await saveObjects(map, objects);
+  if (oe) return { error: oe };
+  const we = await syncObjectWalls(map, objects);
+  const res = await savePictureFromTiles(map, tiles, objects);
+  if (res.error) return res;
+  return we
+    ? { error: `Map saved, but ${we.charAt(0).toLowerCase()}${we.slice(1)}`, map: res.map }
+    : res;
+}
+
+/** A copy of a built map with its squares and objects (not its tokens, fog or notes). */
+export async function copyBuiltMap(
+  map: BattleMap,
+  name?: string,
+): Promise<{ error?: string; map?: BattleMap }> {
+  const tiles = await getTiles(map);
+  if (!tiles) return { error: "Only maps made in the Map Builder can be copied." };
+  const objects = await getObjects(map);
+  const res = await createBuiltMap(
+    map.campaign_id,
+    (name ?? `${map.name} (copy)`).slice(0, 80),
+    map.cols,
+    map.rows,
+    1,
+    { unit: map.unit, feetPerCell: map.feet_per_cell, tiles, objects },
+  );
+  if (res.map && objects.some((o) => o.solid)) await syncObjectWalls(res.map, objects);
+  return res;
 }
 
 /** Draw the built map, store it as the map's picture, and rebuild the players' copy. */
 export async function savePictureFromTiles(
   map: BattleMap,
   tiles: Uint8Array,
+  objects: MapObject[] = [],
 ): Promise<{ error?: string; map?: BattleMap }> {
-  const blob = await renderTiles(tiles, map.cols, map.rows);
+  const blob = await renderTiles(tiles, map.cols, map.rows, objects);
   if (!blob) return { error: "Couldn't draw the map." };
   const ext = blob.type === "image/webp" ? "webp" : "jpg";
   const path = `${map.campaign_id}/${map.id}/built-${Date.now()}.${ext}`;

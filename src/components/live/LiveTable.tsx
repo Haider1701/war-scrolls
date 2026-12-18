@@ -291,7 +291,7 @@ export function LiveTable({
       <div className={`lt-body ${panelOpen ? "panel-open" : ""}`}>
         <main className="lt-map" aria-label="Map">
           {isDm ? (
-            <DmBattleMapPanel campaignId={campaignId} />
+            <DmBattleMapPanel campaignId={campaignId} live />
           ) : (
             <PlayerBattleMapTab userId={userId} campaignIds={ids} />
           )}
