@@ -144,6 +144,7 @@ export function FactionTracker({ campaignId, isDm }: { campaignId: string; isDm:
             <div className="flex-1">
               <h4 className="j-h">
                 {f.name}
+                {isDm && !f.visible_to_players && " "}
                 {isDm && !f.visible_to_players && (
                   <span className="ml-2 text-[10px] uppercase text-[var(--color-muted)]">
                     hidden
