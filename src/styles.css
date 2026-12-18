@@ -1375,6 +1375,12 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
   position: fixed; left: 12px; bottom: 12px; z-index: 65;
   max-width: calc(100vw - 24px);
 }
+/* On tablets and laptops the page sidebar runs down the left edge, so the
+   minimap sits just to its right and never covers the sidebar's buttons. */
+@media (min-width: 768px) {
+  body:has(.j-side) .j-minimap-dock { left: calc(15rem + 12px); max-width: calc(100vw - 15rem - 24px); }
+  body:has(.j-side[data-collapsed="true"]) .j-minimap-dock { left: calc(4rem + 12px); max-width: calc(100vw - 4rem - 24px); }
+}
 .j-minimap-card {
   width: 232px;
   border-radius: 14px; overflow: hidden;
