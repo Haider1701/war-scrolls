@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { addCoins, COIN_KEYS, EMPTY_PURSE, formatCoins, lootValue, purseInGp, spendCoins, splitPurse, type Coins } from "@/lib/loot";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";
+import { distinctNames } from "@/lib/names";
 import { useCampaignNames } from "./SessionScheduler";
 import { LootRollerDialog } from "./LootRollerDialog";
 
@@ -10,7 +11,8 @@ const db = supabase as any;
 
 type Loot = { id: string; campaign_id: string; name: string; quantity: number; value_gp: number | null; notes: string | null; holder_character_id: string | null; holder_name: string | null; created_at: string };
 type LogRow = { id: string; actor_name: string; message: string; created_at: string };
-type PartyMember = { character_id: string; name: string };
+/** name is the character's own name; label adds the player when two characters share a name. */
+type PartyMember = { character_id: string; name: string; label: string };
 
 /** Shared party loot and gold: one stash for the whole table, with a log of who took what. */
 export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { campaignId: string; userId: string; isDm: boolean; campaignName?: string }) {
@@ -29,7 +31,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
       db.from("campaign_loot").select("*").eq("campaign_id", campaignId).order("created_at", { ascending: true }),
       db.from("campaign_party_purse").select("*").eq("campaign_id", campaignId).maybeSingle(),
       db.from("campaign_loot_log").select("id,actor_name,message,created_at").eq("campaign_id", campaignId).order("created_at", { ascending: false }).limit(30),
-      db.rpc("party_view", { _campaign_id: campaignId }),
+      db.rpc("campaign_party_list", { _campaign_id: campaignId }),
     ]);
     if (isNotSetUp(l.error) || isNotSetUp(p.error)) { setNotReady(true); return; }
     if (l.error || p.error) { setError(friendlyError(l.error ?? p.error, "load the party loot")); return; }
@@ -37,7 +39,9 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
     setItems((l.data ?? []) as Loot[]);
     setPurse(p.data ? { cp: Number(p.data.cp), sp: Number(p.data.sp), ep: Number(p.data.ep), gp: Number(p.data.gp), pp: Number(p.data.pp) } : { ...EMPTY_PURSE });
     setLog((g.data ?? []) as LogRow[]);
-    setParty(((pv.data ?? []) as any[]).filter((m) => m.character_id).map((m) => ({ character_id: m.character_id, name: m.name })));
+    const rows = ((pv.data ?? []) as any[]).filter((m) => m.character_id);
+    const labels = distinctNames(rows.map((m) => ({ key: m.character_id, name: m.character_name, player: m.player_name })));
+    setParty(rows.map((m) => ({ character_id: m.character_id, name: m.character_name, label: labels[m.character_id] ?? m.character_name })));
   }, [campaignId]);
 
   useEffect(() => { void load(); }, [load]);
@@ -102,7 +106,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
       <ul className="space-y-2">{shown.map((item) => <li key={item.id} className="j-card !py-2 flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[10rem]">
           <div className="font-semibold break-words">{item.name} <span className="text-[var(--color-muted)] font-normal">×{item.quantity}</span></div>
-          <div className="text-xs text-[var(--color-muted)]">{item.value_gp != null ? `${item.value_gp} gp each · ` : ""}{item.holder_name ? <>Held by <b>{item.holder_name}</b></> : "In the party stash"}{item.notes ? ` · ${item.notes}` : ""}</div>
+          <div className="text-xs text-[var(--color-muted)]">{item.value_gp != null ? `${item.value_gp} gp each · ` : ""}{item.holder_name ? <>Held by <b>{party.find((m) => m.character_id === item.holder_character_id)?.label ?? item.holder_name}</b></> : "In the party stash"}{item.notes ? ` · ${item.notes}` : ""}</div>
         </div>
         <div className="flex items-center gap-1">
           <button className="j-btn j-btn-ghost !py-1 !px-2" aria-label={`One fewer ${item.name}`} onClick={() => void changeQty(item, -1)} disabled={item.quantity <= 0}>−</button>
@@ -110,7 +114,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
         </div>
         <select className="j-input !w-auto !py-1 text-xs" aria-label={`Who has ${item.name}`} value={item.holder_character_id ?? ""} onChange={(e) => void giveTo(item, e.target.value)}>
           <option value="">Party stash</option>
-          {party.map((m) => <option key={m.character_id} value={m.character_id}>{m.name}</option>)}
+          {party.map((m) => <option key={m.character_id} value={m.character_id}>{m.label}</option>)}
         </select>
         <button className="j-btn j-btn-ghost !py-1 !px-2" aria-label={`Remove ${item.name}`} onClick={() => void remove(item)}>🗑</button>
       </li>)}</ul>}
@@ -176,7 +180,7 @@ function AddLootDialog({ campaignId, userId, party, onClose, onAdded }: { campai
         <label className="text-xs text-[var(--color-muted)]">How many<input inputMode="numeric" className="j-input mt-1" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^\d]/g, "").slice(0, 6))} /></label>
         <label className="text-xs text-[var(--color-muted)]">Value each (gp, optional)<input inputMode="decimal" className="j-input mt-1" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, "").slice(0, 12))} /></label>
       </div>
-      <label className="block text-xs text-[var(--color-muted)]">Who gets it<select className="j-input mt-1" value={holder} onChange={(e) => setHolder(e.target.value)}><option value="">Party stash</option>{party.map((m) => <option key={m.character_id} value={m.character_id}>{m.name}</option>)}</select></label>
+      <label className="block text-xs text-[var(--color-muted)]">Who gets it<select className="j-input mt-1" value={holder} onChange={(e) => setHolder(e.target.value)}><option value="">Party stash</option>{party.map((m) => <option key={m.character_id} value={m.character_id}>{m.label}</option>)}</select></label>
       <label className="block text-xs text-[var(--color-muted)]">Notes (optional)<textarea className="j-textarea mt-1" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Found in the goblin chief's chest" /></label>
       {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
       <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy || !name.trim()} onClick={() => void save()}>{busy ? "Adding…" : "Add"}</button></div>

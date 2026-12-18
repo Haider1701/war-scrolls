@@ -174,6 +174,17 @@ describe("chat lobby helpers", () => {
     );
   });
 
+  it("adds the player's name when two characters share a name", () => {
+    const a = { user_id: "a", display_name: "p1", character_name: "Sir Johnathen", is_dm: false };
+    const b = { user_id: "b", display_name: "p2", character_name: "Sir Johnathen", is_dm: false };
+    const c = { user_id: "c", display_name: "p3", character_name: "Lyra", is_dm: false };
+    const people = [a, b, c];
+    expect(personName(a, people)).toBe("Sir Johnathen (p1)");
+    expect(personName(b, people)).toBe("Sir Johnathen (p2)");
+    expect(personName(c, people)).toBe("Lyra");
+    expect(personName(a)).toBe("Sir Johnathen");
+  });
+
   it("counts unread messages from others only", () => {
     const list = [msg("a", "me", 1), msg("b", "x", 2), msg("c", "x", 3)];
     expect(unreadCount(list, at(2), "me")).toBe(1);

@@ -7,6 +7,7 @@ import { ZoomableImage } from "./ZoomableImage";
 import { DmLockBadge, PlayerPuzzleBox, PuzzleFields, saveLock, useDmLocks, usePlayerPuzzles } from "./PuzzleLock";
 import { EMPTY_PUZZLE, parseAnswers, puzzleProblem, type PuzzleDraft } from "@/lib/puzzle";
 import * as accountStorage from "@/lib/accountStorage";
+import { distinctNames } from "@/lib/names";
 
 const db = supabase as any;
 type Handout = { id: string; campaign_id: string; title: string; handout_type: "letter" | "riddle" | "image" | "map" | "note"; content: string | null; image_url: string | null; is_revealed: boolean; revealed_at: string | null; created_at: string; recipient_ids?: string[] | null; signed_url?: string };
@@ -15,6 +16,9 @@ const TYPE_LABELS: Record<Handout["handout_type"], string> = { letter: "Letter",
 const hasPicture = (t: Handout["handout_type"]) => t === "image" || t === "map";
 export type HandoutMember = { player_user_id: string; player_name: string; character?: { name?: string } | null };
 const memberLabel = (m: HandoutMember) => m.character?.name ? `${m.character.name} (${m.player_name})` : m.player_name;
+/** The character's name alone, with the player added only when two characters share a name. */
+const shortLabels = (members: HandoutMember[]) =>
+  distinctNames(members.map((m) => ({ key: m.player_user_id, name: m.character?.name || m.player_name, player: m.character?.name ? m.player_name : null })));
 type Draft = { id?: string; title: string; type: Handout["handout_type"]; content: string; file: File | null; imagePath: string | null; recipients: string[] | null; puzzle: PuzzleDraft };
 /** Turn a database error into words the DM can act on. */
 function handoutError(err: { message?: string; code?: string } | null): string {
@@ -100,7 +104,7 @@ export function DmHandoutPanel({ campaignId, members = [] }: { campaignId: strin
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {items.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No handouts yet.</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <article key={item.id} className="j-card flex min-h-44 flex-col gap-2">
       {item.signed_url && <img src={item.signed_url} alt={item.title} className="w-full max-h-40 rounded-md object-cover"/>}
-      <div className="flex-1"><div className="text-[10px] uppercase text-[var(--color-muted)]">{locks[item.id] ? "🔒 " : ""}{TYPE_LABELS[item.handout_type] ?? item.handout_type} · {item.is_revealed ? "Revealed" : "Hidden"} · {item.recipient_ids?.length ? `Only ${members.filter((m) => item.recipient_ids!.includes(m.player_user_id)).map((m) => m.character?.name || m.player_name).join(", ") || "chosen players"}` : "Everyone"}</div><h4 className="j-h text-lg break-words">{item.title}</h4>{item.content && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm">{item.content}</p>}</div>
+      <div className="flex-1"><div className="text-[10px] uppercase text-[var(--color-muted)]">{locks[item.id] ? "🔒 " : ""}{TYPE_LABELS[item.handout_type] ?? item.handout_type} · {item.is_revealed ? "Revealed" : "Hidden"} · {item.recipient_ids?.length ? `Only ${members.filter((m) => item.recipient_ids!.includes(m.player_user_id)).map((m) => shortLabels(members)[m.player_user_id]).join(", ") || "chosen players"}` : "Everyone"}</div><h4 className="j-h text-lg break-words">{item.title}</h4>{item.content && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm">{item.content}</p>}</div>
       {locks[item.id] && <DmLockBadge lock={locks[item.id]} tries={guesses[item.id] ?? 0} unlockTitle={items.find((h) => h.id === locks[item.id].unlocks_handout_id)?.title} onReset={async () => { const { error: e } = await db.from("handout_locks").update({ solved_at: null, solved_by: null, solved_by_name: null }).eq("handout_id", item.id); if (e) setError(e.message); else void reloadLocks(); }} />}
       {item.is_revealed ? <button className="j-btn j-btn-ghost w-full" onClick={() => void reveal(item, false)}>Hide again</button> : <button className="j-btn w-full" onClick={() => void reveal(item, true)}>✨ {item.recipient_ids?.length ? "Send to chosen players" : "Reveal to Players"}</button>}
       <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost !py-1" onClick={() => setEditing(item)}>Edit</button><button className="j-btn j-btn-ghost !py-1" onClick={() => void remove(item)}>Delete</button></div>
