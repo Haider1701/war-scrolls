@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { DmBattleMapPanel } from "@/components/battle/DmBattleMapPanel";
 import { PlayerBattleMapTab } from "@/components/battle/PlayerBattleMapTab";
 import { CombatTracker } from "@/components/combat/CombatTracker";
-import { Soundboard, SoundsPlayingBar } from "@/components/campaign/Soundboard";
+import { Soundboard, SoundsPlayingBar, shareSoundsWith } from "@/components/campaign/Soundboard";
+import { PlayerTableSound } from "./TableSound";
 import { PartyRollsFeed } from "@/components/campaign/PartyRolls";
 import { MonsterLibrary } from "@/components/campaign/MonsterLibrary";
 import { DmHandoutPanel } from "@/components/campaign/HandoutPanels";
@@ -119,6 +120,10 @@ export function LiveTable({
 
   useEffect(() => { closeRef.current?.focus(); }, []);
 
+  // The DM's soundboard plays on the players' devices too while the live table is open.
+  // It stays shared after closing the table, so background sounds the DM leaves on keep going.
+  useEffect(() => { if (isDm) shareSoundsWith(campaignId); }, [isDm, campaignId]);
+
   // Remember the last session, so players see "Session ended" instead of a blank clock.
   const prevRef = useRef<LiveSession | null>(null);
   useEffect(() => {
@@ -225,6 +230,7 @@ export function LiveTable({
             )}
           </div>
         )}
+        {!isDm && <PlayerTableSound campaignId={campaignId} />}
         {voice.channelId ? (
           <div className={`lt-voice-pill${voice.selfSpeaking && !voice.muted ? " is-speaking" : ""}`} role="group" aria-label="Voice call">
             <button

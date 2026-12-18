@@ -12,6 +12,8 @@
  *    MAX_ROOM people (fine for a D&D table, not for a big crowd).
  */
 
+import { voiceCallActive } from "./audioSession";
+
 export const MAX_ROOM = 8;
 
 export const DEFAULT_ICE: RTCIceServer[] = [
@@ -129,9 +131,17 @@ export class VoiceMesh {
   /** Turns on the microphone and starts listening for setup notes. Throws on a mic error. */
   async join() {
     if (this.joined || this.closed) return;
-    this.local = await this.getMedia();
+    // The microphone needs the call's own audio session (see audioSession.ts).
+    voiceCallActive(true);
+    try {
+      this.local = await this.getMedia();
+    } catch (e) {
+      voiceCallActive(false);
+      throw e;
+    }
     if (this.closed) {
       this.local.getTracks().forEach((t) => t.stop());
+      voiceCallActive(false);
       return;
     }
     this.applyMute();
@@ -187,6 +197,7 @@ export class VoiceMesh {
   async leave() {
     if (this.closed) return;
     this.closed = true;
+    if (this.joined) voiceCallActive(false);
     const ids = [...this.peers.keys()];
     await Promise.all(
       ids.map((id) => this.transport.send(id, "bye", { sid: this.sid }).catch(() => {})),

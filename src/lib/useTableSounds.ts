@@ -1,0 +1,205 @@
+/**
+ * Player side of table sounds (see soundSync.ts): plays what the DM plays.
+ * Browsers only allow sound after a tap on the page, so a player turns table sound on
+ * once; after that the first tap on the page turns it back on.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { SOUND_IDS, SoundEngine } from "./soundboard";
+import { newAudioContext } from "./audioSession";
+import {
+  cleanLoops,
+  planLoops,
+  type LiveSoundsRow,
+  type Loops,
+  type SendSounds,
+} from "./soundSync";
+
+const db = supabase as any;
+
+/** Writes the DM's board for the table (row security lets only the DM team write). */
+export const sendTableSounds: SendSounds = (patch) =>
+  db.from("campaign_live_sounds").upsert(patch, { onConflict: "campaign_id" });
+
+const PREF_KEY = "ember.tableSound";
+const readPref = (): "on" | "off" | null => {
+  try {
+    const v = localStorage.getItem(PREF_KEY);
+    return v === "on" || v === "off" ? v : null;
+  } catch {
+    return null;
+  }
+};
+const writePref = (v: "on" | "off") => {
+  try {
+    localStorage.setItem(PREF_KEY, v);
+  } catch {
+    /* private mode */
+  }
+};
+
+export type TableSounds = {
+  /** Sound is on for this device. */
+  on: boolean;
+  /** The browser has no way to play sound. */
+  unsupported: boolean;
+  /** Background sounds the DM has on now. */
+  dmLoops: string[];
+  /** Something was played by the DM while sound was off here. */
+  missed: boolean;
+  volume: number;
+  setVolume(v: number): void;
+  turnOn(): void;
+  turnOff(): void;
+};
+
+/** Follows the DM's board for one campaign. Call turnOn() from a tap. */
+export function useTableSounds(campaignId: string): TableSounds {
+  const [row, setRow] = useState<LiveSoundsRow | null>(null);
+  const [on, setOn] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);
+  const [missed, setMissed] = useState(false);
+  const [volume, setVol] = useState(70);
+  const engine = useRef<SoundEngine | null>(null);
+  const ctx = useRef<AudioContext | null>(null);
+  const volumes = useRef<Loops>({});
+  const lastShot = useRef<string | null | undefined>(undefined);
+  const onRef = useRef(false);
+  onRef.current = on;
+  const volRef = useRef(volume);
+  volRef.current = volume;
+
+  // Read the row now and follow changes.
+  useEffect(() => {
+    let alive = true;
+    void db
+      .from("campaign_live_sounds")
+      .select("campaign_id, loops, shot_id, shot_volume, shot_key")
+      .eq("campaign_id", campaignId)
+      .maybeSingle()
+      .then(({ data }: { data: LiveSoundsRow | null }) => {
+        if (!alive) return;
+        // A sound played before you came in isn't played again.
+        if (lastShot.current === undefined) lastShot.current = data?.shot_key ?? null;
+        if (data) setRow((prev) => prev ?? data);
+      });
+    const ch = supabase
+      .channel(`live-sounds-${campaignId}-${Math.random().toString(36).slice(2)}`)
+      .on(
+        "postgres_changes" as any,
+        {
+          event: "*",
+          schema: "public",
+          table: "campaign_live_sounds",
+          filter: `campaign_id=eq.${campaignId}`,
+        },
+        (p: any) => {
+          if (alive && p.new && p.new.campaign_id === campaignId) setRow(p.new as LiveSoundsRow);
+        },
+      )
+      .subscribe();
+    return () => {
+      alive = false;
+      void supabase.removeChannel(ch);
+    };
+  }, [campaignId]);
+
+  const dmLoops = cleanLoops(row?.loops);
+
+  // Background sounds follow the DM.
+  const loopsKey = JSON.stringify(dmLoops);
+  useEffect(() => {
+    const e = engine.current;
+    if (!e || !on) return;
+    const target = cleanLoops(row?.loops);
+    const plan = planLoops(e.playing, volumes.current, target);
+    plan.stop.forEach((id) => e.stop(id));
+    plan.start.forEach(([id, v]) => e.start(id, v));
+    plan.volume.forEach(([id, v]) => e.setVolume(id, v));
+    volumes.current = target;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loopsKey, on]);
+
+  // One-shot effects play once, when they come in.
+  useEffect(() => {
+    if (!row || lastShot.current === undefined) return;
+    const key = row.shot_key ?? null;
+    if (key === lastShot.current) return;
+    lastShot.current = key;
+    if (!key || !row.shot_id || !SOUND_IDS.has(row.shot_id)) return;
+    if (onRef.current && engine.current) engine.current.play(row.shot_id, row.shot_volume ?? 80);
+    else setMissed(true);
+  }, [row]);
+
+  useEffect(() => {
+    if (!on && Object.keys(dmLoops).length) setMissed(true);
+  }, [loopsKey, on]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const turnOn = useCallback(() => {
+    if (!engine.current) {
+      const c = newAudioContext();
+      if (!c) {
+        setUnsupported(true);
+        return;
+      }
+      ctx.current = c;
+      engine.current = new SoundEngine(c);
+      volumes.current = {};
+    }
+    engine.current.setMaster(volRef.current);
+    void ctx.current?.resume?.();
+    writePref("on");
+    setMissed(false);
+    setOn(true);
+  }, []);
+
+  const turnOff = useCallback(() => {
+    engine.current?.stopAll();
+    volumes.current = {};
+    writePref("off");
+    setOn(false);
+  }, []);
+
+  const setVolume = useCallback((v: number) => {
+    setVol(v);
+    engine.current?.setMaster(v);
+  }, []);
+
+  // Turned on last time: the first tap anywhere on the page turns it back on.
+  useEffect(() => {
+    if (on || readPref() !== "on") return;
+    const go = (e: Event) => {
+      // A tap on the sound switch itself is handled by the switch.
+      if ((e.target as Element | null)?.closest?.("[data-table-sound]")) return;
+      if (!onRef.current) turnOn();
+    };
+    document.addEventListener("pointerdown", go, { capture: true });
+    document.addEventListener("keydown", go, { capture: true });
+    return () => {
+      document.removeEventListener("pointerdown", go, { capture: true });
+      document.removeEventListener("keydown", go, { capture: true });
+    };
+  }, [turnOn, on]);
+
+  // Leaving the live table: stop and free the device's audio.
+  useEffect(
+    () => () => {
+      engine.current?.stopAll();
+      engine.current = null;
+      void ctx.current?.close?.().catch(() => {});
+      ctx.current = null;
+    },
+    [],
+  );
+
+  return {
+    on,
+    unsupported,
+    dmLoops: Object.keys(dmLoops),
+    missed,
+    volume,
+    setVolume,
+    turnOn,
+    turnOff,
+  };
+}
