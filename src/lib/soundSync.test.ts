@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanLoops, makePublisher, planLoops, sameLoops } from "./soundSync";
+import {
+  cleanLoops,
+  makePublisher,
+  makeRowFollower,
+  planLoops,
+  sameLoops,
+  sameRow,
+  type LiveSoundsRow,
+} from "./soundSync";
 import { SOUNDS } from "./soundboard";
 import {
   newAudioContext,
@@ -154,5 +162,95 @@ describe("audio session (iPhone silent switch)", () => {
   it("returns null without Web Audio", () => {
     nav.window = {};
     expect(newAudioContext()).toBeNull();
+  });
+});
+
+describe("keeping up with the DM's row", () => {
+  const row = (loops: Record<string, number>, shot_key: string | null = null): LiveSoundsRow => ({
+    campaign_id: "c1",
+    loops,
+    shot_id: shot_key ? "thunder" : null,
+    shot_volume: 80,
+    shot_key,
+  });
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("sameRow compares the board and the last effect", () => {
+    expect(sameRow(row({ [loopId]: 60 }), row({ [loopId]: 60 }))).toBe(true);
+    expect(sameRow(row({ [loopId]: 60 }), row({ [loopId]: 40 }))).toBe(false);
+    expect(sameRow(row({ [loopId]: 60 }, "a"), row({ [loopId]: 60 }, "b"))).toBe(false);
+    expect(sameRow(null, null)).toBe(true);
+    expect(sameRow(null, row({}))).toBe(false);
+  });
+
+  it("only changed rows are applied, and the timer picks up a change", async () => {
+    let current: LiveSoundsRow | null = row({});
+    const applied: (LiveSoundsRow | null)[] = [];
+    const f = makeRowFollower({
+      read: async () => current,
+      apply: (r) => applied.push(r),
+      intervalMs: 15,
+    });
+    f.check();
+    f.start();
+    await wait(40);
+    expect(applied.length).toBe(1); // nothing new since the first read
+    current = row({ [loopId]: 60 });
+    await wait(40);
+    f.stop();
+    expect(applied.length).toBe(2);
+    expect(applied[1]).toEqual(row({ [loopId]: 60 }));
+  });
+
+  it("no reads while the page is hidden; a late older answer never wins", async () => {
+    let reads = 0;
+    const hidden = makeRowFollower({
+      read: async () => (reads++, null),
+      apply: () => {},
+      intervalMs: 10,
+      isVisible: () => false,
+    });
+    hidden.start();
+    await wait(40);
+    hidden.stop();
+    expect(reads).toBe(0);
+
+    const answers = [row({ [loopId]: 60 }), row({ [loopId]: 60, [loopId2]: 50 })];
+    const delays = [40, 5];
+    let i = 0;
+    const applied: (LiveSoundsRow | null)[] = [];
+    const f = makeRowFollower({
+      read: () => {
+        const n = i++;
+        return new Promise((r) => setTimeout(() => r(answers[n]), delays[n]));
+      },
+      apply: (r) => applied.push(r),
+    });
+    f.check(); // slow, older
+    f.check(); // fast, newer
+    await wait(60);
+    expect(applied).toEqual([answers[1]]);
+  });
+
+  it("a failed read is skipped and stop() ends it", async () => {
+    let reads = 0;
+    const applied: unknown[] = [];
+    const f = makeRowFollower({
+      read: async () => {
+        reads++;
+        if (reads === 1) throw new Error("offline");
+        return row({ [loopId]: 10 });
+      },
+      apply: (r) => applied.push(r),
+      intervalMs: 10,
+    });
+    f.check();
+    f.start();
+    await wait(35);
+    f.stop();
+    const after = reads;
+    await wait(30);
+    expect(reads).toBe(after);
+    expect(applied).toEqual([row({ [loopId]: 10 })]);
   });
 });

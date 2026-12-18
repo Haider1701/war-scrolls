@@ -116,3 +116,74 @@ export function makePublisher(
     flush,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Player side: keep up with the DM's row.
+
+/** Same board and same last effect, so there's nothing new to play. */
+export function sameRow(a: LiveSoundsRow | null, b: LiveSoundsRow | null): boolean {
+  if (!a || !b) return a === b;
+  return (
+    (a.shot_key ?? null) === (b.shot_key ?? null) &&
+    sameLoops(cleanLoops(a.loops), cleanLoops(b.loops))
+  );
+}
+
+export type RowFollower = {
+  /** Read the row now (a live update, the page coming back, or the timer). */
+  check(): void;
+  /** Start reading every `intervalMs` while `isVisible()` says the page is in view. */
+  start(): void;
+  stop(): void;
+};
+
+/**
+ * Live updates don't always arrive (a blocked connection, a phone waking up), so the
+ * player also reads the row now and then. `apply` only gets rows that changed, and an
+ * older answer that comes back late never replaces a newer one.
+ */
+export function makeRowFollower(opts: {
+  read: () => PromiseLike<LiveSoundsRow | null>;
+  apply: (row: LiveSoundsRow | null) => void;
+  intervalMs?: number;
+  isVisible?: () => boolean;
+}): RowFollower {
+  const every = opts.intervalMs ?? 4000;
+  const visible = opts.isVisible ?? (() => true);
+  let asked = 0;
+  let shown = 0;
+  let last: LiveSoundsRow | null | undefined = undefined;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let stopped = false;
+  const check = () => {
+    if (stopped) return;
+    const n = ++asked;
+    void Promise.resolve(opts.read()).then(
+      (row) => {
+        if (stopped || n < shown) return;
+        shown = n;
+        if (last !== undefined && sameRow(last, row)) return;
+        last = row;
+        opts.apply(row);
+      },
+      () => {
+        /* try again on the next tick */
+      },
+    );
+  };
+  return {
+    check,
+    start() {
+      stopped = false;
+      if (timer) return;
+      timer = setInterval(() => {
+        if (visible()) check();
+      }, every);
+    },
+    stop() {
+      stopped = true;
+      if (timer) clearInterval(timer);
+      timer = null;
+    },
+  };
+}
