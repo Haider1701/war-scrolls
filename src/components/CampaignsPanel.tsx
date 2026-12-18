@@ -177,8 +177,8 @@ export function CampaignsPanel({
     setSharePrompt(null);
   }
 
-  async function leaveCampaign(id: string) {
-    if (!confirm("Leave this campaign?")) return;
+  async function leaveCampaign(id: string, campaignName: string) {
+    if (!confirm(`Leave "${campaignName}"?\n\nYour character leaves the party, its map token and the table. To come back you'll need the campaign's join code again.`)) return;
     await db.from("campaign_members").delete().eq("id", id);
     await refresh();
   }
@@ -245,7 +245,7 @@ export function CampaignsPanel({
                     <div className="j-glow-text truncate">📖 {mv.campaign.name}</div>
                     <div className="text-[11px] text-[var(--color-muted)]">DM: {mv.dm_display_name}</div>
                   </div>
-                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => leaveCampaign(mv.membership.id)}>Leave</button>
+                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => leaveCampaign(mv.membership.id, mv.campaign.name)} aria-label={`Leave ${mv.campaign.name}`}>Leave</button>
                 </div>
                 {playerCharacters.length > 0 && (
                   <div className="mt-2 flex items-center gap-2">

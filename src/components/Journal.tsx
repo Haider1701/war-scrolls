@@ -186,7 +186,7 @@ export function Journal({
     ...(hasBattle ? [{ id: "battle", label: "🧭 Battle Map" }] : []),
     ...(hasCampaign ? [{ id: "party", label: "Party" }] : []),
     ...(hasCombat ? [{ id: "combat", label: "Combat" }] : []),
-    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "hub", label: "🏰 Campaign Hub" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "shops", label: "🛒 Shops" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📖 Campaign Journal" }, { id: "chat", label: "💬 Party Chat" }, { id: "rolls", label: "🎲 Rolls" }] : []),
+    ...(hasCampaign ? [{ id: "quests", label: "📜 Quests" }, { id: "hub", label: "🏰 Campaign Hub" }, { id: "schedule", label: "🗓️ Next Session" }, { id: "handouts", label: "📨 Handouts" }, { id: "loot", label: "💰 Party Loot" }, { id: "shops", label: "🛒 Shops" }, { id: "lore", label: "📚 Lore" }, { id: "homebrew", label: "🧪 Homebrew" }, { id: "chronicle", label: "📓 Campaign Journal" }, { id: "chat", label: "💬 Party Chat" }, { id: "rolls", label: "🎲 Rolls" }] : []),
   ];
 
   const sideGroups = groupTabs<SidebarItem>(
