@@ -533,6 +533,17 @@ const MATERIALS: Record<string, Material> = {
       ripples(8, "rgba(60,45,30,0.25)", 50),
     ),
   },
+  /** Natural rock walls of caves and mines. */
+  rockwall: {
+    shade: (x, y, S) => {
+      const r = 1 - Math.abs(fbm(x, y, S, 3, 5, 293) * 2 - 1);
+      return ramp(
+        ["#15120f", "#24201c", "#3a3530", "#544d46"],
+        r * 0.75 + fbm(x, y, S, 10, 2, 294) * 0.25,
+      );
+    },
+    extra: cracks(22, "rgba(5,4,3,0.6)", 2, 53),
+  },
   wall: {
     shade: (x, y, S) => ramp(["#2a2622", "#3a3530", "#4b4540"], fbm(x, y, S, 6, 4, 291)),
     extra: flagstones(6, "rgba(12,10,8,0.95)", 51),
@@ -675,13 +686,33 @@ export function drawGroundArt(
     x < 0 || y < 0 || x >= cols || y >= rows ? -1 : tiles[y * cols + x];
   const present = new Set<number>(tiles);
 
+  // Walls next to built floors are masonry; walls only next to caves and
+  // open ground are bare rock.
+  const BUILT = new Set([1, 3, 16, 19, 20, 24, 29]);
+  const rockWall = new Uint8Array(cols * rows);
+  if (present.has(2))
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) {
+        if (tiles[y * cols + x] !== 2) continue;
+        let built = false;
+        for (let j = -2; j <= 2 && !built; j++)
+          for (let i = -2; i <= 2 && !built; i++) if (BUILT.has(at(x + i, y + j))) built = true;
+        rockWall[y * cols + x] = built ? 0 : 1;
+      }
+  const layers: { id: number; rock?: boolean }[] = [...present].map((id) => ({ id }));
+  if (present.has(2)) layers.push({ id: 2, rock: true });
+
   // 1. Each ground's texture, filled in one go so it runs seamlessly across squares.
-  for (const id of present) {
+  for (const { id, rock } of layers) {
     ctx.beginPath();
     for (let y = 0; y < rows; y++) {
       let run = -1;
       for (let x = 0; x <= cols; x++) {
-        const on = x < cols && tiles[y * cols + x] === id;
+        const i = y * cols + x;
+        const on =
+          x < cols &&
+          tiles[i] === id &&
+          (id !== 2 || (rock ? rockWall[i] === 1 : rockWall[i] === 0));
         if (on && run < 0) run = x;
         if (!on && run >= 0) {
           ctx.rect(run * px, y * px, (x - run) * px, px);
@@ -689,7 +720,7 @@ export function drawGroundArt(
         }
       }
     }
-    const name = TILE_MATERIAL[id] ?? "stone";
+    const name = rock ? "rockwall" : (TILE_MATERIAL[id] ?? "stone");
     if (!fillTexture(ctx, name, px)) {
       ctx.fillStyle = "#555";
       ctx.fill();
@@ -1039,7 +1070,8 @@ function makeSprite(
   // Body: dark outline under the art.
   const b = ctx2d(body);
   const o = Math.max(1, Math.min(3, u * 0.035));
-  b.globalAlpha = 0.85;
+  // Things lying flat (rugs, fields, puddles) get no outline.
+  b.globalAlpha = lift > 0 ? 0.85 : 0;
   for (const [dx, dy] of [
     [o, 0],
     [-o, 0],
