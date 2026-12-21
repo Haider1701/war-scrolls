@@ -63,22 +63,32 @@ const TOOLS: { id: Tool; icon: string; label: string; help: string }[] = [
     id: "select",
     icon: "👆",
     label: "Pick",
-    help: "Tap an object to change it. Drag it to move it.",
+    help: "Tap an object to change it. Drag it to move it. Drag empty ground to look around.",
   },
   {
     id: "place",
     icon: "🏠",
     label: "Place",
-    help: "Pick an object below, then tap the map to drop it.",
+    help: "Tap the map to drop the chosen object. Tap a placed object to pick it and drag it to move it; tap it again to drop the new object on top. Drag empty ground to look around.",
   },
-  { id: "paint", icon: "🖌️", label: "Paint", help: "Paint squares with the chosen ground." },
+  {
+    id: "paint",
+    icon: "🖌️",
+    label: "Paint",
+    help: "Paint squares with the chosen ground. To look around, drag with the right mouse button or hold Space.",
+  },
   {
     id: "box",
     icon: "▦",
     label: "Fill box",
-    help: "Drag a box to fill it with the chosen ground.",
+    help: "Drag a box to fill it with the chosen ground. To look around, drag with the right mouse button or hold Space.",
   },
-  { id: "erase", icon: "🧽", label: "Remove", help: "Tap an object to take it off the map." },
+  {
+    id: "erase",
+    icon: "🧽",
+    label: "Remove",
+    help: "Tap an object to take it off the map. Drag empty ground to look around.",
+  },
   { id: "pan", icon: "✋", label: "Look around", help: "Drag to move around the map." },
 ];
 
@@ -91,7 +101,7 @@ function thumb(def: ObjectDef): string {
   const hit = thumbCache.get(def.id);
   if (hit) return hit;
   if (typeof document === "undefined") return "";
-  const size = 56;
+  const size = 96;
   const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
@@ -569,10 +579,31 @@ function Editor({
   const drag = useRef<
     | { mode: "paint"; last: { x: number; y: number } }
     | { mode: "box"; a: { x: number; y: number } }
-    | { mode: "move"; id: string; dx: number; dy: number; moved: boolean }
-    | { mode: "pan"; sx: number; sy: number; left: number; top: number }
+    | {
+        mode: "move";
+        id: string;
+        dx: number;
+        dy: number;
+        moved: boolean;
+        /** A tap (no drag) on the already-picked object drops the chosen one on top. */
+        tapPlaces?: boolean;
+        at?: { x: number; y: number };
+      }
+    | {
+        mode: "pan";
+        sx: number;
+        sy: number;
+        left: number;
+        top: number;
+        moved: boolean;
+        /** What a tap (no drag) on empty ground does. */
+        tap?: { place: { x: number; y: number } } | { clear: true };
+      }
     | null
   >(null);
+  // Holding Space turns any tool into "look around" for a moment.
+  const spaceHeld = useRef(false);
+  const [panning, setPanning] = useState(false);
 
   const px = cellPxFor(cols, rows, zoom);
   const sel = objects.find((o) => o.id === selected) ?? null;
@@ -696,19 +727,44 @@ function Editor({
     };
   }
 
+  function startPan(
+    e: React.PointerEvent,
+    tap?: { place: { x: number; y: number } } | { clear: true },
+  ) {
+    const s = scrollRef.current!;
+    drag.current = {
+      mode: "pan",
+      sx: e.clientX,
+      sy: e.clientY,
+      left: s.scrollLeft,
+      top: s.scrollTop,
+      moved: !tap,
+      tap,
+    };
+    if (!tap) setPanning(true);
+  }
+
+  function placeAt(p: { x: number; y: number }) {
+    if (objects.length >= MAX_OBJECTS) {
+      setMsg({ text: `A map can hold up to ${MAX_OBJECTS} objects.`, bad: true });
+      return;
+    }
+    const o = makeObject(kind, p, cols, rows);
+    if (!o) return;
+    if (world) o.solid = false;
+    remember();
+    setObjects((list) => [...list, o]);
+    setSelected(o.id);
+  }
+
   function onDown(e: React.PointerEvent) {
     if (!tiles || busy) return;
     const p = cell(e);
     (e.target as Element).setPointerCapture?.(e.pointerId);
-    if (tool === "pan") {
-      const s = scrollRef.current!;
-      drag.current = {
-        mode: "pan",
-        sx: e.clientX,
-        sy: e.clientY,
-        left: s.scrollLeft,
-        top: s.scrollTop,
-      };
+    // Right or middle mouse button, Space held, or the hand tool: move around the map.
+    if (tool === "pan" || e.button === 1 || e.button === 2 || spaceHeld.current) {
+      e.preventDefault();
+      startPan(e);
       return;
     }
     if (tool === "paint") {
@@ -725,41 +781,41 @@ function Editor({
       setBox({ a: p, b: p });
       return;
     }
+    const hit = objectAt(objects, p);
     if (tool === "erase") {
-      const hit = objectAt(objects, p);
       if (hit) {
         remember();
         setObjects((list) => list.filter((o) => o.id !== hit.id));
         if (selected === hit.id) setSelected(null);
-      }
+      } else startPan(e, { clear: true });
       return;
     }
     if (tool === "place") {
-      const hit = objectAt(objects, p);
-      if (hit && hit.kind !== kind) {
-        // Tapping something already there picks it, so it can be changed.
+      if (hit) {
+        // Tapping something already there picks it, so it can be moved or changed.
+        // A second tap on the picked one (without dragging) drops the new object on top,
+        // for a table inside a tavern or a campfire on a camp.
+        const again = hit.id === selected;
         setSelected(hit.id);
-        drag.current = { mode: "move", id: hit.id, dx: p.x - hit.x, dy: p.y - hit.y, moved: false };
+        drag.current = {
+          mode: "move",
+          id: hit.id,
+          dx: p.x - hit.x,
+          dy: p.y - hit.y,
+          moved: false,
+          tapPlaces: again,
+          at: p,
+        };
         return;
       }
-      if (objects.length >= MAX_OBJECTS) {
-        setMsg({ text: `A map can hold up to ${MAX_OBJECTS} objects.`, bad: true });
-        return;
-      }
-      const o = makeObject(kind, p, cols, rows);
-      if (!o) return;
-      if (world) o.solid = false;
-      remember();
-      setObjects((list) => [...list, o]);
-      setSelected(o.id);
-      drag.current = { mode: "move", id: o.id, dx: p.x - o.x, dy: p.y - o.y, moved: true };
+      startPan(e, { place: p });
       return;
     }
     // select
-    const hit = objectAt(objects, p);
-    setSelected(hit?.id ?? null);
-    if (hit)
+    if (hit) {
+      setSelected(hit.id);
       drag.current = { mode: "move", id: hit.id, dx: p.x - hit.x, dy: p.y - hit.y, moved: false };
+    } else startPan(e, { clear: true });
   }
 
   function onMove(e: React.PointerEvent) {
@@ -767,6 +823,12 @@ function Editor({
     if (!d || !tiles) return;
     if (d.mode === "pan") {
       const s = scrollRef.current!;
+      if (!d.moved) {
+        // A small wobble is still a tap.
+        if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+        d.moved = true;
+        setPanning(true);
+      }
       s.scrollLeft = d.left - (e.clientX - d.sx);
       s.scrollTop = d.top - (e.clientY - d.sy);
       return;
@@ -815,6 +877,16 @@ function Editor({
   function onUp(e: React.PointerEvent) {
     const d = drag.current;
     drag.current = null;
+    setPanning(false);
+    if (d?.mode === "pan" && !d.moved && d.tap) {
+      if ("place" in d.tap) placeAt(d.tap.place);
+      else setSelected(null);
+      return;
+    }
+    if (d?.mode === "move" && !d.moved && d.tapPlaces && d.at) {
+      placeAt(d.at);
+      return;
+    }
     if (d?.mode === "box" && tiles) {
       const p = cell(e);
       remember();
@@ -879,10 +951,25 @@ function Editor({
         change({ rot: sel.rot + 90 });
       } else if (e.key === "Escape") {
         setSelected(null);
+      } else if ((e.key === " " || e.code === "Space") && t?.tagName !== "BUTTON") {
+        e.preventDefault();
+        spaceHeld.current = true;
       }
     };
+    const up = (e: KeyboardEvent) => {
+      if (e.key === " " || e.code === "Space") spaceHeld.current = false;
+    };
+    const blur = () => {
+      spaceHeld.current = false;
+    };
     window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", h);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
   });
 
   async function save(): Promise<BattleMap | null> {
@@ -1049,14 +1136,16 @@ function Editor({
               role="img"
               aria-label={`${map.name}, ${cols} by ${rows} squares, ${objects.length} objects`}
               style={{
-                touchAction: tool === "pan" ? "auto" : "none",
-                cursor: tool === "pan" ? "grab" : "crosshair",
+                touchAction: "none",
+                cursor: panning ? "grabbing" : tool === "pan" ? "grab" : "crosshair",
               }}
+              onContextMenu={(e) => e.preventDefault()}
               onPointerDown={onDown}
               onPointerMove={onMove}
               onPointerUp={onUp}
               onPointerCancel={() => {
                 drag.current = null;
+                setPanning(false);
                 setBox(null);
               }}
             />
@@ -1180,7 +1269,7 @@ function Editor({
                 ))}
               </div>
               <div
-                className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-4 gap-1 max-h-[40vh] overflow-auto"
+                className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-1 max-h-[46vh] overflow-auto"
                 role="radiogroup"
                 aria-label="Objects"
               >
@@ -1190,13 +1279,13 @@ function Editor({
                     role="radio"
                     aria-checked={kind === d.id}
                     title={d.name}
-                    className={`flex flex-col items-center gap-0.5 rounded p-1 border text-[10px] leading-tight ${kind === d.id ? "border-[var(--color-ember,#ff6a00)] bg-[rgba(255,106,0,0.12)]" : "border-transparent"}`}
+                    className={`flex flex-col items-center gap-0.5 rounded p-1 border text-[11px] leading-tight bg-black/25 ${kind === d.id ? "border-[var(--color-ember,#ff6a00)] bg-[rgba(255,106,0,0.12)]" : "border-transparent"}`}
                     onClick={() => {
                       setKind(d.id);
                       setTool("place");
                     }}
                   >
-                    <img src={thumb(d)} alt="" className="w-10 h-10" loading="lazy" />
+                    <img src={thumb(d)} alt="" className="w-16 h-16" loading="lazy" />
                     <span className="line-clamp-2 text-center">{d.name}</span>
                   </button>
                 ))}

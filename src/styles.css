@@ -58,6 +58,16 @@ input:focus, textarea:focus { outline: none; }
 }
 .j-input:focus { border-bottom-color: var(--color-ember); box-shadow: 0 4px 12px -8px var(--color-ember); }
 
+/* Every theme is dark. Without this, a dropdown's list opens white on some
+   systems (Windows, Android) with our light text on it, so its choices,
+   like the monster types, can't be read. */
+:root { color-scheme: dark; }
+select option, select optgroup {
+  background-color: var(--color-page);
+  color: var(--color-ink);
+}
+select.j-input { background-color: rgba(0,0,0,0.25); border-radius: 4px; padding: 4px 6px; }
+
 .j-num {
   background: transparent;
   border: 1px solid rgba(255,106,0,0.25);
