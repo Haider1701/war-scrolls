@@ -78,6 +78,7 @@ const RulesLookup = lazyNamed(() => import("@/components/RulesLookup"), "RulesLo
 const ChatLobby = lazyNamed(() => import("@/components/live/ChatLobby"), "ChatLobby");
 const LiveTable = lazyNamed(() => import("@/components/live/LiveTable"), "LiveTable");
 const CampaignHub = lazyNamed(() => import("./campaign/CampaignHub"), "CampaignHub");
+const PremadePicker = lazyNamed(() => import("./campaign/PremadePicker"), "PremadePicker");
 const loadAiTools = () => import("./campaign/DmAiTools");
 const CampaignJournal = lazyNamed(loadAiTools, "CampaignJournal");
 const NpcGeneratorButton = lazyNamed(loadAiTools, "NpcGeneratorButton");
@@ -129,6 +130,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
   const [newCampaignName, setNewCampaignName] = useState("");
   const [newCampaignBusy, setNewCampaignBusy] = useState(false);
   const [newCampaignError, setNewCampaignError] = useState<string | null>(null);
+  const [premadeStep, setPremadeStep] = useState<string | null>(null);
   const [rows, setRows] = useState<CampaignWithMembers[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
   // True after the DM chose "no campaign" (New campaign form, phone list), so
@@ -376,6 +378,32 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
     setNewCampaignOpen(false);
     await load();
     if (id) openCampaign(id);
+  }
+
+  /** Start one of the ready-to-run campaigns, with its maps. */
+  async function startPremade(premadeId: string) {
+    if (newCampaignBusy) return;
+    setNewCampaignBusy(true);
+    setNewCampaignError(null);
+    setPremadeStep("Getting ready…");
+    try {
+      const { createPremadeCampaign } = await import("@/lib/premadeCreate");
+      const { id, error } = await createPremadeCampaign(userId, premadeId, setPremadeStep);
+      if (id) {
+        setNewCampaignOpen(false);
+        await load();
+        openCampaign(id);
+        setView("quests");
+      }
+      if (error && id) toast(error);
+      else if (error) { setNewCampaignOpen(true); setNewCampaignError(error); }
+    } catch {
+      setNewCampaignOpen(true);
+      setNewCampaignError("The campaign couldn't be made. Check your connection and try again.");
+    } finally {
+      setNewCampaignBusy(false);
+      setPremadeStep(null);
+    }
   }
 
   async function startSampleCampaign() {
@@ -668,6 +696,11 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                   </button>
                   <p className="text-xs text-[var(--color-muted)] mt-1">A small ready-to-run adventure with quests, lore and handouts you can change.</p>
                 </div>
+                <div className="border-t border-[rgba(255,106,0,0.2)] pt-3">
+                  <Suspense fallback={<PanelLoading />}>
+                    <PremadePicker busy={newCampaignBusy} step={premadeStep} onStart={(id) => void startPremade(id)} />
+                  </Suspense>
+                </div>
               </form>
             )}
             {!selected && !loading && !newCampaignOpen && !codeOpen && (
@@ -682,6 +715,11 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                 </div>
                 <p className="text-sm text-[var(--color-muted)] mt-3 max-w-sm mx-auto">The sample is a short level 1 adventure with quests, lore and handouts ready to reveal to your players.</p>
                 {newCampaignError && <p className="text-sm text-[var(--color-blood)] mt-2" role="alert">{newCampaignError}</p>}
+                <div className="max-w-xl mx-auto mt-6">
+                  <Suspense fallback={<PanelLoading />}>
+                    <PremadePicker busy={newCampaignBusy} step={premadeStep} onStart={(id) => void startPremade(id)} />
+                  </Suspense>
+                </div>
               </div>
             )}
             {selected && (

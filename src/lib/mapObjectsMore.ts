@@ -1232,7 +1232,7 @@ export const MORE_OBJECTS: ObjectDef[] = [
     category: "camp",
     w: 2,
     h: 2,
-    lift: 1,
+    lift: 0,
     tags: "farm harvest autumn field halloween gourd",
     draw: (c, W, H) => {
       const u = U(W, H);
@@ -1262,7 +1262,7 @@ export const MORE_OBJECTS: ObjectDef[] = [
     category: "camp",
     w: 3,
     h: 3,
-    lift: 1,
+    lift: 0,
     tags: "farm crops wheat field maze scarecrow",
     draw: (c, W, H) => {
       const u = U(W, H);
