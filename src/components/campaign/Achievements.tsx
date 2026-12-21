@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ACHIEVEMENT_PRESETS } from "@/lib/sharedProgress";
+import { distinctNames } from "@/lib/names";
 import { useParty } from "./RecapVotes";
 import { isMissingTable } from "./WhisperThread";
 
@@ -88,13 +89,11 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
     await load();
   }
 
-  const nameOf = (id: string | null) =>
-    id
-      ? (party.find((m) => m.character_id === id)?.character_name ?? "A former member")
-      : "Whole party";
+  const labels = distinctNames(party.map((m) => ({ key: m.character_id, name: m.character_name, player: m.player_name })));
+  const nameOf = (id: string | null) => (id ? (labels[id] ?? "A former member") : "Whole party");
   const groups = [
     { id: null as string | null, name: "Whole party" },
-    ...party.map((m) => ({ id: m.character_id, name: m.character_name })),
+    ...party.map((m) => ({ id: m.character_id, name: labels[m.character_id] ?? m.character_name })),
   ]
     .map((g) => ({ ...g, list: badges.filter((b) => b.character_id === g.id) }))
     .filter((g) => g.list.length > 0);
@@ -152,7 +151,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
             <option value="">The whole party</option>
             {party.map((m) => (
               <option key={m.character_id} value={m.character_id}>
-                {m.character_name}
+                {labels[m.character_id] ?? m.character_name}
               </option>
             ))}
           </select>

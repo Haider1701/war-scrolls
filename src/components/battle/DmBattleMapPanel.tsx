@@ -2233,7 +2233,7 @@ function TokenEditor({
           <option value="">Only the DM</option>
           {party.map((p) => (
             <option key={p.user_id} value={p.user_id}>
-              {p.name}
+              {p.label}
             </option>
           ))}
         </select>
