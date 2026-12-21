@@ -1,15 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  codeErrorMessage,
-  isCompleteCode,
-  isEmailNotConfirmed,
-  isRateLimited,
-  normalizeCode,
-  waitSecondsFrom,
-} from "./authCodes";
+import { codeErrorMessage, isCompleteCode, isEmailNotConfirmed, isRateLimited, normalizeCode, waitSecondsFrom } from "./authCodes";
 
-const setOnline = (v: boolean) =>
-  Object.defineProperty(globalThis, "navigator", { value: { onLine: v }, configurable: true });
+const setOnline = (v: boolean) => Object.defineProperty(globalThis, "navigator", { value: { onLine: v }, configurable: true });
 
 describe("normalizeCode", () => {
   it("keeps digits only, up to 8", () => {
@@ -33,31 +25,19 @@ describe("isCompleteCode", () => {
 describe("auth error helpers", () => {
   afterEach(() => setOnline(true));
   it("spots rate limits and the wait time", () => {
-    const e = {
-      status: 429,
-      code: "over_email_send_rate_limit",
-      message: "For security purposes, you can only request this after 42 seconds.",
-    };
+    const e = { status: 429, code: "over_email_send_rate_limit", message: "For security purposes, you can only request this after 42 seconds." };
     expect(isRateLimited(e)).toBe(true);
     expect(waitSecondsFrom(e)).toBe(42);
     expect(codeErrorMessage(e, "send")).toBe("Too many tries. Wait 42 seconds and try again.");
     expect(waitSecondsFrom({ message: "nope" })).toBeNull();
   });
   it("spots an unconfirmed email", () => {
-    expect(
-      isEmailNotConfirmed({ code: "email_not_confirmed", message: "Email not confirmed" }),
-    ).toBe(true);
+    expect(isEmailNotConfirmed({ code: "email_not_confirmed", message: "Email not confirmed" })).toBe(true);
     expect(isEmailNotConfirmed({ message: "Invalid login credentials" })).toBe(false);
   });
   it("explains a wrong or expired code", () => {
     setOnline(true);
-    expect(
-      codeErrorMessage({
-        status: 403,
-        code: "otp_expired",
-        message: "Token has expired or is invalid",
-      }),
-    ).toMatch(/wrong or has expired/);
+    expect(codeErrorMessage({ status: 403, code: "otp_expired", message: "Token has expired or is invalid" })).toMatch(/wrong or has expired/);
   });
   it("explains network trouble and being offline", () => {
     setOnline(true);
@@ -67,9 +47,7 @@ describe("auth error helpers", () => {
   });
   it("falls back to a plain message", () => {
     setOnline(true);
-    expect(codeErrorMessage({ message: "weird internal thing" }, "send")).toBe(
-      "Couldn't send the email. Try again in a moment.",
-    );
+    expect(codeErrorMessage({ message: "weird internal thing" }, "send")).toBe("Couldn't send the email. Try again in a moment.");
     expect(codeErrorMessage(null)).toBe("Couldn't check that code. Try again in a moment.");
   });
 });

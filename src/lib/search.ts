@@ -1,16 +1,8 @@
 /** Small client-side search over a character's journal and campaign pages. */
 
 export type SearchKind =
-  | "character"
-  | "page"
-  | "spell"
-  | "npc"
-  | "session"
-  | "note"
-  | "item"
-  | "quest"
-  | "lore"
-  | "handout";
+  | "character" | "page" | "spell" | "npc" | "session" | "note" | "item"
+  | "quest" | "lore" | "handout";
 
 export type SearchRecord = {
   id: string;
@@ -80,15 +72,8 @@ export function searchRecords(query: string, records: SearchRecord[], limit = 30
     let ok = true;
     for (const t of tokens) {
       const ts = titleScore(title, t);
-      if (ts) {
-        score += ts;
-        continue;
-      }
-      if (body.includes(t)) {
-        score += 2;
-        bodyToken ??= t;
-        continue;
-      }
+      if (ts) { score += ts; continue; }
+      if (body.includes(t)) { score += 2; bodyToken ??= t; continue; }
       ok = false;
       break;
     }
@@ -96,16 +81,11 @@ export function searchRecords(query: string, records: SearchRecord[], limit = 30
     const snippet = bodyToken && r.body ? makeSnippet(r.body, bodyToken) : null;
     hits.push({ ...r, score, snippet });
   }
-  hits.sort(
-    (a, b) =>
-      b.score - a.score || a.title.length - b.title.length || a.title.localeCompare(b.title),
-  );
+  hits.sort((a, b) => b.score - a.score || a.title.length - b.title.length || a.title.localeCompare(b.title));
   return hits.slice(0, limit);
 }
 
 /** Opens search on Ctrl+K or Cmd+K. */
-export function isSearchShortcut(
-  e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">,
-): boolean {
+export function isSearchShortcut(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">): boolean {
   return (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k";
 }

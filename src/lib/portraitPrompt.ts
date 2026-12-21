@@ -30,19 +30,12 @@ export type PortraitCharacter = {
 /** Plain one-line text: no line breaks or control characters, trimmed and capped. */
 export function cleanText(value: unknown, max: number) {
   if (typeof value !== "string") return "";
-  return value
-    .replace(/[\u0000-\u001f\u007f]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
+  return value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 /** "Wizard 5 / Rogue 2" -> "Wizard and Rogue" (levels aren't something you can draw). */
 export function classWords(a?: string | null, b?: string | null) {
-  const strip = (s?: string | null) =>
-    cleanText(s, 60)
-      .replace(/\s*\d+\s*$/, "")
-      .trim();
+  const strip = (s?: string | null) => cleanText(s, 60).replace(/\s*\d+\s*$/, "").trim();
   return [strip(a), strip(b)].filter(Boolean).join(" and ");
 }
 
@@ -59,9 +52,7 @@ export function buildPortraitPrompt(c: PortraitCharacter, style: PortraitStyle, 
     cleanText(c.subtitle, 80) && `known as "${cleanText(c.subtitle, 80)}"`,
     cleanText(c.background, 60) && `with a ${cleanText(c.background, 60)} background`,
     cleanText(c.in_game_age, 30) && `age ${cleanText(c.in_game_age, 30)}`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  ].filter(Boolean).join(", ");
   const look = cleanText(extra, PORTRAIT_EXTRA_MAX);
   return [
     `Portrait of a Dungeons & Dragons character: ${/^[aeiou]/i.test(who) ? "an" : "a"} ${who}${details ? `, ${details}` : ""}.`,
@@ -69,9 +60,7 @@ export function buildPortraitPrompt(c: PortraitCharacter, style: PortraitStyle, 
     `Style: ${PORTRAIT_STYLES[style]}.`,
     "Head and shoulders, facing the viewer, plain softly lit background.",
     "No text, letters, signatures, watermarks or frames. Tasteful and suitable for all ages.",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  ].filter(Boolean).join(" ");
 }
 
 /** The picture type from the first bytes of base64 data, or null if it isn't a picture we keep. */

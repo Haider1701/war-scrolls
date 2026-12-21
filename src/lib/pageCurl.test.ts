@@ -69,12 +69,7 @@ describe("foldAt", () => {
 
 describe("clipPolygon", () => {
   it("keeps the half that is asked for", () => {
-    const sq = [
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-      { x: 0, y: 10 },
-    ];
+    const sq = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
     expect(area(clipPolygon(sq, (p) => 5 - p.x))).toBeCloseTo(50);
   });
 });

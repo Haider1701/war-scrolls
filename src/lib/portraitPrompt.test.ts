@@ -1,40 +1,19 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildPortraitPrompt,
-  classWords,
-  cleanText,
-  imageMimeFromBase64,
-  isPortraitStyle,
-} from "./portraitPrompt";
+import { buildPortraitPrompt, classWords, cleanText, imageMimeFromBase64, isPortraitStyle } from "./portraitPrompt";
 
 describe("portrait prompt", () => {
   it("describes the character without the name or levels", () => {
-    const p = buildPortraitPrompt(
-      {
-        race: "Tiefling",
-        class_level: "Warlock 5",
-        class_level_2: "Bard 2",
-        background: "Charlatan",
-      },
-      "painted",
-      "red skin, curled horns",
-    );
+    const p = buildPortraitPrompt({ race: "Tiefling", class_level: "Warlock 5", class_level_2: "Bard 2", background: "Charlatan" }, "painted", "red skin, curled horns");
     expect(p).toContain("character: a Tiefling Warlock and Bard, with a Charlatan background.");
     expect(p).toContain("Appearance: red skin, curled horns.");
     expect(p).toContain("oil-painted");
     expect(p).not.toMatch(/\b5\b|\b2\b/);
   });
   it("falls back when the sheet is empty", () => {
-    expect(buildPortraitPrompt({}, "ink", "")).toMatch(
-      /^Portrait of a Dungeons & Dragons character: an adventurer\. Style: /,
-    );
+    expect(buildPortraitPrompt({}, "ink", "")).toMatch(/^Portrait of a Dungeons & Dragons character: an adventurer\. Style: /);
   });
   it("flattens and caps the player's words", () => {
-    const p = buildPortraitPrompt(
-      { race: "Elf" },
-      "dark",
-      "line one\nline two\u0000" + "x".repeat(500),
-    );
+    const p = buildPortraitPrompt({ race: "Elf" }, "dark", "line one\nline two\u0000" + "x".repeat(500));
     expect(p).not.toContain("\n");
     expect(p).not.toContain("\u0000");
     expect(p.match(/Appearance: (.*?)\. Style/)![1].length).toBeLessThanOrEqual(300);

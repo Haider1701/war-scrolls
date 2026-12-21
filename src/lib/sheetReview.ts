@@ -44,9 +44,7 @@ export interface SheetFix {
 }
 
 /** Null means reviews can't be read right now (for example the database change isn't live yet). */
-export async function loadCampaignReviews(
-  campaignId: string,
-): Promise<Map<string, CampaignReview> | null> {
+export async function loadCampaignReviews(campaignId: string): Promise<Map<string, CampaignReview> | null> {
   try {
     const { data, error } = await db.rpc("campaign_sheet_reviews", { _campaign_id: campaignId });
     if (error) return null;
@@ -67,46 +65,25 @@ export async function loadMyReviews(characterId: string): Promise<MyReview[] | n
 }
 
 /** Returns an error message, or null when it worked. */
-export async function reviewSheet(
-  campaignId: string,
-  characterId: string,
-  status: ReviewStatus,
-  note: string,
-): Promise<string | null> {
+export async function reviewSheet(campaignId: string, characterId: string, status: ReviewStatus, note: string): Promise<string | null> {
   const { error } = await db.rpc("dm_review_sheet", {
-    _campaign_id: campaignId,
-    _character_id: characterId,
-    _status: status,
-    _note: note.slice(0, 1000),
+    _campaign_id: campaignId, _character_id: characterId, _status: status, _note: note.slice(0, 1000),
   });
   return error ? friendlyReviewError(error.message) : null;
 }
 
-export async function fixSheet(
-  campaignId: string,
-  characterId: string,
-  patch: SheetFix,
-): Promise<string | null> {
-  const { error } = await db.rpc("dm_fix_sheet", {
-    _campaign_id: campaignId,
-    _character_id: characterId,
-    _patch: patch,
-  });
+export async function fixSheet(campaignId: string, characterId: string, patch: SheetFix): Promise<string | null> {
+  const { error } = await db.rpc("dm_fix_sheet", { _campaign_id: campaignId, _character_id: characterId, _patch: patch });
   return error ? friendlyReviewError(error.message) : null;
 }
 
 export function friendlyReviewError(message: string | undefined): string {
   const m = (message ?? "").toLowerCase();
-  if (
-    m.includes("could not find the function") ||
-    m.includes("does not exist") ||
-    m.includes("schema cache")
-  ) {
+  if (m.includes("could not find the function") || m.includes("does not exist") || m.includes("schema cache")) {
     return "Sheet reviews aren't switched on yet.";
   }
   if (m.includes("not shared")) return "This player hasn't shared their sheet with you.";
-  if (m.includes("only the dm") || m.includes("permission denied"))
-    return "Only this campaign's DM can do that.";
+  if (m.includes("only the dm") || m.includes("permission denied")) return "Only this campaign's DM can do that.";
   if (m.includes("sign in")) return "Please sign in again.";
   if (m.includes("whole number")) return "Numbers must be whole numbers.";
   return "That didn't save. Please try again.";
@@ -115,9 +92,7 @@ export function friendlyReviewError(message: string | undefined): string {
 export type ReviewBadge = { label: string; tone: "good" | "warn" | "muted" };
 
 /** The short label shown on a roster card or above the player's sheet. */
-export function reviewBadge(
-  r: { status: ReviewStatus; changed: boolean } | null | undefined,
-): ReviewBadge {
+export function reviewBadge(r: { status: ReviewStatus; changed: boolean } | null | undefined): ReviewBadge {
   if (!r) return { label: "Not reviewed", tone: "muted" };
   if (r.status === "changes") return { label: "Changes asked", tone: "warn" };
   if (r.changed) return { label: "Changed since approved", tone: "warn" };
@@ -134,15 +109,9 @@ export function buildFixPatch(
 ): SheetFix {
   const text = ["class_level", "class_level_2", "race", "background"] as const;
   const nums: Record<string, [number, number]> = {
-    hp_max: [0, 999],
-    armor_class: [0, 999],
-    speed: [0, 999],
-    strength: [1, 30],
-    dexterity: [1, 30],
-    constitution: [1, 30],
-    intelligence: [1, 30],
-    wisdom: [1, 30],
-    charisma: [1, 30],
+    hp_max: [0, 999], armor_class: [0, 999], speed: [0, 999],
+    strength: [1, 30], dexterity: [1, 30], constitution: [1, 30],
+    intelligence: [1, 30], wisdom: [1, 30], charisma: [1, 30],
   };
   const out: Record<string, string | number> = {};
   for (const k of text) {

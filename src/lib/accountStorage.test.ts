@@ -6,24 +6,12 @@ import { mock } from "bun:test";
 // checked without a browser or a database.
 class MemStore {
   m = new Map<string, string>();
-  get length() {
-    return this.m.size;
-  }
-  key(i: number) {
-    return [...this.m.keys()][i] ?? null;
-  }
-  getItem(k: string) {
-    return this.m.has(k) ? this.m.get(k)! : null;
-  }
-  setItem(k: string, v: string) {
-    this.m.set(k, String(v));
-  }
-  removeItem(k: string) {
-    this.m.delete(k);
-  }
-  clear() {
-    this.m.clear();
-  }
+  get length() { return this.m.size; }
+  key(i: number) { return [...this.m.keys()][i] ?? null; }
+  getItem(k: string) { return this.m.has(k) ? this.m.get(k)! : null; }
+  setItem(k: string, v: string) { this.m.set(k, String(v)); }
+  removeItem(k: string) { this.m.delete(k); }
+  clear() { this.m.clear(); }
 }
 const store = new MemStore();
 const w = ((globalThis as any).window ??= { dispatchEvent: () => true });
@@ -40,49 +28,26 @@ function query() {
   let mode: "select" | "delete" = "select";
   const run = () => {
     if (failWith) return { data: null, error: failWith };
-    const hit = table.filter(
-      (r) => filters.every(([c, v]) => (r as any)[c] === v) && (!inKeys || inKeys.includes(r.key)),
-    );
-    if (mode === "delete") {
-      table = table.filter((r) => !hit.includes(r));
-      return { data: null, error: null };
-    }
+    const hit = table.filter((r) => filters.every(([c, v]) => (r as any)[c] === v) && (!inKeys || inKeys.includes(r.key)));
+    if (mode === "delete") { table = table.filter((r) => !hit.includes(r)); return { data: null, error: null }; }
     return { data: hit.map((r) => ({ key: r.key, value: r.value })), error: null };
   };
   const q: any = {
-    select() {
-      mode = "select";
-      return q;
-    },
-    delete() {
-      mode = "delete";
-      return q;
-    },
-    eq(c: string, v: unknown) {
-      filters.push([c, v]);
-      return q;
-    },
-    in(_c: string, v: string[]) {
-      inKeys = v;
-      return q;
-    },
-    limit() {
-      return q;
-    },
+    select() { mode = "select"; return q; },
+    delete() { mode = "delete"; return q; },
+    eq(c: string, v: unknown) { filters.push([c, v]); return q; },
+    in(_c: string, v: string[]) { inKeys = v; return q; },
+    limit() { return q; },
     upsert(rows: Row[]) {
       upserts++;
       if (failWith) return Promise.resolve({ error: failWith });
       for (const r of rows) {
-        table = table.filter(
-          (t) => !(t.user_id === r.user_id && t.scope === r.scope && t.key === r.key),
-        );
+        table = table.filter((t) => !(t.user_id === r.user_id && t.scope === r.scope && t.key === r.key));
         table.push({ user_id: r.user_id, scope: r.scope, key: r.key, value: r.value });
       }
       return Promise.resolve({ error: null });
     },
-    then(ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) {
-      return Promise.resolve(run()).then(ok, bad);
-    },
+    then(ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) { return Promise.resolve(run()).then(ok, bad); },
   };
   return q;
 }
@@ -119,9 +84,7 @@ describe("account storage", () => {
     await acct.pullAccountStorage("u1");
     acct.setItem("ember:travel:c1", '{"days":3}');
     await acct.flush();
-    expect(table).toEqual([
-      { user_id: "u1", scope: "device", key: "ember:travel:c1", value: '{"days":3}' },
-    ]);
+    expect(table).toEqual([{ user_id: "u1", scope: "device", key: "ember:travel:c1", value: '{"days":3}' }]);
     expect(store.getItem("ember:acct-pending")).toBeNull();
   });
 
@@ -137,9 +100,7 @@ describe("account storage", () => {
     expect(store.getItem("ember:spotlight:c1")).toBe("from-account");
     expect(store.getItem("ember:recipes:c1")).toBe("new here");
     await sleep(80);
-    expect(table.find((r) => r.user_id === "u1" && r.key === "ember:recipes:c1")?.value).toBe(
-      "new here",
-    );
+    expect(table.find((r) => r.user_id === "u1" && r.key === "ember:recipes:c1")?.value).toBe("new here");
   });
 
   it("sends what this browser had before the first sign-in", async () => {

@@ -5,5 +5,4 @@ export function isNotSetUp(err: { code?: string; message?: string } | null | und
   return /does not exist|could not find the (table|column|function)/i.test(err.message ?? "");
 }
 
-export const NOT_SET_UP =
-  "This part isn't switched on yet. It needs a database update, which is waiting for your OK.";
+export const NOT_SET_UP = "This part isn't switched on yet. It needs a database update, which is waiting for your OK.";

@@ -5,14 +5,11 @@ export type HelpEntry = { title: string; text: string; example?: string };
 
 export const FIELD_HELP = {
   name: { title: "Name", text: "What everyone at the table calls your character." },
-  subtitle: {
-    title: "Subtitle",
-    text: "A short title or nickname, just for flavour. It doesn't change any numbers.",
-  },
+  subtitle: { title: "Subtitle", text: "A short title or nickname, just for flavour. It doesn't change any numbers." },
   class_level: {
     title: "Class & level",
     text: "Your class is your job in the party (Fighter, Wizard, Rogue…). Your level is how experienced you are. Everyone starts at level 1 unless the DM says otherwise.",
-    example: 'Write it like "Cleric 1" or "War Cleric 3".',
+    example: "Write it like \"Cleric 1\" or \"War Cleric 3\".",
   },
   class_level_2: {
     title: "Second class",
@@ -46,30 +43,12 @@ export const FIELD_HELP = {
     title: "Quick stats",
     text: "Fill all six scores in one go. Roll all 6: the app rolls 4d6 six times and drops the lowest die each time; you get one set per character. Standard set: 15, 14, 13, 12, 10 and 8. Either way the best numbers go where your class needs them, your race's bonus is added, and you can swap any two. Only for levels 1 to 3, before score increases start.",
   },
-  strength: {
-    title: "Strength (STR)",
-    text: "Muscle. Hitting with heavy weapons, lifting, climbing, jumping and grappling.",
-  },
-  dexterity: {
-    title: "Dexterity (DEX)",
-    text: "Speed and balance. Bows, light weapons, sneaking, dodging. It also helps your Armor Class and who goes first in a fight.",
-  },
-  constitution: {
-    title: "Constitution (CON)",
-    text: "Toughness. It adds to your hit points every level and helps you keep a spell going when you get hit.",
-  },
-  intelligence: {
-    title: "Intelligence (INT)",
-    text: "Memory and reasoning. Wizards cast spells with it. Also history, magic lore and investigating clues.",
-  },
-  wisdom: {
-    title: "Wisdom (WIS)",
-    text: "Awareness and good sense. Clerics, Druids and Rangers cast with it. Also noticing things, reading people and survival.",
-  },
-  charisma: {
-    title: "Charisma (CHA)",
-    text: "Force of personality. Bards, Sorcerers, Warlocks and Paladins cast with it. Also persuading, lying and performing.",
-  },
+  strength: { title: "Strength (STR)", text: "Muscle. Hitting with heavy weapons, lifting, climbing, jumping and grappling." },
+  dexterity: { title: "Dexterity (DEX)", text: "Speed and balance. Bows, light weapons, sneaking, dodging. It also helps your Armor Class and who goes first in a fight." },
+  constitution: { title: "Constitution (CON)", text: "Toughness. It adds to your hit points every level and helps you keep a spell going when you get hit." },
+  intelligence: { title: "Intelligence (INT)", text: "Memory and reasoning. Wizards cast spells with it. Also history, magic lore and investigating clues." },
+  wisdom: { title: "Wisdom (WIS)", text: "Awareness and good sense. Clerics, Druids and Rangers cast with it. Also noticing things, reading people and survival." },
+  charisma: { title: "Charisma (CHA)", text: "Force of personality. Bards, Sorcerers, Warlocks and Paladins cast with it. Also persuading, lying and performing." },
   modifier: {
     title: "Modifier",
     text: "The number you add to a d20 roll. It comes from the score: 10–11 is +0, 12–13 is +1, 14–15 is +2, and so on. 8–9 is −1.",
@@ -84,14 +63,8 @@ export const FIELD_HELP = {
     text: "How hard you are to hit. An enemy must roll this number or higher to hit you. Armor, a shield and Dexterity raise it.",
     example: "No armor is 10 + your DEX modifier.",
   },
-  speed: {
-    title: "Speed",
-    text: "How far you can move on your turn, in feet. Most characters have 30. One square on a battle map is 5 feet.",
-  },
-  initiative: {
-    title: "Initiative",
-    text: "Decides turn order when a fight starts. Everyone rolls a d20 and adds this. It's usually your Dexterity modifier.",
-  },
+  speed: { title: "Speed", text: "How far you can move on your turn, in feet. Most characters have 30. One square on a battle map is 5 feet." },
+  initiative: { title: "Initiative", text: "Decides turn order when a fight starts. Everyone rolls a d20 and adds this. It's usually your Dexterity modifier." },
   proficiency: {
     title: "Proficiency bonus",
     text: "A bonus you add to anything you're trained in: your skills, saving throws, weapons and spells. It's +2 at levels 1–4 and grows as you level up.",
@@ -121,30 +94,12 @@ export const FIELD_HELP = {
     title: "Attack bonus",
     text: "What you add to a d20 when you attack. Usually your STR (or DEX for bows and light weapons) modifier plus your proficiency bonus.",
   },
-  damage: {
-    title: "Damage",
-    text: 'The dice you roll when you hit, plus the same ability modifier. "1d8+3" means roll one eight-sided die and add 3.',
-  },
-  damage_type: {
-    title: "Damage type",
-    text: "Slashing, piercing, fire and so on. Some monsters resist or are weak to certain types.",
-  },
-  languages: {
-    title: "Languages",
-    text: "The languages you can speak, read and write. Almost everyone knows Common.",
-  },
-  armor_prof: {
-    title: "Armor training",
-    text: "The armor you can wear properly. Wearing armor you're not trained in makes you clumsy and stops you casting spells.",
-  },
-  weapons_prof: {
-    title: "Weapon training",
-    text: "Weapons you're trained with. You only add your proficiency bonus to attacks with these.",
-  },
-  tools_prof: {
-    title: "Tools",
-    text: "Tool kits you know how to use, like thieves' tools or a lute. You add your proficiency bonus when you use them.",
-  },
+  damage: { title: "Damage", text: "The dice you roll when you hit, plus the same ability modifier. \"1d8+3\" means roll one eight-sided die and add 3." },
+  damage_type: { title: "Damage type", text: "Slashing, piercing, fire and so on. Some monsters resist or are weak to certain types." },
+  languages: { title: "Languages", text: "The languages you can speak, read and write. Almost everyone knows Common." },
+  armor_prof: { title: "Armor training", text: "The armor you can wear properly. Wearing armor you're not trained in makes you clumsy and stops you casting spells." },
+  weapons_prof: { title: "Weapon training", text: "Weapons you're trained with. You only add your proficiency bonus to attacks with these." },
+  tools_prof: { title: "Tools", text: "Tool kits you know how to use, like thieves' tools or a lute. You add your proficiency bonus when you use them." },
   spell_ability: {
     title: "Spellcasting ability",
     text: "The ability your magic comes from. Wizards use Intelligence; Clerics, Druids and Rangers use Wisdom; Bards, Sorcerers, Warlocks and Paladins use Charisma.",
@@ -161,30 +116,15 @@ export const FIELD_HELP = {
     title: "Spell slots",
     text: "How many levelled spells you can cast before a long rest. Casting a level 1 spell uses a level 1 slot. Cantrips (level 0) don't use slots, so you can cast them all day.",
   },
-  cantrip: {
-    title: "Cantrips",
-    text: "Small spells you can cast as often as you like. They never use a spell slot.",
-  },
+  cantrip: { title: "Cantrips", text: "Small spells you can cast as often as you like. They never use a spell slot." },
   concentration: {
     title: "Concentration",
     text: "Some spells last only while you focus on them. You can focus on one at a time, and if you take damage you roll a Constitution save to keep it going.",
   },
-  ritual: {
-    title: "Ritual",
-    text: "A spell you can cast slowly (10 extra minutes) without using a spell slot.",
-  },
-  features: {
-    title: "Features",
-    text: "Special things your class and background let you do, like a Fighter's Second Wind. Read them once; they're easy to forget.",
-  },
-  racial_traits: {
-    title: "Racial traits",
-    text: "Small powers from your race, like seeing in the dark or resisting poison.",
-  },
-  equipment: {
-    title: "Equipment",
-    text: "Everything you carry. Your class and background give you a starting kit.",
-  },
+  ritual: { title: "Ritual", text: "A spell you can cast slowly (10 extra minutes) without using a spell slot." },
+  features: { title: "Features", text: "Special things your class and background let you do, like a Fighter's Second Wind. Read them once; they're easy to forget." },
+  racial_traits: { title: "Racial traits", text: "Small powers from your race, like seeing in the dark or resisting poison." },
+  equipment: { title: "Equipment", text: "Everything you carry. Your class and background give you a starting kit." },
   gold: { title: "Gold", text: "Your money. 1 gold piece (gp) = 10 silver = 100 copper." },
 } satisfies Record<string, HelpEntry>;
 

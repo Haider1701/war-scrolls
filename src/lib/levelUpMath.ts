@@ -17,12 +17,8 @@ export const recalcSpellNumbers = (score: number, prof: number) => ({
  * so it keeps double proficiency when the bonus goes up.
  */
 export function levelUpSkillModifier(opts: {
-  oldModifier: number;
-  oldScore: number;
-  newScore: number;
-  proficient: boolean;
-  oldProf: number;
-  newProf: number;
+  oldModifier: number; oldScore: number; newScore: number;
+  proficient: boolean; oldProf: number; newProf: number;
 }): number {
   const { oldModifier, oldScore, newScore, proficient, oldProf, newProf } = opts;
   const base = abilityMod(oldScore) + (proficient ? oldProf : 0);

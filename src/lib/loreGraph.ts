@@ -42,21 +42,11 @@ export function backlinks(pages: LoreNode[], pageId: string): LoreNode[] {
 }
 
 /** Place nodes on a circle, grouped by category, so related kinds sit together. */
-export function layoutCircle(
-  nodes: { id: string; category: string; title: string }[],
-  width: number,
-  height: number,
-): Map<string, { x: number; y: number }> {
-  const sorted = [...nodes].sort(
-    (a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title),
-  );
+export function layoutCircle(nodes: { id: string; category: string; title: string }[], width: number, height: number): Map<string, { x: number; y: number }> {
+  const sorted = [...nodes].sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
   const pos = new Map<string, { x: number; y: number }>();
-  const cx = width / 2,
-    cy = height / 2;
-  if (sorted.length === 1) {
-    pos.set(sorted[0].id, { x: cx, y: cy });
-    return pos;
-  }
+  const cx = width / 2, cy = height / 2;
+  if (sorted.length === 1) { pos.set(sorted[0].id, { x: cx, y: cy }); return pos; }
   const r = Math.max(40, Math.min(width, height) / 2 - 70);
   sorted.forEach((n, i) => {
     const a = (i / sorted.length) * Math.PI * 2 - Math.PI / 2;

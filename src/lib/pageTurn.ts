@@ -15,11 +15,7 @@ export function readTurnStyle(): TurnStyle | null {
 }
 
 export function saveTurnStyle(style: TurnStyle) {
-  try {
-    window.localStorage.setItem(KEY, style);
-  } catch {
-    /* private mode */
-  }
+  try { window.localStorage.setItem(KEY, style); } catch { /* private mode */ }
   window.dispatchEvent(new Event("ember:turn-style"));
 }
 
@@ -39,19 +35,13 @@ type Env = {
 export function effectiveTurnStyle(env: Env): TurnStyle {
   if (env.reducedMotion) return env.saved === "off" ? "off" : "simple";
   if (env.saved) return env.saved;
-  const weak =
-    (env.cores !== undefined && env.cores <= 2) ||
-    (env.memoryGb !== undefined && env.memoryGb <= 2) ||
-    !!env.saveData;
+  const weak = (env.cores !== undefined && env.cores <= 2) || (env.memoryGb !== undefined && env.memoryGb <= 2) || !!env.saveData;
   return weak ? "simple" : "book";
 }
 
 export function currentTurnStyle(): TurnStyle {
   if (typeof window === "undefined") return "off";
-  const nav = navigator as Navigator & {
-    deviceMemory?: number;
-    connection?: { saveData?: boolean };
-  };
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   return effectiveTurnStyle({
     saved: readTurnStyle(),
     reducedMotion: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
@@ -74,14 +64,10 @@ export function turnDirection(order: readonly string[], from: string, to: string
  * of the part that is on screen, as tall as the screen allows and no taller
  * than the pages themselves.
  */
-export function leafSlice(m: {
-  newTop: number;
-  newHeight: number;
-  oldHeight: number;
-  viewport: number;
-}): { top: number; height: number } {
+export function leafSlice(m: { newTop: number; newHeight: number; oldHeight: number; viewport: number }): { top: number; height: number } {
   const top = Math.max(0, -m.newTop);
   const onScreen = m.viewport - Math.max(0, m.newTop);
   const tallest = Math.max(m.newHeight - top, m.oldHeight);
   return { top, height: Math.max(0, Math.min(onScreen, tallest)) };
 }
+

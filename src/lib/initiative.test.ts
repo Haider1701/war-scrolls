@@ -1,21 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { turnInfo } from "./initiative";
 
-const r = (id: string, opts: Partial<{ dead: boolean; user: string; char: string }> = {}) => ({
-  id,
-  name: id,
-  is_defeated: !!opts.dead,
-  player_user_id: opts.user ?? null,
-  character_id: opts.char ?? null,
-});
+const r = (id: string, opts: Partial<{ dead: boolean; user: string; char: string }> = {}) =>
+  ({ id, name: id, is_defeated: !!opts.dead, player_user_id: opts.user ?? null, character_id: opts.char ?? null });
 
 describe("turnInfo", () => {
-  const rows = [
-    r("goblin"),
-    r("orc", { dead: true }),
-    r("aria", { user: "u1", char: "c1" }),
-    r("brom", { user: "u2" }),
-  ];
+  const rows = [r("goblin"), r("orc", { dead: true }), r("aria", { user: "u1", char: "c1" }), r("brom", { user: "u2" })];
   it("skips defeated when finding next", () => {
     const t = turnInfo(rows, 0, { userId: "u1" });
     expect(t.current?.id).toBe("goblin");

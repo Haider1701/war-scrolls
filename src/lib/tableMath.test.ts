@@ -1,21 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
-  applyDamage,
-  applyHealing,
-  applyTempHp,
-  concentrationDC,
-  damageAtZero,
-  rollDeathSave,
-  toggleSlot,
+  applyDamage, applyHealing, applyTempHp, concentrationDC, damageAtZero, rollDeathSave, toggleSlot,
 } from "./tableMath";
 
 describe("applyDamage", () => {
   test("temp HP soaks damage first", () => {
-    expect(applyDamage({ hp: 20, temp: 5, max: 20 }, 8)).toMatchObject({
-      hp: 17,
-      temp: 0,
-      overflow: 0,
-    });
+    expect(applyDamage({ hp: 20, temp: 5, max: 20 }, 8)).toMatchObject({ hp: 17, temp: 0, overflow: 0 });
     expect(applyDamage({ hp: 20, temp: 5, max: 20 }, 3)).toMatchObject({ hp: 20, temp: 2 });
   });
   test("HP stops at 0 and reports dropping", () => {
@@ -54,36 +44,19 @@ describe("concentrationDC", () => {
 
 describe("death saves", () => {
   test("10+ succeeds, below fails, nat 1 counts twice", () => {
-    expect(rollDeathSave({ successes: 0, failures: 0 }, 10)).toMatchObject({
-      successes: 1,
-      failures: 0,
-      outcome: null,
-    });
+    expect(rollDeathSave({ successes: 0, failures: 0 }, 10)).toMatchObject({ successes: 1, failures: 0, outcome: null });
     expect(rollDeathSave({ successes: 0, failures: 0 }, 9)).toMatchObject({ failures: 1 });
-    expect(rollDeathSave({ successes: 0, failures: 1 }, 1)).toMatchObject({
-      failures: 3,
-      outcome: "dead",
-    });
+    expect(rollDeathSave({ successes: 0, failures: 1 }, 1)).toMatchObject({ failures: 3, outcome: "dead" });
   });
   test("nat 20 revives and clears", () => {
-    expect(rollDeathSave({ successes: 1, failures: 2 }, 20)).toEqual({
-      successes: 0,
-      failures: 0,
-      outcome: "revived",
-    });
+    expect(rollDeathSave({ successes: 1, failures: 2 }, 20)).toEqual({ successes: 0, failures: 0, outcome: "revived" });
   });
   test("three successes stabilise", () => {
     expect(rollDeathSave({ successes: 2, failures: 1 }, 15).outcome).toBe("stable");
   });
   test("damage at 0 adds failures", () => {
-    expect(damageAtZero({ successes: 1, failures: 0 })).toMatchObject({
-      failures: 1,
-      outcome: null,
-    });
-    expect(damageAtZero({ successes: 1, failures: 1 }, true)).toMatchObject({
-      failures: 3,
-      outcome: "dead",
-    });
+    expect(damageAtZero({ successes: 1, failures: 0 })).toMatchObject({ failures: 1, outcome: null });
+    expect(damageAtZero({ successes: 1, failures: 1 }, true)).toMatchObject({ failures: 3, outcome: "dead" });
   });
 });
 

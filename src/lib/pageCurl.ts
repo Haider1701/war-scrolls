@@ -63,7 +63,7 @@ export function clipPolygon(poly: Pt[], side: (p: Pt) => number): Pt[] {
     const sa = side(a);
     const sb = side(b);
     if (sa >= 0) out.push(a);
-    if (sa >= 0 !== sb >= 0) {
+    if ((sa >= 0) !== (sb >= 0)) {
       const t = sa / (sa - sb);
       out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
     }
@@ -82,24 +82,12 @@ export function foldAt(w: number, h: number, p: Pt): Fold | null {
   const ny = vy / len;
   const mid = { x: (c.x + p.x) / 2, y: (c.y + p.y) / 2 };
   const side = (q: Pt) => (q.x - mid.x) * nx + (q.y - mid.y) * ny;
-  const rect = [
-    { x: 0, y: 0 },
-    { x: w, y: 0 },
-    { x: w, y: h },
-    { x: 0, y: h },
-  ];
+  const rect = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
   const flat = clipPolygon(rect, side);
   const lifted = clipPolygon(rect, (q) => -side(q));
   // Mirror over the fold: X' = X - 2((X - mid)·n)n.
   const k = 2 * (mid.x * nx + mid.y * ny);
-  const mirror: Fold["mirror"] = [
-    1 - 2 * nx * nx,
-    -2 * nx * ny,
-    -2 * nx * ny,
-    1 - 2 * ny * ny,
-    k * nx,
-    k * ny,
-  ];
+  const mirror: Fold["mirror"] = [1 - 2 * nx * nx, -2 * nx * ny, -2 * nx * ny, 1 - 2 * ny * ny, k * nx, k * ny];
   const angle = (Math.atan2(nx, -ny) * 180) / Math.PI;
   return { flat, lifted, mirror, mid, angle };
 }

@@ -16,9 +16,7 @@ describe("starter campaign", () => {
       expect(q.title.trim()).not.toBe("");
       expect(q.objectives.length).toBeGreaterThan(0);
     }
-    expect(STARTER_CAMPAIGN.quests.filter((q) => q.visible).map((q) => q.title)).toEqual([
-      "The Dark Lamps",
-    ]);
+    expect(STARTER_CAMPAIGN.quests.filter((q) => q.visible).map((q) => q.title)).toEqual(["The Dark Lamps"]);
   });
 
   it("only links to lore pages that exist", () => {

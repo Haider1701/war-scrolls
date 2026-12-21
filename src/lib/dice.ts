@@ -35,12 +35,7 @@ const tag = (mode: RollMode) => (mode === "adv" ? "[ADV] " : mode === "dis" ? "[
 const arrow = (mode: RollMode) => (mode === "adv" ? "▲" : "▼");
 
 /** THE single shared advantage/disadvantage roller. Used by every die button and formula token. */
-export function rollWithMode(
-  sides: number,
-  modifier = 0,
-  mode: RollMode = "normal",
-  count = 1,
-): ModeRoll {
+export function rollWithMode(sides: number, modifier = 0, mode: RollMode = "normal", count = 1): ModeRoll {
   const rollSet = () => {
     let sum = 0;
     for (let i = 0; i < count; i++) sum += rollDie(sides);
@@ -49,16 +44,7 @@ export function rollWithMode(
   const label = `${count > 1 ? count : ""}d${sides}`;
   if (mode === "normal") {
     const a = rollSet();
-    return {
-      mode,
-      a,
-      picked: a,
-      total: a + modifier,
-      modifier,
-      sides,
-      count,
-      display: `${label}[${a}]`,
-    };
+    return { mode, a, picked: a, total: a + modifier, modifier, sides, count, display: `${label}[${a}]` };
   }
   const a = rollSet();
   const b = rollSet();
@@ -124,11 +110,7 @@ export function parseModifier(text: string): number {
   return m ? parseInt(m[0], 10) : 0;
 }
 
-export function rollD20(mode: "normal" | "adv" | "dis" = "normal"): {
-  picked: number;
-  a: number;
-  b?: number;
-} {
+export function rollD20(mode: "normal" | "adv" | "dis" = "normal"): { picked: number; a: number; b?: number } {
   if (mode === "normal") {
     const a = rollDie(20);
     return { picked: a, a };

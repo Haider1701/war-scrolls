@@ -4,11 +4,11 @@
  * so the row only moves when it has to.
  */
 export function scrollLeftToShow(m: {
-  tabLeft: number; // tab's left edge, measured from the start of the row's content
+  tabLeft: number;   // tab's left edge, measured from the start of the row's content
   tabWidth: number;
   scrollLeft: number; // how far the row is scrolled now
-  viewWidth: number; // visible width of the row
-  pad?: number; // room to leave beside the tab so its neighbour peeks in
+  viewWidth: number;  // visible width of the row
+  pad?: number;       // room to leave beside the tab so its neighbour peeks in
 }): number {
   const pad = m.pad ?? 24;
   const left = m.tabLeft - pad;

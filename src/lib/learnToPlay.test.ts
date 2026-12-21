@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  damageTotal,
-  halfDamage,
-  LESSONS,
-  markDone,
-  pickWithMode,
-  QUIZ,
-  quizScore,
-  readDone,
-  resolveAttack,
-  resolveCheck,
-} from "./learnToPlay";
+import { damageTotal, halfDamage, LESSONS, markDone, pickWithMode, QUIZ, quizScore, readDone, resolveAttack, resolveCheck } from "./learnToPlay";
 
 describe("learn to play rules", () => {
   it("checks meet or beat the DC", () => {
@@ -37,12 +26,7 @@ describe("learn to play rules", () => {
   });
   it("remembers finished lessons and ignores junk", () => {
     const mem: Record<string, string> = {};
-    const store = {
-      getItem: (k: string) => mem[k] ?? null,
-      setItem: (k: string, v: string) => {
-        mem[k] = v;
-      },
-    };
+    const store = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; } };
     expect(readDone(store)).toEqual([]);
     markDone("d20", store);
     expect(markDone("d20", store)).toEqual(["d20"]);

@@ -11,17 +11,7 @@ describe("travel planner", () => {
     expect(milesPerDay("normal", "forest", 8)).toBe(12);
   });
   it("splits a trip into days and ends exactly at zero", () => {
-    const p = planTravel(
-      {
-        miles: 60,
-        pace: "normal",
-        terrain: "road",
-        hoursPerDay: 8,
-        travellers: 4,
-        encounterOneIn: 0,
-      },
-      always(0.5),
-    );
+    const p = planTravel({ miles: 60, pace: "normal", terrain: "road", hoursPerDay: 8, travellers: 4, encounterOneIn: 0 }, always(0.5));
     expect(p.days.map((d) => d.miles)).toEqual([24, 24, 12]);
     expect(p.days.at(-1)?.milesLeft).toBe(0);
     expect(p.foodLb).toBe(12);
@@ -37,25 +27,13 @@ describe("travel planner", () => {
     expect(p.days[0].forcedMarchDCs).toEqual([11, 12]);
   });
   it("rolls encounters: a 1 hits, anything else misses", () => {
-    expect(
-      planTravel({ miles: 24, encounterOneIn: 6, checksPerDay: 3 }, always(0)).days[0].encounters,
-    ).toEqual([1, 2, 3]);
-    expect(
-      planTravel({ miles: 24, encounterOneIn: 6, checksPerDay: 3 }, always(0.99)).days[0]
-        .encounters,
-    ).toEqual([]);
+    expect(planTravel({ miles: 24, encounterOneIn: 6, checksPerDay: 3 }, always(0)).days[0].encounters).toEqual([1, 2, 3]);
+    expect(planTravel({ miles: 24, encounterOneIn: 6, checksPerDay: 3 }, always(0.99)).days[0].encounters).toEqual([]);
   });
   it("cleans bad input and never loops forever", () => {
-    const t = sanitizeTravel({
-      miles: -5,
-      pace: "zoom" as never,
-      terrain: "moon" as never,
-      hoursPerDay: 99,
-    });
+    const t = sanitizeTravel({ miles: -5, pace: "zoom" as never, terrain: "moon" as never, hoursPerDay: 99 });
     expect(t).toMatchObject({ miles: 0, pace: "normal", terrain: "road", hoursPerDay: 16 });
-    expect(
-      planTravel({ miles: 1e9, hoursPerDay: 1, pace: "slow", terrain: "swamp" }).days.length,
-    ).toBeLessThanOrEqual(365);
+    expect(planTravel({ miles: 1e9, hoursPerDay: 1, pace: "slow", terrain: "swamp" }).days.length).toBeLessThanOrEqual(365);
     expect(planTravel({ miles: 0 }).days).toEqual([]);
   });
 });

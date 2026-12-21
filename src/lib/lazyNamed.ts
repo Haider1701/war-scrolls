@@ -19,17 +19,9 @@ export function loadWithRetry<M>(load: () => Promise<M>): () => Promise<M> {
       } catch {
         if (typeof window !== "undefined" && typeof window.location?.reload === "function") {
           let last = 0;
-          try {
-            last = Number(window.sessionStorage.getItem(RELOAD_KEY) || 0);
-          } catch {
-            /* blocked */
-          }
+          try { last = Number(window.sessionStorage.getItem(RELOAD_KEY) || 0); } catch { /* blocked */ }
           if (Date.now() - last > 60_000) {
-            try {
-              window.sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
-            } catch {
-              /* blocked */
-            }
+            try { window.sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch { /* blocked */ }
             window.location.reload();
             return new Promise<M>(() => {}); // the page is reloading
           }
@@ -45,7 +37,5 @@ type Comp<T> = T extends ComponentType<infer P> ? LazyExoticComponent<ComponentT
 /** React.lazy for a named export: lazyNamed(() => import("./X"), "X"). */
 export function lazyNamed<M, K extends keyof M>(load: () => Promise<M>, name: K): Comp<M[K]> {
   const get = loadWithRetry(load);
-  return lazy(async () => ({
-    default: (await get())[name] as unknown as ComponentType<unknown>,
-  })) as unknown as Comp<M[K]>;
+  return lazy(async () => ({ default: (await get())[name] as unknown as ComponentType<unknown> })) as unknown as Comp<M[K]>;
 }

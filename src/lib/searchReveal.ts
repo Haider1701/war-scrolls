@@ -23,14 +23,10 @@ export function revealSearchHit(title: string, rootId = "journal-page", tries = 
 }
 
 function findMatch(root: HTMLElement, want: string): HTMLElement | null {
-  for (const f of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-    "input, textarea",
-  )) {
+  for (const f of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")) {
     if (normalize(f.value || "").trim() === want) return f;
   }
-  for (const el of root.querySelectorAll<HTMLElement>(
-    "h1, h2, h3, h4, h5, button, [data-search-title]",
-  )) {
+  for (const el of root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, button, [data-search-title]")) {
     if (normalize(el.textContent || "").trim() === want) return el;
   }
   return null;

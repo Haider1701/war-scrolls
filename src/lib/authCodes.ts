@@ -20,10 +20,7 @@ export function isCompleteCode(code: string): boolean {
 type AuthErrLike = { code?: unknown; message?: unknown; status?: unknown } | null | undefined;
 
 function parts(err: unknown) {
-  const e = (err && typeof err === "object" ? err : { message: String(err ?? "") }) as Exclude<
-    AuthErrLike,
-    null | undefined
-  >;
+  const e = (err && typeof err === "object" ? err : { message: String(err ?? "") }) as Exclude<AuthErrLike, null | undefined>;
   return {
     code: typeof e.code === "string" ? e.code : "",
     msg: typeof e.message === "string" ? e.message : "",
@@ -40,11 +37,7 @@ export function waitSecondsFrom(err: unknown): number | null {
 
 export function isRateLimited(err: unknown): boolean {
   const { code, msg, status } = parts(err);
-  return (
-    status === 429 ||
-    /rate_limit/.test(code) ||
-    /rate limit|too many|for security purposes/i.test(msg)
-  );
+  return status === 429 || /rate_limit/.test(code) || /rate limit|too many|for security purposes/i.test(msg);
 }
 
 export function isEmailNotConfirmed(err: unknown): boolean {
@@ -63,9 +56,7 @@ export function codeErrorMessage(err: unknown, action: "verify" | "send" = "veri
   }
   if (isRateLimited(err)) {
     const wait = waitSecondsFrom(err);
-    return wait
-      ? `Too many tries. Wait ${wait} seconds and try again.`
-      : "Too many tries. Wait a minute and try again.";
+    return wait ? `Too many tries. Wait ${wait} seconds and try again.` : "Too many tries. Wait a minute and try again.";
   }
   if (code === "otp_expired" || /expired|invalid/i.test(msg)) {
     return "That code is wrong or has expired. Check the newest email, or send a new code.";

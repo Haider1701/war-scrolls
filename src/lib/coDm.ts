@@ -6,10 +6,7 @@ const db = supabase as any;
 
 /** Co-DM and spectator codes are 8 letters and numbers. People type them with spaces or dashes. */
 export function normalizeCampaignCode(raw: string): string {
-  return raw
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
-    .slice(0, 8);
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 }
 
 export function isCampaignCode(code: string): boolean {
@@ -17,30 +14,12 @@ export function isCampaignCode(code: string): boolean {
 }
 
 export type CodeKind = "co_dm" | "spectate";
-export type CampaignCodes = {
-  co_dm_code: string | null;
-  co_dm_code_until: string | null;
-  spectate_code: string | null;
-};
-export type Helper = {
-  user_id: string;
-  display_name: string;
-  role: "co_dm" | "spectator";
-  added_at: string;
-};
+export type CampaignCodes = { co_dm_code: string | null; co_dm_code_until: string | null; spectate_code: string | null };
+export type Helper = { user_id: string; display_name: string; role: "co_dm" | "spectator"; added_at: string };
 export type Watched = { campaign_id: string; name: string; dm_name: string };
-export type JoinResult = {
-  campaignId: string;
-  campaignName: string;
-  joinedAs: "co_dm" | "spectator";
-};
+export type JoinResult = { campaignId: string; campaignName: string; joinedAs: "co_dm" | "spectator" };
 
-export type SpectatorParty = {
-  name: string;
-  class_level: string | null;
-  image_url: string | null;
-  health: string;
-};
+export type SpectatorParty = { name: string; class_level: string | null; image_url: string | null; health: string };
 export type SpectatorCombatant = { name: string; type: string; defeated: boolean; health: string };
 export type SpectatorView = {
   campaign: { id: string; name: string };
@@ -65,87 +44,44 @@ function err(e: any, action: string): string {
   return isNotSetUp(e) ? NOT_SET_UP : friendlyError(e, action);
 }
 
-export async function loadCodes(
-  campaignId: string,
-): Promise<{ codes: CampaignCodes | null; error: string | null }> {
-  const { data, error } = await db
-    .from("campaign_access_codes")
-    .select("co_dm_code,co_dm_code_until,spectate_code")
-    .eq("campaign_id", campaignId)
-    .maybeSingle();
+export async function loadCodes(campaignId: string): Promise<{ codes: CampaignCodes | null; error: string | null }> {
+  const { data, error } = await db.from("campaign_access_codes").select("co_dm_code,co_dm_code_until,spectate_code").eq("campaign_id", campaignId).maybeSingle();
   if (error) return { codes: null, error: err(error, "load the codes") };
-  return {
-    codes: (data as CampaignCodes | null) ?? {
-      co_dm_code: null,
-      co_dm_code_until: null,
-      spectate_code: null,
-    },
-    error: null,
-  };
+  return { codes: (data as CampaignCodes | null) ?? { co_dm_code: null, co_dm_code_until: null, spectate_code: null }, error: null };
 }
 
 /** Owner only: make a fresh code (on) or switch the code off. */
-export async function setCode(
-  campaignId: string,
-  kind: CodeKind,
-  on: boolean,
-): Promise<string | null> {
-  const { error } = await db.rpc("set_campaign_code", {
-    _campaign_id: campaignId,
-    _kind: kind,
-    _on: on,
-  });
+export async function setCode(campaignId: string, kind: CodeKind, on: boolean): Promise<string | null> {
+  const { error } = await db.rpc("set_campaign_code", { _campaign_id: campaignId, _kind: kind, _on: on });
   return error ? err(error, "change the code") : null;
 }
 
-export async function joinWithCode(
-  raw: string,
-): Promise<{ result: JoinResult | null; error: string | null }> {
+export async function joinWithCode(raw: string): Promise<{ result: JoinResult | null; error: string | null }> {
   const code = normalizeCampaignCode(raw);
-  if (!isCampaignCode(code))
-    return { result: null, error: "That code doesn't look right. It has 8 letters and numbers." };
+  if (!isCampaignCode(code)) return { result: null, error: "That code doesn't look right. It has 8 letters and numbers." };
   const { data, error } = await db.rpc("use_campaign_code", { _code: code });
   if (error) return { result: null, error: err(error, "use that code") };
   const row = Array.isArray(data) ? data[0] : data;
   if (!row) return { result: null, error: "No campaign has that code. Check it with your DM." };
-  return {
-    result: {
-      campaignId: row.campaign_id,
-      campaignName: row.campaign_name,
-      joinedAs: row.joined_as,
-    },
-    error: null,
-  };
+  return { result: { campaignId: row.campaign_id, campaignName: row.campaign_name, joinedAs: row.joined_as }, error: null };
 }
 
-export async function loadHelpers(
-  campaignId: string,
-): Promise<{ helpers: Helper[]; error: string | null }> {
+export async function loadHelpers(campaignId: string): Promise<{ helpers: Helper[]; error: string | null }> {
   const { data, error } = await db.rpc("campaign_helpers", { _campaign_id: campaignId });
   if (error) return { helpers: [], error: err(error, "load your helpers") };
   return { helpers: (data ?? []) as Helper[], error: null };
 }
 
 /** Remove a co-DM or spectator (owner), or yourself. */
-export async function removeHelper(
-  campaignId: string,
-  h: Pick<Helper, "user_id" | "role">,
-): Promise<string | null> {
+export async function removeHelper(campaignId: string, h: Pick<Helper, "user_id" | "role">): Promise<string | null> {
   const table = h.role === "co_dm" ? "campaign_co_dms" : "campaign_spectators";
-  const { error } = await db
-    .from(table)
-    .delete()
-    .eq("campaign_id", campaignId)
-    .eq("user_id", h.user_id);
+  const { error } = await db.from(table).delete().eq("campaign_id", campaignId).eq("user_id", h.user_id);
   return error ? err(error, "remove them") : null;
 }
 
 /** Ids of campaigns this user helps run as co-DM. */
 export async function loadCoDmCampaignIds(userId: string): Promise<string[]> {
-  const { data, error } = await db
-    .from("campaign_co_dms")
-    .select("campaign_id")
-    .eq("user_id", userId);
+  const { data, error } = await db.from("campaign_co_dms").select("campaign_id").eq("user_id", userId);
   if (error) return [];
   return ((data ?? []) as { campaign_id: string }[]).map((r) => r.campaign_id);
 }

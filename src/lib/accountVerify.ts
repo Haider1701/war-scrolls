@@ -3,26 +3,15 @@
 // helpers are the parts the app and the server share, kept here for tests.
 
 /** Sign-in methods that only work for someone who can open the account's inbox. */
-const EMAIL_PROVING_METHODS = new Set([
-  "otp",
-  "magiclink",
-  "recovery",
-  "email/signup",
-  "invite",
-  "email_change",
-]);
+const EMAIL_PROVING_METHODS = new Set(["otp", "magiclink", "recovery", "email/signup", "invite", "email_change"]);
 
 /** The claims of a JWT (not checked: only use after the server has checked the token). */
 export function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const part = token.split(".")[1];
   if (!part) return null;
   try {
-    const b64 = part
-      .replace(/-/g, "+")
-      .replace(/_/g, "/")
-      .padEnd(Math.ceil(part.length / 4) * 4, "=");
-    const text =
-      typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("binary");
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+    const text = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("binary");
     const bytes = Uint8Array.from(text, (c) => c.charCodeAt(0));
     const parsed = JSON.parse(new TextDecoder().decode(bytes));
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
@@ -36,12 +25,7 @@ export function sessionProvesEmail(claims: Record<string, unknown> | null): bool
   const amr = claims?.["amr"];
   if (!Array.isArray(amr)) return false;
   return amr.some((m) => {
-    const method =
-      typeof m === "string"
-        ? m
-        : m && typeof m === "object"
-          ? (m as { method?: unknown }).method
-          : null;
+    const method = typeof m === "string" ? m : m && typeof m === "object" ? (m as { method?: unknown }).method : null;
     return typeof method === "string" && EMAIL_PROVING_METHODS.has(method);
   });
 }
@@ -58,9 +42,7 @@ export function gateFromCheck(data: unknown, error: unknown): "open" | "verify" 
 }
 
 /** False only when the database says this account hasn't verified its email (see migration 0022). */
-export async function accountIsVerified(client: {
-  rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }>;
-}): Promise<boolean> {
+export async function accountIsVerified(client: { rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }> }): Promise<boolean> {
   const { data, error } = await client.rpc("is_verified_account");
   return gateFromCheck(data, error) === "open";
 }

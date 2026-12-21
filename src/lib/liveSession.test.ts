@@ -18,9 +18,7 @@ describe("elapsedMs", () => {
     expect(elapsedMs(base, at("2026-12-17T11:05:09.000Z"))).toBe(65 * 60_000 + 9_000);
   });
   it("leaves out earlier breaks", () => {
-    expect(elapsedMs({ ...base, paused_ms: 10 * 60_000 }, at("2026-12-17T11:00:00.000Z"))).toBe(
-      50 * 60_000,
-    );
+    expect(elapsedMs({ ...base, paused_ms: 10 * 60_000 }, at("2026-12-17T11:00:00.000Z"))).toBe(50 * 60_000);
   });
   it("stands still during a break", () => {
     const s = { ...base, paused_at: "2026-12-17T10:30:00.000Z" };
@@ -33,9 +31,7 @@ describe("elapsedMs", () => {
   });
   it("never goes below zero, even with a wrong device clock", () => {
     expect(elapsedMs(base, at("2026-12-17T09:00:00.000Z"))).toBe(0);
-    expect(elapsedMs({ ...base, paused_ms: 99 * 3600_000 }, at("2026-12-17T11:00:00.000Z"))).toBe(
-      0,
-    );
+    expect(elapsedMs({ ...base, paused_ms: 99 * 3600_000 }, at("2026-12-17T11:00:00.000Z"))).toBe(0);
   });
   it("handles no session and junk dates", () => {
     expect(elapsedMs(null)).toBe(0);

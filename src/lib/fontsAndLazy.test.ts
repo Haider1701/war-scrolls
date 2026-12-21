@@ -11,8 +11,7 @@ describe("fonts", () => {
   });
   it("still has every pair for the theme picker", () => {
     for (const p of FONT_PAIRS) {
-      for (const f of [p.heading, p.body])
-        expect(GOOGLE_FONTS_URL).toContain("family=" + f.replace(/ /g, "+"));
+      for (const f of [p.heading, p.body]) expect(GOOGLE_FONTS_URL).toContain("family=" + f.replace(/ /g, "+"));
     }
   });
   it("skips unknown families and repeats", () => {
@@ -23,18 +22,12 @@ describe("fonts", () => {
 describe("loading a screen's code", () => {
   it("tries a second time before giving up", async () => {
     let n = 0;
-    const get = loadWithRetry(async () => {
-      n++;
-      if (n === 1) throw new Error("blip");
-      return "ok";
-    });
+    const get = loadWithRetry(async () => { n++; if (n === 1) throw new Error("blip"); return "ok"; });
     expect(await get()).toBe("ok");
     expect(n).toBe(2);
   });
   it("passes the error on when both tries fail (no page to reload in tests)", async () => {
-    const get = loadWithRetry(async () => {
-      throw new Error("gone");
-    });
+    const get = loadWithRetry(async () => { throw new Error("gone"); });
     await expect(get()).rejects.toThrow("gone");
   });
 });

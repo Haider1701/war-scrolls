@@ -1,25 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  addCoins,
-  spendCoins,
-  payFromPurse,
-  formatCoins,
-  fromCp,
-  lootValue,
-  purseInGp,
-  splitPurse,
-  EMPTY_PURSE,
-} from "./loot";
+import { addCoins, spendCoins, payFromPurse, formatCoins, fromCp, lootValue, purseInGp, splitPurse, EMPTY_PURSE } from "./loot";
 
 describe("loot", () => {
   it("values the purse", () => {
     expect(purseInGp({ cp: 5, sp: 3, ep: 2, gp: 10, pp: 1 })).toBe(21.35);
   });
   it("adds and refuses to go negative", () => {
-    expect(addCoins({ ...EMPTY_PURSE, gp: 5 }, { gp: -5, sp: 3 })).toEqual({
-      ...EMPTY_PURSE,
-      sp: 3,
-    });
+    expect(addCoins({ ...EMPTY_PURSE, gp: 5 }, { gp: -5, sp: 3 })).toEqual({ ...EMPTY_PURSE, sp: 3 });
     expect(addCoins({ ...EMPTY_PURSE, gp: 5 }, { gp: -6 })).toBeNull();
   });
   it("splits fairly and keeps the leftover", () => {
@@ -34,13 +21,11 @@ describe("loot", () => {
     expect(formatCoins({ ...EMPTY_PURSE, gp: 3, cp: 2 })).toBe("3 gp, 2 cp");
   });
   it("totals loot", () => {
-    expect(
-      lootValue([
-        { quantity: 3, value_gp: 50, holder_character_id: null },
-        { quantity: 1, value_gp: 12.5, holder_character_id: "c1" },
-        { quantity: 2, value_gp: null, holder_character_id: null },
-      ]),
-    ).toEqual({ stash: 150, held: 12.5, total: 162.5 });
+    expect(lootValue([
+      { quantity: 3, value_gp: 50, holder_character_id: null },
+      { quantity: 1, value_gp: 12.5, holder_character_id: "c1" },
+      { quantity: 2, value_gp: null, holder_character_id: null },
+    ])).toEqual({ stash: 150, held: 12.5, total: 162.5 });
   });
 });
 

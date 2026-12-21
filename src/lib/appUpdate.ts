@@ -21,11 +21,7 @@ export function findEntryScript(html: string): string | null {
 
 /** Keep only the path, so "https://site/assets/x.js" and "/assets/x.js" compare equal. */
 export function toPath(src: string): string {
-  try {
-    return new URL(src, "https://x.invalid").pathname;
-  } catch {
-    return src;
-  }
+  try { return new URL(src, "https://x.invalid").pathname; } catch { return src; }
 }
 
 /** True only when both builds are known and differ; unknown never counts as new. */
@@ -39,9 +35,7 @@ export function currentEntryScript(doc: Document): string | null {
   const scripts = Array.from(doc.querySelectorAll<HTMLScriptElement>("script[src]"))
     .map((s) => s.getAttribute("src") ?? "")
     .filter((src) => src.includes("/assets/"));
-  return findEntryScript(
-    scripts.map((src) => `<script type="module" src="${src}"></script>`).join(""),
-  );
+  return findEntryScript(scripts.map((src) => `<script type="module" src="${src}"></script>`).join(""));
 }
 
 /** How often to look for a new build while the app stays open. */
