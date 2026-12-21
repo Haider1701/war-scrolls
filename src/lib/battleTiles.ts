@@ -3,6 +3,7 @@
  * the DM's browser turns that into a picture. Pure helpers (no Supabase).
  */
 import { clamp, type Pt } from "./battleMap";
+import { drawGroundArt } from "./mapArt";
 
 export type TileType = {
   id: number;
@@ -355,6 +356,8 @@ export function drawTiles(
   rows: number,
   px = TILE_PX,
 ) {
+  // The painted look: textures, soft borders, shores and raised walls.
+  if (drawGroundArt(ctx, tiles, cols, rows, px, tileById)) return;
   const at = (x: number, y: number) =>
     x < 0 || y < 0 || x >= cols || y >= rows ? 2 : tiles[y * cols + x];
   for (let y = 0; y < rows; y++) {

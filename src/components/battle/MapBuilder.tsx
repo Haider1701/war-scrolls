@@ -34,6 +34,7 @@ import {
   tileGroup,
 } from "@/lib/battleTiles";
 import {
+  drawObjectPreview,
   drawObjects,
   fitObject,
   footprint,
@@ -110,7 +111,7 @@ function thumb(def: ObjectDef): string {
   const px = (size - 6) / Math.max(def.w, def.h);
   ctx.translate(size / 2, size / 2);
   try {
-    def.draw(ctx, def.w * px, def.h * px);
+    drawObjectPreview(ctx, def, def.w * px, def.h * px);
   } catch {
     /* a broken drawing just shows an empty box */
   }
@@ -1295,6 +1296,13 @@ function Editor({
                   </div>
                 )}
               </div>
+              {category === "monsters" && (
+                <div className="text-xs text-[var(--color-muted)]">
+                  Monsters here are painted into the map picture, like statues. Players see them
+                  once that spot is revealed. For monsters that move or fight, add tokens on the
+                  Battle Map instead.
+                </div>
+              )}
               <div className="text-xs text-[var(--color-muted)]">
                 Placing: <b>{objectDef(kind)?.name}</b>. {objects.length} of {MAX_OBJECTS} objects
                 used.
