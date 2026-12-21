@@ -1207,6 +1207,13 @@ function Editor({
                   </div>
                 )}
               </div>
+              {category === "monsters" && (
+                <div className="text-xs text-[var(--color-muted)]">
+                  Monsters here are painted into the map picture, like statues. Players see them
+                  once that spot is revealed. For monsters that move or fight, add tokens on the
+                  Battle Map instead.
+                </div>
+              )}
               <div className="text-xs text-[var(--color-muted)]">
                 Placing: <b>{objectDef(kind)?.name}</b>. {objects.length} of {MAX_OBJECTS} objects
                 used.
