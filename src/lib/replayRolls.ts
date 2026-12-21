@@ -23,7 +23,10 @@ export function rollWindow(moves: Move[], now = Date.now()): { from: string; to:
   const first = t(moves[0].at);
   const last = t(moves[moves.length - 1].at);
   if (!Number.isFinite(first) || !Number.isFinite(last)) return null;
-  return { from: new Date(first - LEAD_MINUTES * 60_000).toISOString(), to: new Date(Math.max(last, now)).toISOString() };
+  return {
+    from: new Date(first - LEAD_MINUTES * 60_000).toISOString(),
+    to: new Date(Math.max(last, now)).toISOString(),
+  };
 }
 
 /**
@@ -37,7 +40,10 @@ export function rollsAtStep(rolls: ReplayRoll[], moves: Move[], step: number): R
   const end = t(moves[i].at);
   const start = i === 0 ? end - LEAD_MINUTES * 60_000 : t(moves[i - 1].at);
   return rolls
-    .filter((r) => { const at = t(r.created_at); return at > start && at <= end; })
+    .filter((r) => {
+      const at = t(r.created_at);
+      return at > start && at <= end;
+    })
     .sort((a, b) => t(a.created_at) - t(b.created_at));
 }
 
@@ -45,7 +51,9 @@ export function rollsAtStep(rolls: ReplayRoll[], moves: Move[], step: number): R
 export function rollsAfterLastMove(rolls: ReplayRoll[], moves: Move[]): ReplayRoll[] {
   if (!moves.length) return [];
   const end = t(moves[moves.length - 1].at);
-  return rolls.filter((r) => t(r.created_at) > end).sort((a, b) => t(a.created_at) - t(b.created_at));
+  return rolls
+    .filter((r) => t(r.created_at) > end)
+    .sort((a, b) => t(a.created_at) - t(b.created_at));
 }
 
 /** One line for a roll: "Aria · Longsword attack: 18 (crit!) · 11 damage". */

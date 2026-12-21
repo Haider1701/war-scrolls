@@ -9,9 +9,10 @@ export function buildCodeEmail(code: string, purpose: Purpose, appName = "Ember 
   const safeCode = code.replace(/\D/g, "").slice(0, 8);
   const what = purpose === "signup" ? "verify your email" : "reset your password";
   const subject = `${safeCode} is your ${appName} code`;
-  const ignore = purpose === "signup"
-    ? "If you didn't create an account, you can ignore this email."
-    : "If you didn't ask to reset your password, you can ignore this email. Your password stays the same.";
+  const ignore =
+    purpose === "signup"
+      ? "If you didn't create an account, you can ignore this email."
+      : "If you didn't ask to reset your password, you can ignore this email. Your password stays the same.";
   const text = [
     `Your ${appName} code is: ${safeCode}`,
     "",
@@ -40,10 +41,19 @@ export function mailConfigFromEnv(env: Record<string, string | undefined>): Mail
   return { apiKey, fromEmail, fromName: env["EMAIL_FROM_NAME"]?.trim() || "Ember Codex" };
 }
 
-export async function sendWithBrevo(cfg: MailConfig, to: string, mail: CodeEmail, fetchImpl: typeof fetch = fetch): Promise<void> {
+export async function sendWithBrevo(
+  cfg: MailConfig,
+  to: string,
+  mail: CodeEmail,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
   const res = await fetchImpl("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
-    headers: { "api-key": cfg.apiKey, "content-type": "application/json", accept: "application/json" },
+    headers: {
+      "api-key": cfg.apiKey,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
     body: JSON.stringify({
       sender: { email: cfg.fromEmail, name: cfg.fromName },
       to: [{ email: to }],

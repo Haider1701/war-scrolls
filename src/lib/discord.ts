@@ -2,12 +2,20 @@
 // a webhook link once; it's kept on the server and never sent to players.
 
 export type DiscordEvent = "poll" | "picked" | "recap" | "handout" | "test" | "custom";
-export const DISCORD_EVENTS: DiscordEvent[] = ["poll", "picked", "recap", "handout", "test", "custom"];
+export const DISCORD_EVENTS: DiscordEvent[] = [
+  "poll",
+  "picked",
+  "recap",
+  "handout",
+  "test",
+  "custom",
+];
 export const DISCORD_LIMIT = 2000;
 export const CUSTOM_MAX = 1500;
 
 /** Same rule the database checks: a Discord webhook link and nothing else. */
-const WEBHOOK = /^https:\/\/(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/[0-9]{5,30}\/[A-Za-z0-9_-]{20,120}$/;
+const WEBHOOK =
+  /^https:\/\/(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/[0-9]{5,30}\/[A-Za-z0-9_-]{20,120}$/;
 
 /** The webhook link without spaces or a ?query, or null when it isn't one. */
 export function cleanWebhookUrl(raw: string) {
@@ -27,11 +35,19 @@ export function discordTime(iso: string, style: "F" | "R" | "f" = "F") {
 
 /** One line of plain text: no line breaks, mentions can't ping anyone (allowed_mentions also blocks them). */
 export function oneLine(s: string | null | undefined, max: number) {
-  return String(s ?? "").replace(/\s+/g, " ").trim().replace(/@(everyone|here)/gi, "@​$1").slice(0, max);
+  return String(s ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/@(everyone|here)/gi, "@​$1")
+    .slice(0, max);
 }
 
 function block(s: string | null | undefined, max: number) {
-  const text = String(s ?? "").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().replace(/@(everyone|here)/gi, "@​$1");
+  const text = String(s ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .replace(/@(everyone|here)/gi, "@​$1");
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
@@ -39,14 +55,24 @@ function cap(s: string) {
   return s.length > DISCORD_LIMIT ? `${s.slice(0, DISCORD_LIMIT - 1)}…` : s;
 }
 
-export function pollMessage(campaign: string, poll: { title: string; note?: string | null; options: string[] }) {
-  const times = poll.options.slice(0, 10).map((iso, i) => `${i + 1}. ${discordTime(iso)}`).join("\n");
+export function pollMessage(
+  campaign: string,
+  poll: { title: string; note?: string | null; options: string[] },
+) {
+  const times = poll.options
+    .slice(0, 10)
+    .map((iso, i) => `${i + 1}. ${discordTime(iso)}`)
+    .join("\n");
   const note = poll.note ? `\n${block(poll.note, 300)}` : "";
-  return cap(`🗓️ **${oneLine(campaign, 80)}**: new date poll, *${oneLine(poll.title, 120)}*${note}\n${times}\nAnswer in Ember Chronicle under 🗓️ Next Session.`);
+  return cap(
+    `🗓️ **${oneLine(campaign, 80)}**: new date poll, *${oneLine(poll.title, 120)}*${note}\n${times}\nAnswer in Ember Chronicle under 🗓️ Next Session.`,
+  );
 }
 
 export function pickedMessage(campaign: string, poll: { title: string; chosen_at: string }) {
-  return cap(`🗓️ **${oneLine(campaign, 80)}**: next session is ${discordTime(poll.chosen_at)} (${discordTime(poll.chosen_at, "R")}). *${oneLine(poll.title, 120)}*`);
+  return cap(
+    `🗓️ **${oneLine(campaign, 80)}**: next session is ${discordTime(poll.chosen_at)} (${discordTime(poll.chosen_at, "R")}). *${oneLine(poll.title, 120)}*`,
+  );
 }
 
 export function recapMessage(campaign: string, recap: { title?: string | null; content: string }) {
@@ -55,7 +81,9 @@ export function recapMessage(campaign: string, recap: { title?: string | null; c
 }
 
 export function handoutMessage(campaign: string, handout: { title: string }) {
-  return cap(`📨 **${oneLine(campaign, 80)}**: a new handout, *${oneLine(handout.title, 120)}*, is waiting in Ember Chronicle.`);
+  return cap(
+    `📨 **${oneLine(campaign, 80)}**: a new handout, *${oneLine(handout.title, 120)}*, is waiting in Ember Chronicle.`,
+  );
 }
 
 export function testMessage(campaign: string) {

@@ -1,10 +1,26 @@
 import { describe, expect, it } from "vitest";
 import type { Spell } from "./types";
-import { groupSpellsForTable, needsConcentration, slotsAfterCast, slotsLeft, spellQuickFacts } from "./tableSpells";
+import {
+  groupSpellsForTable,
+  needsConcentration,
+  slotsAfterCast,
+  slotsLeft,
+  spellQuickFacts,
+} from "./tableSpells";
 
 const sp = (over: Partial<Spell>): Spell => ({
-  id: Math.random().toString(36), character_id: "c", spell_level: 0, name: "", school: "",
-  casting_time: "", range: "", components: "", duration: "", description: "", upcast_note: "", ...over,
+  id: Math.random().toString(36),
+  character_id: "c",
+  spell_level: 0,
+  name: "",
+  school: "",
+  casting_time: "",
+  range: "",
+  components: "",
+  duration: "",
+  description: "",
+  upcast_note: "",
+  ...over,
 });
 
 describe("groupSpellsForTable", () => {
@@ -21,11 +37,19 @@ describe("groupSpellsForTable", () => {
     expect(g[1].spells.map((s) => s.name)).toEqual(["Magic Missile", "Shield"]);
   });
   it("filters by name or school", () => {
-    expect(groupSpellsForTable(list, "fire").flatMap((x) => x.spells.map((s) => s.name))).toEqual(["Fire Bolt", "Fireball"]);
-    expect(groupSpellsForTable(list, "abjur").flatMap((x) => x.spells.map((s) => s.name))).toEqual(["Shield"]);
+    expect(groupSpellsForTable(list, "fire").flatMap((x) => x.spells.map((s) => s.name))).toEqual([
+      "Fire Bolt",
+      "Fireball",
+    ]);
+    expect(groupSpellsForTable(list, "abjur").flatMap((x) => x.spells.map((s) => s.name))).toEqual([
+      "Shield",
+    ]);
   });
   it("keeps odd levels inside 0 to 9", () => {
-    const g = groupSpellsForTable([sp({ name: "Odd", spell_level: 42 }), sp({ name: "Neg", spell_level: -3 })]);
+    const g = groupSpellsForTable([
+      sp({ name: "Odd", spell_level: 42 }),
+      sp({ name: "Neg", spell_level: -3 }),
+    ]);
     expect(g.map((x) => x.level)).toEqual([0, 9]);
   });
 });
@@ -55,6 +79,8 @@ describe("helpers", () => {
     expect(needsConcentration(null)).toBe(false);
   });
   it("builds the quick facts line", () => {
-    expect(spellQuickFacts({ casting_time: "1 action", range: "120 feet", duration: "" })).toBe("1 action · 120 feet");
+    expect(spellQuickFacts({ casting_time: "1 action", range: "120 feet", duration: "" })).toBe(
+      "1 action · 120 feet",
+    );
   });
 });

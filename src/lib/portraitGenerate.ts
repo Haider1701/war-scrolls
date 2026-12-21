@@ -4,11 +4,18 @@
  * be tested with a fake gateway.
  */
 
-export const PORTRAIT_MODELS = ["google/gemini-3.1-flash-image", "google/gemini-2.5-flash-image"] as const;
+export const PORTRAIT_MODELS = [
+  "google/gemini-3.1-flash-image",
+  "google/gemini-2.5-flash-image",
+] as const;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 type ImageItem = { b64_json?: string; url?: string };
-export type GenerateFn = (payload: { model: string; prompt: string; image_config: { aspect_ratio: "3:4" } }) => Promise<unknown>;
+export type GenerateFn = (payload: {
+  model: string;
+  prompt: string;
+  image_config: { aspect_ratio: "3:4" };
+}) => Promise<unknown>;
 export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** The kinds of failure the route turns into a message. */
@@ -22,16 +29,27 @@ export type PortraitOutcome =
 export function classifyGatewayError(err: unknown): PortraitFailure {
   const e = err as { name?: string; code?: string; httpStatus?: number } | null;
   const tag = `${e?.name ?? ""} ${e?.code ?? ""}`.toLowerCase();
-  if (tag.includes("ratelimit") || tag.includes("rate_limit") || e?.httpStatus === 429) return "busy";
-  if (tag.includes("paymentrequired") || tag.includes("payment_required") || e?.httpStatus === 402) return "no_balance";
-  if (tag.includes("configuration") || tag.includes("authentication") || tag.includes("permission")
-    || e?.httpStatus === 401 || e?.httpStatus === 403) return "unavailable";
+  if (tag.includes("ratelimit") || tag.includes("rate_limit") || e?.httpStatus === 429)
+    return "busy";
+  if (tag.includes("paymentrequired") || tag.includes("payment_required") || e?.httpStatus === 402)
+    return "no_balance";
+  if (
+    tag.includes("configuration") ||
+    tag.includes("authentication") ||
+    tag.includes("permission") ||
+    e?.httpStatus === 401 ||
+    e?.httpStatus === 403
+  )
+    return "unavailable";
   if (tag.includes("network") || tag.includes("timeout")) return "network";
   return "no_picture";
 }
 
 /** The picture as base64, whether the model sent the data itself or a link to it. */
-export async function pictureData(item: ImageItem | undefined, fetchFn: FetchFn): Promise<string | null> {
+export async function pictureData(
+  item: ImageItem | undefined,
+  fetchFn: FetchFn,
+): Promise<string | null> {
   if (item?.b64_json) {
     const clean = item.b64_json.replace(/^data:[^;]+;base64,/, "").replace(/\s+/g, "");
     return clean.length > 0 && clean.length <= Math.ceil((MAX_IMAGE_BYTES * 4) / 3) ? clean : null;
@@ -46,7 +64,8 @@ export async function pictureData(item: ImageItem | undefined, fetchFn: FetchFn)
     const buf = new Uint8Array(await res.arrayBuffer());
     if (buf.byteLength === 0 || buf.byteLength > MAX_IMAGE_BYTES) return null;
     let bin = "";
-    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    for (let i = 0; i < buf.length; i += 0x8000)
+      bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
     return btoa(bin);
   } catch {
     return null;
@@ -63,8 +82,13 @@ function firstItem(result: unknown): ImageItem | undefined {
  * Tries each model in turn. Stops early when trying again can't help: the
  * gateway is busy, the AI balance is used up, or the key isn't set.
  */
-export async function makePortrait(generate: GenerateFn, prompt: string, fetchFn: FetchFn,
-  isPicture: (b64: string) => boolean, models: readonly string[] = PORTRAIT_MODELS): Promise<PortraitOutcome> {
+export async function makePortrait(
+  generate: GenerateFn,
+  prompt: string,
+  fetchFn: FetchFn,
+  isPicture: (b64: string) => boolean,
+  models: readonly string[] = PORTRAIT_MODELS,
+): Promise<PortraitOutcome> {
   let last: PortraitOutcome = { ok: false, reason: "no_picture", detail: "not tried" };
   for (const model of models) {
     try {
@@ -74,7 +98,12 @@ export async function makePortrait(generate: GenerateFn, prompt: string, fetchFn
       last = { ok: false, reason: "no_picture", detail: `${model}: no usable picture` };
     } catch (err) {
       const reason = classifyGatewayError(err);
-      last = { ok: false, reason, detail: `${model}: ${(err as Error)?.name ?? "Error"} ${(err as Error)?.message ?? ""}`.trim() };
+      last = {
+        ok: false,
+        reason,
+        detail:
+          `${model}: ${(err as Error)?.name ?? "Error"} ${(err as Error)?.message ?? ""}`.trim(),
+      };
       if (reason === "busy" || reason === "no_balance" || reason === "unavailable") return last;
     }
   }

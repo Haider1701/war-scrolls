@@ -10,12 +10,25 @@ export function parseHex(hex: string): [number, number, number] | null {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return null;
   let h = m[1];
-  if (h.length === 3) h = h.split("").map((x) => x + x).join("");
+  if (h.length === 3)
+    h = h
+      .split("")
+      .map((x) => x + x)
+      .join("");
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
 }
 
 export function toHex([r, g, b]: [number, number, number]): string {
-  return "#" + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+  return (
+    "#" +
+    [r, g, b]
+      .map((v) =>
+        Math.round(Math.max(0, Math.min(255, v)))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
 }
 
 export function luminance(hex: string): number {
@@ -68,5 +81,9 @@ export function applyTextSize(size: TextSize) {
   const scale = TEXT_SIZES.find((s) => s.id === size)?.scale ?? 1;
   document.documentElement.style.fontSize = scale === 1 ? "" : `${scale * 100}%`;
   document.documentElement.dataset.textSize = size;
-  try { window.localStorage.setItem(TEXT_SIZE_KEY, size); } catch { /* private mode */ }
+  try {
+    window.localStorage.setItem(TEXT_SIZE_KEY, size);
+  } catch {
+    /* private mode */
+  }
 }

@@ -52,7 +52,11 @@ export async function loadSpells(): Promise<ApiSpell[]> {
   return loading;
 }
 
-export function searchSpells(list: ApiSpell[], query: string, classes: string[] | null): ApiSpell[] {
+export function searchSpells(
+  list: ApiSpell[],
+  query: string,
+  classes: string[] | null,
+): ApiSpell[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   let out = list.filter((s) => s.name.toLowerCase().includes(q));
@@ -60,10 +64,14 @@ export function searchSpells(list: ApiSpell[], query: string, classes: string[] 
     const set = new Set(classes.map((c) => c.toLowerCase()));
     out = out.filter((s) => {
       if (!s.dnd_class) return false;
-      return s.dnd_class.toLowerCase().split(/[,;]/).map((x) => x.trim()).some((c) => {
-        for (const wanted of set) if (c.includes(wanted)) return true;
-        return false;
-      });
+      return s.dnd_class
+        .toLowerCase()
+        .split(/[,;]/)
+        .map((x) => x.trim())
+        .some((c) => {
+          for (const wanted of set) if (c.includes(wanted)) return true;
+          return false;
+        });
     });
   }
   return out.slice(0, 12);

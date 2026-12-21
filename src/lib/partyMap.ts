@@ -7,11 +7,17 @@ export const PARTY_LABEL_MAX = 80;
 
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 
-export function partySpot(map: Pick<CampaignMap, "party_x" | "party_y" | "party_label" | "party_moved_at"> | null | undefined): PartySpot | null {
+export function partySpot(
+  map:
+    | Pick<CampaignMap, "party_x" | "party_y" | "party_label" | "party_moved_at">
+    | null
+    | undefined,
+): PartySpot | null {
   if (!map) return null;
   const x = map.party_x;
   const y = map.party_y;
-  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y))
+    return null;
   return {
     x: clamp(x, 0, 100),
     y: clamp(y, 0, 100),
@@ -113,5 +119,9 @@ export function readMinimapOpen(fallback: boolean): boolean {
 }
 
 export function writeMinimapOpen(open: boolean) {
-  try { localStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch { /* private mode */ }
+  try {
+    localStorage.setItem(OPEN_KEY, open ? "1" : "0");
+  } catch {
+    /* private mode */
+  }
 }

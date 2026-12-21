@@ -7,7 +7,13 @@ export type OptionTally = { index: number; yes: number; maybe: number; no: numbe
 
 /** Count answers per proposed time. Votes with the wrong number of answers are ignored. */
 export function tallyPoll(optionCount: number, votes: { answers: number[] }[]): OptionTally[] {
-  const rows: OptionTally[] = Array.from({ length: optionCount }, (_, index) => ({ index, yes: 0, maybe: 0, no: 0, score: 0 }));
+  const rows: OptionTally[] = Array.from({ length: optionCount }, (_, index) => ({
+    index,
+    yes: 0,
+    maybe: 0,
+    no: 0,
+    score: 0,
+  }));
   for (const vote of votes) {
     if (!Array.isArray(vote.answers) || vote.answers.length !== optionCount) continue;
     vote.answers.forEach((answer, i) => {
@@ -23,7 +29,9 @@ export function tallyPoll(optionCount: number, votes: { answers: number[] }[]): 
 /** The time that suits most people: fewest "can't", then most "can", then most "maybe", then earliest. */
 export function bestOption(tallies: OptionTally[]): number | null {
   if (!tallies.length) return null;
-  const sorted = [...tallies].sort((a, b) => a.no - b.no || b.yes - a.yes || b.maybe - a.maybe || a.index - b.index);
+  const sorted = [...tallies].sort(
+    (a, b) => a.no - b.no || b.yes - a.yes || b.maybe - a.maybe || a.index - b.index,
+  );
   const top = sorted[0];
   return top.yes + top.maybe === 0 ? null : top.index;
 }
@@ -42,9 +50,13 @@ export function cleanOptions(isoTimes: string[]): string[] {
   for (const iso of isoTimes) {
     const t = new Date(iso).getTime();
     if (Number.isNaN(t) || seen.has(t)) continue;
-    seen.add(t); out.push(t);
+    seen.add(t);
+    out.push(t);
   }
-  return out.sort((a, b) => a - b).slice(0, MAX_OPTIONS).map((t) => new Date(t).toISOString());
+  return out
+    .sort((a, b) => a - b)
+    .slice(0, MAX_OPTIONS)
+    .map((t) => new Date(t).toISOString());
 }
 
 /** Same instant? Postgres and JS can print the same time differently. */
@@ -56,13 +68,23 @@ export function sameTime(a: string | null | undefined, b: string | null | undefi
 /** "Sat 20 Dec, 7:30 PM" in the reader's own time zone. */
 export function formatSessionTime(iso: string, locale?: string): string {
   const d = new Date(iso);
-  return d.toLocaleString(locale, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleString(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 /** A Google Calendar link for the chosen time (3 hours long by default). */
 export function calendarLink(title: string, iso: string, hours = 3): string {
   const start = new Date(iso);
   const end = new Date(start.getTime() + hours * 3600_000);
-  const f = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const f = (d: Date) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}/, "");
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${f(start)}/${f(end)}`;
 }

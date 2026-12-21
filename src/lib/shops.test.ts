@@ -32,19 +32,38 @@ describe("shops", () => {
     expect(purseCp(null)).toBe(0);
   });
   it("has sane templates", () => {
-    for (const t of SHOP_TEMPLATES) for (const i of t.items) {
-      expect(i.name.length).toBeLessThanOrEqual(120);
-      expect(i.price_cp).toBeGreaterThan(0);
-    }
+    for (const t of SHOP_TEMPLATES)
+      for (const i of t.items) {
+        expect(i.name.length).toBeLessThanOrEqual(120);
+        expect(i.price_cp).toBeGreaterThan(0);
+      }
   });
 });
 
 import { payFromPurse } from "./shops";
 describe("paying from a purse", () => {
   it("matches the server", () => {
-    expect(payFromPurse({ cp: 0, sp: 0, ep: 0, gp: 10, pp: 0 }, 150)).toEqual({ pp: 0, gp: 8, ep: 0, sp: 5, cp: 0 });
-    expect(payFromPurse({ cp: 5, sp: 0, ep: 0, gp: 0, pp: 1 }, 1)).toEqual({ pp: 1, gp: 0, ep: 0, sp: 0, cp: 4 });
-    expect(payFromPurse({ cp: 0, sp: 0, ep: 0, gp: 0, pp: 1 }, 1)).toEqual({ pp: 0, gp: 9, ep: 0, sp: 9, cp: 9 });
+    expect(payFromPurse({ cp: 0, sp: 0, ep: 0, gp: 10, pp: 0 }, 150)).toEqual({
+      pp: 0,
+      gp: 8,
+      ep: 0,
+      sp: 5,
+      cp: 0,
+    });
+    expect(payFromPurse({ cp: 5, sp: 0, ep: 0, gp: 0, pp: 1 }, 1)).toEqual({
+      pp: 1,
+      gp: 0,
+      ep: 0,
+      sp: 0,
+      cp: 4,
+    });
+    expect(payFromPurse({ cp: 0, sp: 0, ep: 0, gp: 0, pp: 1 }, 1)).toEqual({
+      pp: 0,
+      gp: 9,
+      ep: 0,
+      sp: 9,
+      cp: 9,
+    });
     expect(payFromPurse({ cp: 0, sp: 0, ep: 0, gp: 1, pp: 0 }, 101)).toBeNull();
   });
 });

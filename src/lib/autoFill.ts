@@ -5,19 +5,40 @@
 import { buildBackup, type Backup } from "./characterBackup";
 import { computeAverageHP } from "./dnd-data";
 import {
-  ABILITY_KEYS, ABILITY_NAMES, ALL_SKILLS, STANDARD_ARRAY, findBackgroundTemplate, findClassTemplate, findRaceTemplate,
-  slotsFor, type AbilityKey, type BackgroundTemplate, type ClassTemplate, type GearItem, type RaceTemplate, type SpellRef,
+  ABILITY_KEYS,
+  ABILITY_NAMES,
+  ALL_SKILLS,
+  STANDARD_ARRAY,
+  findBackgroundTemplate,
+  findClassTemplate,
+  findRaceTemplate,
+  slotsFor,
+  type AbilityKey,
+  type BackgroundTemplate,
+  type ClassTemplate,
+  type GearItem,
+  type RaceTemplate,
+  type SpellRef,
 } from "./characterRules";
 import { SAVE_LIST, SKILL_LIST, abilityMod, fmtMod, parseLevel, profBonusForLevel } from "./types";
 
 export type Scores = Record<AbilityKey, number>;
 
-export const DEFAULT_SCORES: Scores = { strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10 };
+export const DEFAULT_SCORES: Scores = {
+  strength: 10,
+  dexterity: 10,
+  constitution: 10,
+  intelligence: 10,
+  wisdom: 10,
+  charisma: 10,
+};
 
 /** Place the standard array (15, 14, 13, 12, 10, 8) in the class's order of importance. */
 export function standardArrayFor(t: ClassTemplate): Scores {
   const out = { ...DEFAULT_SCORES };
-  t.priority.forEach((k, i) => { out[k] = STANDARD_ARRAY[i]; });
+  t.priority.forEach((k, i) => {
+    out[k] = STANDARD_ARRAY[i];
+  });
   return out;
 }
 
@@ -27,7 +48,12 @@ export function raceBonuses(race: RaceTemplate | null, t: ClassTemplate | null):
   const out: Partial<Scores> = { ...race.bonuses };
   if (race.flexible) {
     const order = t?.priority ?? ABILITY_KEYS;
-    order.filter((k) => !(k in race.bonuses)).slice(0, race.flexible).forEach((k) => { out[k] = (out[k] ?? 0) + 1; });
+    order
+      .filter((k) => !(k in race.bonuses))
+      .slice(0, race.flexible)
+      .forEach((k) => {
+        out[k] = (out[k] ?? 0) + 1;
+      });
   }
   return out;
 }
@@ -54,7 +80,11 @@ export function skillChoice(t: ClassTemplate, race: RaceTemplate | null) {
 }
 
 /** Good default picks: the class's recommended skills first, never one the character already has. */
-export function defaultSkillPicks(t: ClassTemplate, race: RaceTemplate | null, fixed: string[]): string[] {
+export function defaultSkillPicks(
+  t: ClassTemplate,
+  race: RaceTemplate | null,
+  fixed: string[],
+): string[] {
   const { classCount, options, anyCount } = skillChoice(t, race);
   const have = new Set(fixed);
   const picks: string[] = [];
@@ -71,11 +101,21 @@ export function defaultSkillPicks(t: ClassTemplate, race: RaceTemplate | null, f
 }
 
 /** Keep only picks the player is allowed, up to the limit. */
-export function cleanSkillPicks(t: ClassTemplate, race: RaceTemplate | null, fixed: string[], picks: string[]): string[] {
+export function cleanSkillPicks(
+  t: ClassTemplate,
+  race: RaceTemplate | null,
+  fixed: string[],
+  picks: string[],
+): string[] {
   const { classCount, options, anyCount } = skillChoice(t, race);
   const have = new Set(fixed);
   const fromClass = picks.filter((s) => options.includes(s) && !have.has(s)).slice(0, classCount);
-  const rest = picks.filter((s) => (ALL_SKILLS as readonly string[]).includes(s) && !have.has(s) && !fromClass.includes(s)).slice(0, anyCount);
+  const rest = picks
+    .filter(
+      (s) =>
+        (ALL_SKILLS as readonly string[]).includes(s) && !have.has(s) && !fromClass.includes(s),
+    )
+    .slice(0, anyCount);
   return Array.from(new Set([...fromClass, ...rest]));
 }
 
@@ -89,7 +129,12 @@ export function armorClass(t: ClassTemplate, scores: Scores): number {
   return 10 + dex + (ac.plus ? abilityMod(scores[ac.plus]) : 0) + (ac.shield ? 2 : 0);
 }
 
-export type FilledAttack = { weapon_name: string; attack_bonus: string; damage_dice: string; damage_type: string };
+export type FilledAttack = {
+  weapon_name: string;
+  attack_bonus: string;
+  damage_dice: string;
+  damage_type: string;
+};
 
 export function attacksFor(t: ClassTemplate, scores: Scores, prof: number): FilledAttack[] {
   const str = abilityMod(scores.strength);
@@ -141,7 +186,13 @@ export type AutoFillResult = {
   toolsProf: string;
   equipment: GearItem[];
   attacks: FilledAttack[];
-  spellMeta: { spellcasting_ability: string; spell_save_dc: number; spell_attack_bonus: number; slot_counts: Record<string, number>; slots_used: Record<string, number> } | null;
+  spellMeta: {
+    spellcasting_ability: string;
+    spell_save_dc: number;
+    spell_attack_bonus: number;
+    slot_counts: Record<string, number>;
+    slots_used: Record<string, number>;
+  } | null;
   spells: SpellRef[];
   features: { title: string; description: string }[];
   racialTraits: string;
@@ -150,7 +201,8 @@ export type AutoFillResult = {
   notes: string[];
 };
 
-const joinNonEmpty = (parts: (string | undefined)[], sep = "; ") => parts.filter((p) => p && p.trim()).join(sep);
+const joinNonEmpty = (parts: (string | undefined)[], sep = "; ") =>
+  parts.filter((p) => p && p.trim()).join(sep);
 
 /** Everything the sheet needs for this class, race and background. Null if the class has no starter template. */
 export function buildAutoFill(input: AutoFillInput): AutoFillResult | null {
@@ -163,22 +215,39 @@ export function buildAutoFill(input: AutoFillInput): AutoFillResult | null {
   const level2 = second ? Math.max(0, parseLevel(second) || 0) : 0;
   const prof = profBonusForLevel(Math.min(20, level + level2));
 
-  const baseScores = input.baseScores ? { ...DEFAULT_SCORES, ...input.baseScores } : standardArrayFor(t);
+  const baseScores = input.baseScores
+    ? { ...DEFAULT_SCORES, ...input.baseScores }
+    : standardArrayFor(t);
   const bonuses = raceBonuses(race, t);
   const scores = addBonuses(baseScores, bonuses);
 
   const fixed = fixedSkills(race, bg);
-  const skillPicks = input.skillPicks ? cleanSkillPicks(t, race, fixed, input.skillPicks) : defaultSkillPicks(t, race, fixed);
+  const skillPicks = input.skillPicks
+    ? cleanSkillPicks(t, race, fixed, input.skillPicks)
+    : defaultSkillPicks(t, race, fixed);
   const skills = Array.from(new Set([...fixed, ...skillPicks]));
 
   const con = scores.constitution;
-  const hpMax = Math.max(1, computeAverageHP(`${t.name} ${level}`, second || null, con) + (race?.hpPerLevel ?? 0) * (level + level2));
+  const hpMax = Math.max(
+    1,
+    computeAverageHP(`${t.name} ${level}`, second || null, con) +
+      (race?.hpPerLevel ?? 0) * (level + level2),
+  );
   const wis = abilityMod(scores.wisdom);
 
   const notes: string[] = [];
-  if (!race && input.race.trim()) notes.push(`I don't have bonuses for "${input.race.trim()}" yet, so add its ability bonuses and traits yourself.`);
-  if (second) notes.push(`Only your ${t.name} side is filled in. Add what your second class gives you yourself; hit points already count both.`);
-  if (!bg && input.background.trim()) notes.push(`I don't know the "${input.background.trim()}" background, so add its two skills and gear yourself.`);
+  if (!race && input.race.trim())
+    notes.push(
+      `I don't have bonuses for "${input.race.trim()}" yet, so add its ability bonuses and traits yourself.`,
+    );
+  if (second)
+    notes.push(
+      `Only your ${t.name} side is filled in. Add what your second class gives you yourself; hit points already count both.`,
+    );
+  if (!bg && input.background.trim())
+    notes.push(
+      `I don't know the "${input.background.trim()}" background, so add its two skills and gear yourself.`,
+    );
 
   let spellMeta: AutoFillResult["spellMeta"] = null;
   let spells: SpellRef[] = [];
@@ -196,7 +265,10 @@ export function buildAutoFill(input: AutoFillInput): AutoFillResult | null {
         slots_used: {},
       };
       spells = [...c.cantrips, ...c.spells];
-      if (level >= 3) notes.push("Only cantrips and 1st-level spells are filled in. Add your higher-level spells on the Spells page.");
+      if (level >= 3)
+        notes.push(
+          "Only cantrips and 1st-level spells are filled in. Add your higher-level spells on the Spells page.",
+        );
     } else {
       notes.push(`${t.name}s start casting spells at level 2.`);
     }
@@ -209,9 +281,18 @@ export function buildAutoFill(input: AutoFillInput): AutoFillResult | null {
   if (bg) features.push({ title: `${bg.name}: background`, description: bg.feature });
 
   return {
-    template: t, race, background: bg, level, baseScores, bonuses, scores, prof,
+    template: t,
+    race,
+    background: bg,
+    level,
+    baseScores,
+    bonuses,
+    scores,
+    prof,
     saves: [...t.saves],
-    fixedSkills: fixed, skillPicks, skills,
+    fixedSkills: fixed,
+    skillPicks,
+    skills,
     hpMax,
     ac: armorClass(t, scores),
     speed: race?.speed ?? 30,
@@ -224,7 +305,8 @@ export function buildAutoFill(input: AutoFillInput): AutoFillResult | null {
     toolsProf: joinNonEmpty([t.tools, bg?.tools]),
     equipment: t.equipment.map((g) => ({ ...g })),
     attacks: attacksFor(t, scores, prof),
-    spellMeta, spells,
+    spellMeta,
+    spells,
     features,
     racialTraits: race?.traits ?? "",
     gold: bg?.gold ?? 10,
@@ -234,17 +316,32 @@ export function buildAutoFill(input: AutoFillInput): AutoFillResult | null {
 
 /** Saving throw and skill rows for the sheet, with modifiers worked out. */
 export function skillRows(scores: Scores, prof: number, saves: AbilityKey[], skills: string[]) {
-  const row = (name: string, kind: "save" | "skill", ability: AbilityKey, proficient: boolean) =>
-    ({ name, kind, proficient, modifier: abilityMod(scores[ability]) + (proficient ? prof : 0) });
+  const row = (name: string, kind: "save" | "skill", ability: AbilityKey, proficient: boolean) => ({
+    name,
+    kind,
+    proficient,
+    modifier: abilityMod(scores[ability]) + (proficient ? prof : 0),
+  });
   return [
-    ...SAVE_LIST.map((s) => row(s.name, "save", s.ability as AbilityKey, saves.includes(s.ability as AbilityKey))),
-    ...SKILL_LIST.map((s) => row(s.name, "skill", s.ability as AbilityKey, skills.includes(s.name))),
+    ...SAVE_LIST.map((s) =>
+      row(s.name, "save", s.ability as AbilityKey, saves.includes(s.ability as AbilityKey)),
+    ),
+    ...SKILL_LIST.map((s) =>
+      row(s.name, "skill", s.ability as AbilityKey, skills.includes(s.name)),
+    ),
   ];
 }
 
 export type WizardBasics = {
-  name: string; subtitle: string; classLevel: string; classLevel2: string; race: string;
-  alignment: string; background: string; backstory: string; aiGenerated: boolean;
+  name: string;
+  subtitle: string;
+  classLevel: string;
+  classLevel2: string;
+  race: string;
+  alignment: string;
+  background: string;
+  backstory: string;
+  aiGenerated: boolean;
 };
 
 /**
@@ -257,9 +354,13 @@ export function wizardBackup(b: WizardBasics, scores: Scores, fill: AutoFillResu
   const prof = fill?.prof ?? profBonusForLevel(level);
   const character: Record<string, unknown> = {
     character_type: "player",
-    name: b.name.trim(), subtitle: b.subtitle, class_level: b.classLevel,
+    name: b.name.trim(),
+    subtitle: b.subtitle,
+    class_level: b.classLevel,
     class_level_2: b.classLevel2.trim() || null,
-    race: b.race, alignment: b.alignment, background: b.background,
+    race: b.race,
+    alignment: b.alignment,
+    background: b.background,
     backstory: b.backstory,
     proficiency_bonus: prof,
     passive_perception: 10 + abilityMod(scores.wisdom),
@@ -267,10 +368,18 @@ export function wizardBackup(b: WizardBasics, scores: Scores, fill: AutoFillResu
   if (fill) {
     Object.assign(character, {
       passive_perception: fill.passivePerception,
-      hp_max: fill.hpMax, hp_current: fill.hpMax,
-      armor_class: fill.ac, speed: fill.speed, initiative: fill.initiative, hit_dice: fill.hitDice,
-      languages: fill.languages, armor_prof: fill.armorProf, weapons_prof: fill.weaponsProf, tools_prof: fill.toolsProf,
-      features: fill.features, racial_traits: fill.racialTraits,
+      hp_max: fill.hpMax,
+      hp_current: fill.hpMax,
+      armor_class: fill.ac,
+      speed: fill.speed,
+      initiative: fill.initiative,
+      hit_dice: fill.hitDice,
+      languages: fill.languages,
+      armor_prof: fill.armorProf,
+      weapons_prof: fill.weaponsProf,
+      tools_prof: fill.toolsProf,
+      features: fill.features,
+      racial_traits: fill.racialTraits,
     });
   }
   const backup = buildBackup({
@@ -282,8 +391,17 @@ export function wizardBackup(b: WizardBasics, scores: Scores, fill: AutoFillResu
     free_notes: {},
     skills: fill ? skillRows(scores, fill.prof, fill.saves, fill.skills) : [],
     attacks: fill?.attacks ?? [],
-    spells: (fill?.spells ?? []).map((s) => ({ ...s, spell_level: s.level, upcast_note: s.upcast_note ?? "" })),
-    equipment: (fill?.equipment ?? []).map((g) => ({ name: g.name, emoji_icon: g.emoji, quantity: g.quantity, weight: g.weight })),
+    spells: (fill?.spells ?? []).map((s) => ({
+      ...s,
+      spell_level: s.level,
+      upcast_note: s.upcast_note ?? "",
+    })),
+    equipment: (fill?.equipment ?? []).map((g) => ({
+      name: g.name,
+      emoji_icon: g.emoji,
+      quantity: g.quantity,
+      weight: g.weight,
+    })),
   });
   // buildBackup only copies known columns; ai_generated isn't a backup column, so the wizard sets it after.
   return backup;

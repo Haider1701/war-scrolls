@@ -27,7 +27,11 @@ async function readFormFields(bytes: ArrayBuffer): Promise<Fields> {
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
   const out: Fields = {};
   let form: any;
-  try { form = doc.getForm(); } catch { return out; }
+  try {
+    form = doc.getForm();
+  } catch {
+    return out;
+  }
   for (const f of form.getFields()) {
     const name = norm(f.getName());
     try {
@@ -37,14 +41,18 @@ async function readFormFields(bytes: ArrayBuffer): Promise<Fields> {
       } else if (typeof f.isChecked === "function") {
         out[name] = f.isChecked() ? "on" : "";
       }
-    } catch { /* unsupported field type */ }
+    } catch {
+      /* unsupported field type */
+    }
   }
   return out;
 }
 
 async function readText(bytes: ArrayBuffer): Promise<string> {
   const pdfjs: any = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+  pdfjs.GlobalWorkerOptions.workerSrc = (
+    await import("pdfjs-dist/build/pdf.worker.min.mjs?url")
+  ).default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
   let text = "";
   for (let i = 1; i <= doc.numPages; i++) {
@@ -120,7 +128,9 @@ export async function importCharacterPdf(file: File, character: Character): Prom
 
   const applied: string[] = [];
   const missing: string[] = [];
-  const track = (label: string, ok: boolean) => { (ok ? applied : missing).push(label); };
+  const track = (label: string, ok: boolean) => {
+    (ok ? applied : missing).push(label);
+  };
 
   const id = character.id;
   const f = fields;
@@ -166,8 +176,12 @@ export async function importCharacterPdf(file: File, character: Character): Prom
   set("racial_traits", pick(f, "Features and Traits"), "Features & traits");
   set("feats", pick(f, "Feat+Traits", "FeaturesTraits"), "Feats");
   set("magic_items", pick(f, "Treasure"), "Treasure / magic items");
-  const dsSucc = ["Check Box 12", "Check Box 13", "Check Box 14"].filter((k) => pick(f, k) === "on").length;
-  const dsFail = ["Check Box 15", "Check Box 16", "Check Box 17"].filter((k) => pick(f, k) === "on").length;
+  const dsSucc = ["Check Box 12", "Check Box 13", "Check Box 14"].filter(
+    (k) => pick(f, k) === "on",
+  ).length;
+  const dsFail = ["Check Box 15", "Check Box 16", "Check Box 17"].filter(
+    (k) => pick(f, k) === "on",
+  ).length;
   if (dsSucc) charPatch.death_save_successes = dsSucc;
   if (dsFail) charPatch.death_save_failures = dsFail;
 
@@ -175,8 +189,12 @@ export async function importCharacterPdf(file: File, character: Character): Prom
 
   // ---- Ability scores ----
   const abilityMap: Record<string, string> = {
-    strength: "STR", dexterity: "DEX", constitution: "CON",
-    intelligence: "INT", wisdom: "WIS", charisma: "CHA",
+    strength: "STR",
+    dexterity: "DEX",
+    constitution: "CON",
+    intelligence: "INT",
+    wisdom: "WIS",
+    charisma: "CHA",
   };
   const scores: Record<string, number> = {};
   let anyScore = false;
@@ -188,32 +206,60 @@ export async function importCharacterPdf(file: File, character: Character): Prom
   track("Ability scores", anyScore);
   if (anyScore) {
     // Same limits as the sheet and the database: players stop at 20 below level 20.
-    const cap = character.character_type === "npc" || level >= 20 ? SCORE_CEILING : PLAYER_SCORE_CAP;
+    const cap =
+      character.character_type === "npc" || level >= 20 ? SCORE_CEILING : PLAYER_SCORE_CAP;
     Object.assign(scores, limitScores(scores, cap));
-    const existing = (await db.from("ability_scores").select("id").eq("character_id", id).maybeSingle()).data;
+    const existing = (
+      await db.from("ability_scores").select("id").eq("character_id", id).maybeSingle()
+    ).data;
     if (existing) await db.from("ability_scores").update(scores).eq("character_id", id);
     else await db.from("ability_scores").insert({ character_id: id, ...scores });
   }
 
   // ---- Saves & skills ----
   const skillFieldNames: Record<string, string[]> = {
-    Acrobatics: ["Acrobatics"], "Animal Handling": ["Animal"], Arcana: ["Arcana"], Athletics: ["Athletics"],
-    Deception: ["Deception "], History: ["History "], Insight: ["Insight"], Intimidation: ["Intimidation"],
-    Investigation: ["Investigation "], Medicine: ["Medicine"], Nature: ["Nature"], Perception: ["Perception "],
-    Performance: ["Performance"], Persuasion: ["Persuasion"], Religion: ["Religion"],
-    "Sleight of Hand": ["SleightofHand"], Stealth: ["Stealth "], Survival: ["Survival"],
+    Acrobatics: ["Acrobatics"],
+    "Animal Handling": ["Animal"],
+    Arcana: ["Arcana"],
+    Athletics: ["Athletics"],
+    Deception: ["Deception "],
+    History: ["History "],
+    Insight: ["Insight"],
+    Intimidation: ["Intimidation"],
+    Investigation: ["Investigation "],
+    Medicine: ["Medicine"],
+    Nature: ["Nature"],
+    Perception: ["Perception "],
+    Performance: ["Performance"],
+    Persuasion: ["Persuasion"],
+    Religion: ["Religion"],
+    "Sleight of Hand": ["SleightofHand"],
+    Stealth: ["Stealth "],
+    Survival: ["Survival"],
   };
   const rows: any[] = [];
   let anySkill = false;
   for (const s of SAVE_LIST) {
     const raw = pick(f, `ST ${s.name}`);
     if (raw) anySkill = true;
-    rows.push({ character_id: id, name: s.name, kind: "save", modifier: num(raw, 0), proficient: /^\+/.test(raw) && num(raw, 0) > 0 });
+    rows.push({
+      character_id: id,
+      name: s.name,
+      kind: "save",
+      modifier: num(raw, 0),
+      proficient: /^\+/.test(raw) && num(raw, 0) > 0,
+    });
   }
   for (const s of SKILL_LIST) {
     const raw = pick(f, ...(skillFieldNames[s.name] ?? [s.name]));
     if (raw) anySkill = true;
-    rows.push({ character_id: id, name: s.name, kind: "skill", modifier: num(raw, 0), proficient: false });
+    rows.push({
+      character_id: id,
+      name: s.name,
+      kind: "skill",
+      modifier: num(raw, 0),
+      proficient: false,
+    });
   }
   track("Saving throws & skills", anySkill);
   if (anySkill) {
@@ -233,9 +279,20 @@ export async function importCharacterPdf(file: File, character: Character): Prom
     if (!wn) continue;
     const dmg = pick(f, ...d);
     attacks.push({
-      character_id: id, weapon_name: wn, attack_bonus: pick(f, ...b),
-      damage_dice: dmg.replace(/\s*(slashing|piercing|bludgeoning|fire|cold|radiant|necrotic|force|thunder|acid|poison|psychic|lightning).*/i, "").trim() || dmg,
-      damage_type: (dmg.match(/(slashing|piercing|bludgeoning|fire|cold|radiant|necrotic|force|thunder|acid|poison|psychic|lightning)/i)?.[1] ?? ""),
+      character_id: id,
+      weapon_name: wn,
+      attack_bonus: pick(f, ...b),
+      damage_dice:
+        dmg
+          .replace(
+            /\s*(slashing|piercing|bludgeoning|fire|cold|radiant|necrotic|force|thunder|acid|poison|psychic|lightning).*/i,
+            "",
+          )
+          .trim() || dmg,
+      damage_type:
+        dmg.match(
+          /(slashing|piercing|bludgeoning|fire|cold|radiant|necrotic|force|thunder|acid|poison|psychic|lightning)/i,
+        )?.[1] ?? "",
     });
   }
   track("Weapons & attacks", attacks.length > 0);
@@ -245,11 +302,18 @@ export async function importCharacterPdf(file: File, character: Character): Prom
   }
 
   // ---- Currency ----
-  const coin = { cp: num(pick(f, "CP")), sp: num(pick(f, "SP")), ep: num(pick(f, "EP")), gp: num(pick(f, "GP")), pp: num(pick(f, "PP")) };
+  const coin = {
+    cp: num(pick(f, "CP")),
+    sp: num(pick(f, "SP")),
+    ep: num(pick(f, "EP")),
+    gp: num(pick(f, "GP")),
+    pp: num(pick(f, "PP")),
+  };
   const anyCoin = Object.values(coin).some((v) => v > 0);
   track("Coin purse", anyCoin);
   if (anyCoin) {
-    const existing = (await db.from("currency").select("id").eq("character_id", id).maybeSingle()).data;
+    const existing = (await db.from("currency").select("id").eq("character_id", id).maybeSingle())
+      .data;
     if (existing) await db.from("currency").update(coin).eq("character_id", id);
     else await db.from("currency").insert({ character_id: id, ...coin });
   }
@@ -283,7 +347,8 @@ export async function importCharacterPdf(file: File, character: Character): Prom
   const anyTrait = Object.values(traits).some(Boolean);
   track("Personality, ideals, bonds & flaws", anyTrait);
   if (anyTrait) {
-    const existing = (await db.from("traits").select("id").eq("character_id", id).maybeSingle()).data;
+    const existing = (await db.from("traits").select("id").eq("character_id", id).maybeSingle())
+      .data;
     if (existing) await db.from("traits").update(traits).eq("character_id", id);
     else await db.from("traits").insert({ character_id: id, ...traits });
   }
@@ -298,9 +363,16 @@ export async function importCharacterPdf(file: File, character: Character): Prom
     const value = f[key];
     if (!value || value.length < 2) continue;
     spellRows.push({
-      character_id: id, spell_level: lvl, name: value.slice(0, 120),
-      school: "", casting_time: "", range: "", components: "", duration: "",
-      description: "", upcast_note: "",
+      character_id: id,
+      spell_level: lvl,
+      name: value.slice(0, 120),
+      school: "",
+      casting_time: "",
+      range: "",
+      components: "",
+      duration: "",
+      description: "",
+      upcast_note: "",
     });
   }
   track("Spell list", spellRows.length > 0);
@@ -309,12 +381,18 @@ export async function importCharacterPdf(file: File, character: Character): Prom
     await db.from("spells").insert(spellRows);
   }
 
-  const spellAbility = pick(f, "Spellcasting Ability 2", "SpellcastingAbility 2", "Spellcasting Class 2");
+  const spellAbility = pick(
+    f,
+    "Spellcasting Ability 2",
+    "SpellcastingAbility 2",
+    "Spellcasting Class 2",
+  );
   const dc = num(pick(f, "SpellSaveDC  2", "SpellSaveDC 2", "SpellSaveDC"), 0);
   const atk = num(pick(f, "SpellAtkBonus 2", "SpellAtkBonus"), 0);
   if (spellAbility || dc || atk) {
     const meta = { spellcasting_ability: spellAbility, spell_save_dc: dc, spell_attack_bonus: atk };
-    const existing = (await db.from("spell_meta").select("id").eq("character_id", id).maybeSingle()).data;
+    const existing = (await db.from("spell_meta").select("id").eq("character_id", id).maybeSingle())
+      .data;
     if (existing) await db.from("spell_meta").update(meta).eq("character_id", id);
     else await db.from("spell_meta").insert({ character_id: id, ...meta });
     applied.push("Spellcasting stats");

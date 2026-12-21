@@ -16,6 +16,7 @@ import {
   type MapObject,
 } from "./mapObjects";
 import { drawTiles, newTiles, TILE_GROUPS, TILE_TYPES, tileGroup } from "./battleTiles";
+import { REPAINTED } from "./mapObjectsMore";
 
 /** A pretend canvas that accepts every drawing call, so drawings can run in tests. */
 function fakeCtx(): CanvasRenderingContext2D {
@@ -77,6 +78,33 @@ describe("map objects", () => {
         OBJECT_DEFS.some((d) => d.category === c.id),
         c.id,
       ).toBe(true);
+  });
+
+  it("has the second set: houses, churches, walls, ponds, lava and monsters", () => {
+    for (const want of [
+      "stone_house",
+      "timber_house",
+      "manor",
+      "chapel",
+      "cathedral",
+      "keep",
+      "stone_wall_long",
+      "palisade",
+      "pond",
+      "lava_pool",
+      "stone_well",
+      "grass_patch",
+      "willow",
+      "m_dragon",
+      "m_skeleton",
+      "m_vampire",
+      "m_living_scarecrow",
+    ])
+      expect(objectDef(want), want).toBeTruthy();
+    for (const id of Object.keys(REPAINTED)) expect(objectDef(id), id).toBeTruthy();
+    expect(searchObjects("", "monsters").length).toBeGreaterThanOrEqual(20);
+    expect(searchObjects("church").map((d) => d.id)).toContain("chapel");
+    expect(OBJECT_DEFS.length).toBeGreaterThanOrEqual(170);
   });
 
   it("draws every object, turned every way, without errors", () => {

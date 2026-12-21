@@ -6,7 +6,9 @@ const db = supabase as any;
 /** Private bucket → resolve a temporary display URL for a map image. */
 export async function resolveMapUrl(map: CampaignMap): Promise<string> {
   if (map.storage_path) {
-    const { data } = await supabase.storage.from("campaign-maps").createSignedUrl(map.storage_path, 60 * 60);
+    const { data } = await supabase.storage
+      .from("campaign-maps")
+      .createSignedUrl(map.storage_path, 60 * 60);
     if (data?.signedUrl) return data.signedUrl;
   }
   return map.image_url;
@@ -31,7 +33,10 @@ export async function listPins(mapId: string): Promise<MapPin[]> {
 }
 
 export async function renameMap(mapId: string, name: string) {
-  await db.from("campaign_maps").update({ name: name.trim() || "Untitled Map" }).eq("id", mapId);
+  await db
+    .from("campaign_maps")
+    .update({ name: name.trim() || "Untitled Map" })
+    .eq("id", mapId);
 }
 
 export async function setActiveMap(campaignId: string, mapId: string) {
@@ -46,21 +51,34 @@ export async function uploadMap(
   file: File,
   name: string,
 ): Promise<{ error?: string; map?: CampaignMap }> {
-  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) return { error: "Use a JPG, PNG or WEBP image." };
+  if (!/^image\/(png|jpe?g|webp)$/.test(file.type))
+    return { error: "Use a JPG, PNG or WEBP image." };
   if (file.size > MAX_MAP_BYTES) return { error: "Map image must be under 10 MB." };
 
   const dims = await new Promise<{ w: number; h: number }>((resolve) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => { resolve({ w: img.naturalWidth, h: img.naturalHeight }); URL.revokeObjectURL(url); };
-    img.onerror = () => { resolve({ w: 0, h: 0 }); URL.revokeObjectURL(url); };
+    img.onload = () => {
+      resolve({ w: img.naturalWidth, h: img.naturalHeight });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      resolve({ w: 0, h: 0 });
+      URL.revokeObjectURL(url);
+    };
     img.src = url;
   });
 
   // Path MUST start with the campaign id — storage rules check that folder.
-  const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "_").slice(-80) || "map.png";
+  const safeName =
+    file.name
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, "_")
+      .slice(-80) || "map.png";
   const path = `${campaignId}/${Date.now()}_${safeName}`;
-  const up = await supabase.storage.from("campaign-maps").upload(path, file, { contentType: file.type, upsert: false });
+  const up = await supabase.storage
+    .from("campaign-maps")
+    .upload(path, file, { contentType: file.type, upsert: false });
   if (up.error) {
     const msg = /row-level security/i.test(up.error.message)
       ? "Upload blocked — only this campaign's DM can upload maps."
@@ -92,9 +110,16 @@ export async function deleteMap(map: CampaignMap) {
 }
 
 /** DM: move the party marker on a map (percent of the image). */
-export async function setPartySpot(mapId: string, x: number, y: number): Promise<{ error?: unknown }> {
+export async function setPartySpot(
+  mapId: string,
+  x: number,
+  y: number,
+): Promise<{ error?: unknown }> {
   const clampPct = (n: number) => Math.round(Math.max(0, Math.min(100, n)) * 100) / 100;
-  const { error } = await db.from("campaign_maps").update({ party_x: clampPct(x), party_y: clampPct(y) }).eq("id", mapId);
+  const { error } = await db
+    .from("campaign_maps")
+    .update({ party_x: clampPct(x), party_y: clampPct(y) })
+    .eq("id", mapId);
   return { error: error ?? undefined };
 }
 
@@ -106,6 +131,9 @@ export async function setPartyLabel(mapId: string, label: string): Promise<{ err
 
 /** DM: take the party marker off a map. */
 export async function clearPartySpot(mapId: string): Promise<{ error?: unknown }> {
-  const { error } = await db.from("campaign_maps").update({ party_x: null, party_y: null, party_label: "" }).eq("id", mapId);
+  const { error } = await db
+    .from("campaign_maps")
+    .update({ party_x: null, party_y: null, party_label: "" })
+    .eq("id", mapId);
   return { error: error ?? undefined };
 }

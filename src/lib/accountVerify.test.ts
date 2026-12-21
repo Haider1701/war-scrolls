@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { accountIsVerified, decodeJwtPayload, gateFromCheck, sessionProvesEmail } from "./accountVerify";
+import {
+  accountIsVerified,
+  decodeJwtPayload,
+  gateFromCheck,
+  sessionProvesEmail,
+} from "./accountVerify";
 
 function jwt(claims: unknown) {
   const enc = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -8,7 +13,10 @@ function jwt(claims: unknown) {
 
 describe("decodeJwtPayload", () => {
   it("reads the claims", () => {
-    expect(decodeJwtPayload(jwt({ sub: "u1", amr: [{ method: "otp" }] }))).toEqual({ sub: "u1", amr: [{ method: "otp" }] });
+    expect(decodeJwtPayload(jwt({ sub: "u1", amr: [{ method: "otp" }] }))).toEqual({
+      sub: "u1",
+      amr: [{ method: "otp" }],
+    });
   });
   it("handles non-ASCII text", () => {
     expect(decodeJwtPayload(jwt({ name: "José ✨" }))?.["name"]).toBe("José ✨");
@@ -42,13 +50,20 @@ describe("gateFromCheck", () => {
     expect(gateFromCheck(false, null)).toBe("verify");
   });
   it("stays open while the database update isn't applied", () => {
-    expect(gateFromCheck(null, { message: "function public.is_verified_account() does not exist" })).toBe("open");
+    expect(
+      gateFromCheck(null, { message: "function public.is_verified_account() does not exist" }),
+    ).toBe("open");
     expect(gateFromCheck(undefined, null)).toBe("open");
   });
 });
 
 describe("accountIsVerified (server routes)", () => {
-  const client = (data: unknown, error: unknown = null) => ({ rpc: async (fn: string) => { expect(fn).toBe("is_verified_account"); return { data, error }; } });
+  const client = (data: unknown, error: unknown = null) => ({
+    rpc: async (fn: string) => {
+      expect(fn).toBe("is_verified_account");
+      return { data, error };
+    },
+  });
   it("blocks only accounts the database says are unverified", async () => {
     expect(await accountIsVerified(client(true))).toBe(true);
     expect(await accountIsVerified(client(false))).toBe(false);

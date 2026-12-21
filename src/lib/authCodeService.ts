@@ -29,7 +29,13 @@ export interface AuthCodeDeps {
   updateUser(id: string, attrs: { password?: string; confirm?: boolean }): Promise<void>;
   /** Adds the account to the app's verified list (it can then use the app). */
   markVerified(id: string): Promise<void>;
-  insertCode(row: { email: string; purpose: Purpose; code_hash: string; expires_at: string; ip: string | null }): Promise<void>;
+  insertCode(row: {
+    email: string;
+    purpose: Purpose;
+    code_hash: string;
+    expires_at: string;
+    ip: string | null;
+  }): Promise<void>;
   latestCode(email: string, purpose: Purpose): Promise<CodeRow | null>;
   setAttempts(id: string, attempts: number): Promise<void>;
   consumeCodes(email: string, purpose: Purpose): Promise<void>;
@@ -61,9 +67,20 @@ export function makeCode(randomInt: (max: number) => number): string {
 }
 
 /** HMAC of the code tied to its email and purpose, so stored hashes can't be reused. */
-export async function hashCode(secret: string, email: string, purpose: Purpose, code: string): Promise<string> {
+export async function hashCode(
+  secret: string,
+  email: string,
+  purpose: Purpose,
+  code: string,
+): Promise<string> {
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${purpose}:${email}:${code}`));
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -75,8 +92,14 @@ function sameHash(a: string, b: string): boolean {
   return diff === 0;
 }
 
-const ok = (body: Record<string, unknown> = {}): Result => ({ status: 200, body: { ok: true, ...body } });
-const fail = (status: number, error: string, extra: Record<string, unknown> = {}): Result => ({ status, body: { error, ...extra } });
+const ok = (body: Record<string, unknown> = {}): Result => ({
+  status: 200,
+  body: { ok: true, ...body },
+});
+const fail = (status: number, error: string, extra: Record<string, unknown> = {}): Result => ({
+  status,
+  body: { error, ...extra },
+});
 
 const WRONG_CODE = "That code is wrong or has expired. Check the newest email, or send a new code.";
 
@@ -87,18 +110,27 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     const last = await deps.lastSentAt(email, purpose);
     if (last) {
       const wait = RESEND_WAIT_MS - (now - Date.parse(last));
-      if (wait > 0) return fail(429, `Wait ${Math.ceil(wait / 1000)} seconds before asking for another code.`, { retryAfter: Math.ceil(wait / 1000) });
+      if (wait > 0)
+        return fail(429, `Wait ${Math.ceil(wait / 1000)} seconds before asking for another code.`, {
+          retryAfter: Math.ceil(wait / 1000),
+        });
     }
     const hourAgo = new Date(now - 60 * 60 * 1000).toISOString();
     if ((await deps.countSince("email", email, hourAgo)) >= MAX_PER_EMAIL_HOUR) {
-      return fail(429, "Too many codes were sent to this email. Try again in an hour.", { retryAfter: 3600 });
+      return fail(429, "Too many codes were sent to this email. Try again in an hour.", {
+        retryAfter: 3600,
+      });
     }
     if (ip && (await deps.countSince("ip", ip, hourAgo)) >= MAX_PER_IP_HOUR) {
-      return fail(429, "Too many codes were sent from this network. Try again in an hour.", { retryAfter: 3600 });
+      return fail(429, "Too many codes were sent from this network. Try again in an hour.", {
+        retryAfter: 3600,
+      });
     }
     const code = makeCode(deps.randomInt);
     await deps.insertCode({
-      email, purpose, ip,
+      email,
+      purpose,
+      ip,
       code_hash: await hashCode(deps.secret, email, purpose, code),
       expires_at: new Date(now + CODE_TTL_MS).toISOString(),
     });
@@ -112,7 +144,8 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     if (!email) return fail(400, "Enter a valid email address.");
     if (!validPassword(password)) return fail(400, "Password must be 6 to 72 characters.");
     const user = await deps.findUser(email);
-    if (user?.confirmed) return fail(409, "An account with that email already exists. Try signing in.");
+    if (user?.confirmed)
+      return fail(409, "An account with that email already exists. Try signing in.");
     // An unverified account can't be used yet, so the newest sign-up sets its password.
     if (user) await deps.updateUser(user.id, { password });
     else await deps.createUser(email, password);
@@ -131,16 +164,27 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
   }
 
   /** Checks a code. Sign-up: marks the email verified. Reset: sets the new password. */
-  async function verify(rawEmail: unknown, purpose: unknown, rawCode: unknown, password: unknown): Promise<Result> {
+  async function verify(
+    rawEmail: unknown,
+    purpose: unknown,
+    rawCode: unknown,
+    password: unknown,
+  ): Promise<Result> {
     const email = normalizeEmail(rawEmail);
     if (!email) return fail(400, "Enter a valid email address.");
     if (purpose !== "signup" && purpose !== "recovery") return fail(400, "Unknown request.");
     const code = typeof rawCode === "string" ? rawCode.replace(/\D/g, "") : "";
     if (code.length !== 6) return fail(400, "Enter the 6-digit code from the email.");
-    if (purpose === "recovery" && !validPassword(password)) return fail(400, "Password must be 6 to 72 characters.");
+    if (purpose === "recovery" && !validPassword(password))
+      return fail(400, "Password must be 6 to 72 characters.");
 
     const row = await deps.latestCode(email, purpose);
-    if (!row || row.consumed_at || Date.parse(row.expires_at) <= deps.now() || row.attempts >= MAX_ATTEMPTS) {
+    if (
+      !row ||
+      row.consumed_at ||
+      Date.parse(row.expires_at) <= deps.now() ||
+      row.attempts >= MAX_ATTEMPTS
+    ) {
       return fail(400, WRONG_CODE);
     }
     const expected = await hashCode(deps.secret, email, purpose, code);
@@ -156,7 +200,11 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     await deps.consumeCodes(email, purpose);
     // A reset code also proves the player owns the email, so it verifies it too.
     if (purpose === "signup") await deps.updateUser(user.id, { confirm: true });
-    else await deps.updateUser(user.id, { password: password as string, confirm: !user.confirmed || undefined });
+    else
+      await deps.updateUser(user.id, {
+        password: password as string,
+        confirm: !user.confirmed || undefined,
+      });
     // Either code proves the player owns the email.
     if (!user.confirmed) await deps.markVerified(user.id);
     return ok();

@@ -26,7 +26,9 @@ describe("findEntryScript", () => {
 
 describe("isNewBuild", () => {
   it("is false for the same build", () => {
-    expect(isNewBuild("/assets/index-a.js", "https://war-scrolls.lovable.app/assets/index-a.js")).toBe(false);
+    expect(
+      isNewBuild("/assets/index-a.js", "https://war-scrolls.lovable.app/assets/index-a.js"),
+    ).toBe(false);
   });
   it("is true when the server links another build", () => {
     expect(isNewBuild("/assets/index-a.js", "/assets/index-b.js")).toBe(true);

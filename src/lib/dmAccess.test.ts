@@ -19,10 +19,14 @@ describe("campaignErrorMessage", () => {
     expect(campaignErrorMessage({ message: "TypeError: Failed to fetch" })).toContain("offline");
   });
   test("permission", () => {
-    expect(campaignErrorMessage({ message: "new row violates row-level security policy" })).toContain("Sign in again");
+    expect(
+      campaignErrorMessage({ message: "new row violates row-level security policy" }),
+    ).toContain("Sign in again");
   });
   test("other errors stay friendly and never echo the raw message", () => {
-    const m = campaignErrorMessage({ message: "duplicate key value violates unique constraint campaigns_pkey" });
+    const m = campaignErrorMessage({
+      message: "duplicate key value violates unique constraint campaigns_pkey",
+    });
     expect(m).toBe("The campaign couldn't be saved. Please try again.");
   });
   test("empty error", () => {

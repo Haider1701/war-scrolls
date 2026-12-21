@@ -69,7 +69,11 @@ function writePending(keys: Set<string>) {
 
 function missingTable(err: { code?: string; message?: string } | null | undefined) {
   const m = err?.message ?? "";
-  return err?.code === "42P01" || err?.code === "PGRST205" || (/user_state/.test(m) && /not find|does not exist/.test(m));
+  return (
+    err?.code === "42P01" ||
+    err?.code === "PGRST205" ||
+    (/user_state/.test(m) && /not find|does not exist/.test(m))
+  );
 }
 
 /** Same as localStorage.getItem. */
@@ -108,13 +112,15 @@ export async function flush(): Promise<void> {
   if (!userId || disabled) return;
   const pending = readPending();
   if (!pending.size) return;
-  const rows: { user_id: string; scope: string; key: string; value: string; updated_at: string }[] = [];
+  const rows: { user_id: string; scope: string; key: string; value: string; updated_at: string }[] =
+    [];
   const now = new Date().toISOString();
   const gone: string[] = [];
   for (const key of pending) {
     const v = getItem(key);
     if (v == null) gone.push(key);
-    else if (v.length <= MAX_VALUE) rows.push({ user_id: userId, scope: SCOPE, key, value: v, updated_at: now });
+    else if (v.length <= MAX_VALUE)
+      rows.push({ user_id: userId, scope: SCOPE, key, value: v, updated_at: now });
   }
   const sentFor = userId;
   const db = await client();

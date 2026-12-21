@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { classLevelOrOne, levelUpSkillModifier, recalcSkillModifier, recalcSpellNumbers, setClassLevel } from "./levelUpMath";
+import {
+  classLevelOrOne,
+  levelUpSkillModifier,
+  recalcSkillModifier,
+  recalcSpellNumbers,
+  setClassLevel,
+} from "./levelUpMath";
 import { profBonusForLevel } from "./types";
 
 describe("level up recalculation", () => {
   it("proficiency rises to +3 at level 5", () => expect(profBonusForLevel(5)).toBe(3));
   it("proficient skill adds prof", () => expect(recalcSkillModifier(16, true, 3)).toBe(6));
-  it("non-proficient skill is ability mod only", () => expect(recalcSkillModifier(16, false, 3)).toBe(3));
+  it("non-proficient skill is ability mod only", () =>
+    expect(recalcSkillModifier(16, false, 3)).toBe(3));
   it("spell DC and attack", () => expect(recalcSpellNumbers(18, 3)).toEqual({ dc: 15, attack: 7 }));
 });
 
@@ -18,7 +25,9 @@ describe("level up keeps skill bonuses", () => {
   it("custom bonus on a non-proficient skill is kept", () =>
     expect(levelUpSkillModifier({ ...base, oldModifier: 3, proficient: false })).toBe(3));
   it("ability increase flows through", () =>
-    expect(levelUpSkillModifier({ ...base, newScore: 16, oldModifier: 4, proficient: true })).toBe(6));
+    expect(levelUpSkillModifier({ ...base, newScore: 16, oldModifier: 4, proficient: true })).toBe(
+      6,
+    ));
 });
 
 describe("class strings with no number", () => {

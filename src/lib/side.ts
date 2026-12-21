@@ -13,12 +13,20 @@ export function parseSide(v: unknown): Side {
 
 export function readSide(): Side {
   if (typeof window === "undefined") return "player";
-  try { return parseSide(window.localStorage.getItem(KEY)); } catch { return "player"; }
+  try {
+    return parseSide(window.localStorage.getItem(KEY));
+  } catch {
+    return "player";
+  }
 }
 
 /** Switch sides from anywhere; the app shell listens and changes screen. */
 export function openSide(side: Side) {
   if (typeof window === "undefined") return;
-  try { window.localStorage.setItem(KEY, side); } catch { /* private mode */ }
+  try {
+    window.localStorage.setItem(KEY, side);
+  } catch {
+    /* private mode */
+  }
   window.dispatchEvent(new CustomEvent<Side>(SIDE_EVENT, { detail: side }));
 }

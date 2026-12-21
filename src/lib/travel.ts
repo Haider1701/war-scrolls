@@ -2,7 +2,15 @@
 import { rollDie, type Rng } from "./lootRoller";
 
 export type Pace = "fast" | "normal" | "slow";
-export type Terrain = "road" | "grassland" | "forest" | "hills" | "mountains" | "swamp" | "desert" | "arctic";
+export type Terrain =
+  | "road"
+  | "grassland"
+  | "forest"
+  | "hills"
+  | "mountains"
+  | "swamp"
+  | "desert"
+  | "arctic";
 
 /** Miles in a normal 8-hour travel day. */
 export const PACE_MILES_PER_DAY: Record<Pace, number> = { fast: 30, normal: 24, slow: 18 };
@@ -11,16 +19,17 @@ export const PACE_NOTE: Record<Pace, string> = {
   normal: "No change",
   slow: "Can move stealthily",
 };
-export const TERRAINS: { id: Terrain; label: string; difficult: boolean; navDC: number | null }[] = [
-  { id: "road", label: "Road or trail", difficult: false, navDC: null },
-  { id: "grassland", label: "Grassland / farmland", difficult: false, navDC: 5 },
-  { id: "hills", label: "Hills", difficult: false, navDC: 10 },
-  { id: "desert", label: "Desert", difficult: false, navDC: 10 },
-  { id: "forest", label: "Forest", difficult: true, navDC: 15 },
-  { id: "swamp", label: "Swamp", difficult: true, navDC: 15 },
-  { id: "mountains", label: "Mountains", difficult: true, navDC: 15 },
-  { id: "arctic", label: "Arctic / snow", difficult: true, navDC: 10 },
-];
+export const TERRAINS: { id: Terrain; label: string; difficult: boolean; navDC: number | null }[] =
+  [
+    { id: "road", label: "Road or trail", difficult: false, navDC: null },
+    { id: "grassland", label: "Grassland / farmland", difficult: false, navDC: 5 },
+    { id: "hills", label: "Hills", difficult: false, navDC: 10 },
+    { id: "desert", label: "Desert", difficult: false, navDC: 10 },
+    { id: "forest", label: "Forest", difficult: true, navDC: 15 },
+    { id: "swamp", label: "Swamp", difficult: true, navDC: 15 },
+    { id: "mountains", label: "Mountains", difficult: true, navDC: 15 },
+    { id: "arctic", label: "Arctic / snow", difficult: true, navDC: 10 },
+  ];
 
 export type TravelInput = {
   miles: number;
@@ -58,7 +67,9 @@ function clamp(n: number, lo: number, hi: number): number {
 
 export function sanitizeTravel(input: Partial<TravelInput>): TravelInput {
   const pace: Pace = input.pace === "fast" || input.pace === "slow" ? input.pace : "normal";
-  const terrain: Terrain = TERRAINS.some((t) => t.id === input.terrain) ? (input.terrain as Terrain) : "road";
+  const terrain: Terrain = TERRAINS.some((t) => t.id === input.terrain)
+    ? (input.terrain as Terrain)
+    : "road";
   return {
     miles: clamp(Number(input.miles), 0, 5000),
     pace,
@@ -100,11 +111,18 @@ export function planTravel(raw: Partial<TravelInput>, rng: Rng = Math.random): T
     left = Math.round((left - today) * 10) / 10;
     const encounters: number[] = [];
     if (t.encounterOneIn > 0) {
-      for (let c = 1; c <= t.checksPerDay; c++) if (rollDie(t.encounterOneIn, rng) === 1) encounters.push(c);
+      for (let c = 1; c <= t.checksPerDay; c++)
+        if (rollDie(t.encounterOneIn, rng) === 1) encounters.push(c);
     }
     // Only a full day of walking forces the save; the last short day may not.
     const hoursToday = perDay > 0 ? Math.ceil((today / perDay) * t.hoursPerDay) : 0;
-    days.push({ day, miles: Math.round(today * 10) / 10, milesLeft: left, encounters, forcedMarchDCs: forcedMarchDCs(hoursToday) });
+    days.push({
+      day,
+      miles: Math.round(today * 10) / 10,
+      milesLeft: left,
+      encounters,
+      forcedMarchDCs: forcedMarchDCs(hoursToday),
+    });
   }
   const n = days.length;
   return {

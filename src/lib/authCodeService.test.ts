@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createAuthCodeService, hashCode, makeCode, normalizeEmail, type AuthCodeDeps, type CodeRow, type Purpose } from "./authCodeService";
+import {
+  createAuthCodeService,
+  hashCode,
+  makeCode,
+  normalizeEmail,
+  type AuthCodeDeps,
+  type CodeRow,
+  type Purpose,
+} from "./authCodeService";
 import { buildCodeEmail, mailConfigFromEnv, sendWithBrevo } from "./authCodeEmail";
 
 type User = { id: string; email: string; password: string; confirmed: boolean };
@@ -32,15 +40,27 @@ function fakeWorld(nextCodes: number[] = [123456]) {
       users.find((x) => x.id === id)!.confirmed = true;
     },
     async insertCode(row) {
-      rows.push({ ...row, id: `c${++seq}`, attempts: 0, consumed_at: null, created_at: new Date(clock).toISOString() });
+      rows.push({
+        ...row,
+        id: `c${++seq}`,
+        attempts: 0,
+        consumed_at: null,
+        created_at: new Date(clock).toISOString(),
+      });
     },
     async latestCode(email, purpose) {
       const list = rows.filter((r) => r.email === email && r.purpose === purpose);
       return list[list.length - 1] ?? null;
     },
-    async setAttempts(id, attempts) { rows.find((r) => r.id === id)!.attempts = attempts; },
+    async setAttempts(id, attempts) {
+      rows.find((r) => r.id === id)!.attempts = attempts;
+    },
     async consumeCodes(email, purpose) {
-      rows.filter((r) => r.email === email && r.purpose === purpose && !r.consumed_at).forEach((r) => { r.consumed_at = new Date(clock).toISOString(); });
+      rows
+        .filter((r) => r.email === email && r.purpose === purpose && !r.consumed_at)
+        .forEach((r) => {
+          r.consumed_at = new Date(clock).toISOString();
+        });
     },
     async countSince(field, value, since) {
       return rows.filter((r) => r[field] === value && r.created_at >= since).length;
@@ -49,12 +69,24 @@ function fakeWorld(nextCodes: number[] = [123456]) {
       const list = rows.filter((r) => r.email === email && r.purpose === purpose);
       return list[list.length - 1]?.created_at ?? null;
     },
-    async sendEmail(to, code, purpose) { sent.push({ to, code, purpose }); },
+    async sendEmail(to, code, purpose) {
+      sent.push({ to, code, purpose });
+    },
     secret: "test-secret",
     now: () => clock,
     randomInt: () => queue.shift() ?? 111111,
   };
-  return { deps, users, rows, sent, marked, svc: createAuthCodeService(deps), tick: (ms: number) => { clock += ms; } };
+  return {
+    deps,
+    users,
+    rows,
+    sent,
+    marked,
+    svc: createAuthCodeService(deps),
+    tick: (ms: number) => {
+      clock += ms;
+    },
+  };
 }
 
 describe("helpers", () => {
@@ -151,16 +183,21 @@ describe("limits", () => {
   it("stops after 5 emails an hour to one address", async () => {
     const w = fakeWorld();
     w.users.push({ id: "x", email: "hero@a.co", password: "old", confirmed: true });
-    for (let i = 0; i < 5; i++) { expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(200); w.tick(61_000); }
+    for (let i = 0; i < 5; i++) {
+      expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(200);
+      w.tick(61_000);
+    }
     expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(429);
     w.tick(60 * 60 * 1000);
     expect((await w.svc.send("hero@a.co", "recovery", null)).status).toBe(200);
   });
   it("stops after 20 emails an hour from one network", async () => {
     const w = fakeWorld();
-    for (let i = 0; i < 20; i++) w.users.push({ id: `x${i}`, email: `p${i}@a.co`, password: "old", confirmed: true });
+    for (let i = 0; i < 20; i++)
+      w.users.push({ id: `x${i}`, email: `p${i}@a.co`, password: "old", confirmed: true });
     w.users.push({ id: "y", email: "last@a.co", password: "old", confirmed: true });
-    for (let i = 0; i < 20; i++) expect((await w.svc.send(`p${i}@a.co`, "recovery", "9.9.9.9")).status).toBe(200);
+    for (let i = 0; i < 20; i++)
+      expect((await w.svc.send(`p${i}@a.co`, "recovery", "9.9.9.9")).status).toBe(200);
     expect((await w.svc.send("last@a.co", "recovery", "9.9.9.9")).status).toBe(429);
     expect((await w.svc.send("last@a.co", "recovery", "8.8.8.8")).status).toBe(200);
   });
@@ -168,8 +205,13 @@ describe("limits", () => {
     const w = fakeWorld([424242]);
     w.users.push({ id: "x", email: "hero@a.co", password: "old", confirmed: true });
     await w.svc.send("hero@a.co", "recovery", null);
-    for (let i = 0; i < 4; i++) expect((await w.svc.verify("hero@a.co", "recovery", "000000", "newpass1")).body["error"]).toMatch(/wrong/);
-    expect((await w.svc.verify("hero@a.co", "recovery", "000000", "newpass1")).body["error"]).toMatch(/Too many wrong tries/);
+    for (let i = 0; i < 4; i++)
+      expect(
+        (await w.svc.verify("hero@a.co", "recovery", "000000", "newpass1")).body["error"],
+      ).toMatch(/wrong/);
+    expect(
+      (await w.svc.verify("hero@a.co", "recovery", "000000", "newpass1")).body["error"],
+    ).toMatch(/Too many wrong tries/);
     expect((await w.svc.verify("hero@a.co", "recovery", "424242", "newpass1")).status).toBe(400);
     expect(w.users[0].password).toBe("old");
   });
@@ -196,13 +238,19 @@ describe("email", () => {
     const cfg = mailConfigFromEnv({ BREVO_API_KEY: "k", EMAIL_FROM: "me@x.co" })!;
     expect(cfg.fromName).toBe("Ember Codex");
     let seen: { url: string; init: RequestInit } | null = null;
-    const fakeFetch = (async (url: string, init: RequestInit) => { seen = { url, init }; return new Response("{}", { status: 201 }); }) as unknown as typeof fetch;
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      seen = { url, init };
+      return new Response("{}", { status: 201 });
+    }) as unknown as typeof fetch;
     await sendWithBrevo(cfg, "p@a.co", buildCodeEmail("123456", "signup"), fakeFetch);
     expect(seen!.url).toBe("https://api.brevo.com/v3/smtp/email");
     expect((seen!.init.headers as Record<string, string>)["api-key"]).toBe("k");
     expect(JSON.parse(seen!.init.body as string).to).toEqual([{ email: "p@a.co" }]);
-    const failing = (async () => new Response("bad key", { status: 401 })) as unknown as typeof fetch;
-    await expect(sendWithBrevo(cfg, "p@a.co", buildCodeEmail("1", "signup"), failing)).rejects.toThrow(/Brevo returned 401/);
+    const failing = (async () =>
+      new Response("bad key", { status: 401 })) as unknown as typeof fetch;
+    await expect(
+      sendWithBrevo(cfg, "p@a.co", buildCodeEmail("1", "signup"), failing),
+    ).rejects.toThrow(/Brevo returned 401/);
   });
 });
 

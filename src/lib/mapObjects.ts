@@ -8,6 +8,19 @@
  * Pure helpers: no Supabase.
  */
 import { hash } from "./battleTiles";
+import { drawFinished, finishing } from "./mapArt";
+import { MORE_OBJECTS, REPAINTED } from "./mapObjectsMore";
+import {
+  battlement,
+  chimneyHQ,
+  crownHQ,
+  fire,
+  pineHQ,
+  rockHQ,
+  roof,
+  towerHQ,
+  type RoofStyle,
+} from "./mapPaint";
 
 export type MapObject = {
   id: string;
@@ -32,6 +45,8 @@ export type ObjectCategory =
   | "furniture"
   | "dungeon"
   | "water"
+  | "walls"
+  | "monsters"
   | "world";
 
 export const OBJECT_CATEGORIES: { id: ObjectCategory; label: string; icon: string }[] = [
@@ -40,7 +55,9 @@ export const OBJECT_CATEGORIES: { id: ObjectCategory; label: string; icon: strin
   { id: "camp", label: "Camp and village", icon: "🔥" },
   { id: "furniture", label: "Tavern and rooms", icon: "🍺" },
   { id: "dungeon", label: "Dungeon", icon: "💀" },
-  { id: "water", label: "Water and travel", icon: "⛵" },
+  { id: "walls", label: "Walls and fences", icon: "🧱" },
+  { id: "water", label: "Water, lava and travel", icon: "🌊" },
+  { id: "monsters", label: "Monsters", icon: "🐉" },
   { id: "world", label: "World map", icon: "🗺️" },
 ];
 
@@ -56,6 +73,8 @@ export type ObjectDef = {
   solid?: boolean;
   /** Words people might search for. */
   tags?: string;
+  /** How tall it stands, for its shadow: 0 lies flat (rugs, symbols), 3 is a tower or big tree. */
+  lift?: number;
   draw: Draw;
 };
 
@@ -84,6 +103,11 @@ function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) 
 
 /** A soft drop shadow for whatever is drawn inside `fn`. */
 function shadowed(ctx: CanvasRenderingContext2D, u: number, fn: () => void) {
+  // The finishing pass casts one soft shadow for the whole object.
+  if (finishing) {
+    fn();
+    return;
+  }
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.45)";
   ctx.shadowBlur = u * 0.12;
@@ -111,48 +135,16 @@ function gableRoof(
   light: string,
   dark: string,
   inset = 0.06,
+  roofStyle: RoofStyle = "tile",
 ) {
+  void dark;
   const u = Math.min(W, H);
-  const x = -W / 2 + u * inset;
-  const y = -H / 2 + u * inset;
-  const w = W - u * inset * 2;
-  const h = H - u * inset * 2;
-  const along = w >= h;
-  shadowed(ctx, u, () => {
-    ctx.fillStyle = dark;
-    rr(ctx, x, y, w, h, u * 0.03);
-    ctx.fill();
-  });
-  ctx.fillStyle = light;
-  if (along) ctx.fillRect(x, y, w, h / 2);
-  else ctx.fillRect(x, y, w / 2, h);
-  // Shingle rows.
-  ctx.strokeStyle = "rgba(0,0,0,0.22)";
-  ctx.lineWidth = Math.max(0.5, u * 0.015);
-  ctx.beginPath();
-  const step = u * 0.12;
-  if (along) {
-    for (let k = y + step; k < y + h; k += step) {
-      ctx.moveTo(x, k);
-      ctx.lineTo(x + w, k);
-    }
-  } else {
-    for (let k = x + step; k < x + w; k += step) {
-      ctx.moveTo(k, y);
-      ctx.lineTo(k, y + h);
-    }
-  }
-  ctx.stroke();
-  // Ridge.
-  if (along) line(ctx, "rgba(255,240,210,0.35)", u * 0.04, [x, 0, x + w, 0]);
-  else line(ctx, "rgba(255,240,210,0.35)", u * 0.04, [0, y, 0, y + h]);
+  const i = u * inset * 0.6;
+  roof(ctx, -W / 2 + i, -H / 2 + i, W - i * 2, H - i * 2, light, roofStyle);
 }
 
 function chimney(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
-  ctx.fillStyle = "#5b4636";
-  ctx.fillRect(x - s / 2, y - s / 2, s, s);
-  ctx.fillStyle = "#1d1410";
-  ctx.fillRect(x - s / 4, y - s / 4, s / 2, s / 2);
+  chimneyHQ(ctx, x, y, s);
 }
 
 /** A tree crown made of overlapping leafy blobs. */
@@ -165,38 +157,11 @@ function crown(
   dark: string,
   light: string,
 ) {
-  shadowed(ctx, r * 2, () => {
-    ctx.fillStyle = dark;
-    circle(ctx, cx, cy, r);
-    ctx.fill();
-  });
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 7) * TAU + hash(seed + k) * 0.6;
-    const d = r * (0.45 + hash(seed + k * 3) * 0.2);
-    ctx.fillStyle = k % 2 ? dark : light;
-    circle(ctx, cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * (0.42 + hash(seed + k * 7) * 0.12));
-    ctx.fill();
-  }
-  ctx.fillStyle = light;
-  circle(ctx, cx - r * 0.15, cy - r * 0.15, r * 0.45);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,220,0.12)";
-  circle(ctx, cx - r * 0.3, cy - r * 0.3, r * 0.25);
-  ctx.fill();
+  crownHQ(ctx, cx, cy, r, seed, dark, light);
 }
 
 function pine(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  shadowed(ctx, r * 2, () => {
-    ctx.fillStyle = "#1f4a2a";
-    star(ctx, cx, cy, r, r * 0.55, 9);
-    ctx.fill();
-  });
-  ctx.fillStyle = "#2e6b3a";
-  star(ctx, cx, cy, r * 0.7, r * 0.38, 9, 0.3);
-  ctx.fill();
-  ctx.fillStyle = "#3f8a4a";
-  star(ctx, cx, cy, r * 0.38, r * 0.2, 7, 0.6);
-  ctx.fill();
+  pineHQ(ctx, cx, cy, r);
 }
 
 function star(
@@ -221,35 +186,7 @@ function star(
 }
 
 function rock(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, seed: number) {
-  const pts: [number, number][] = [];
-  const n = 8;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU;
-    const d = r * (0.75 + hash(seed + i) * 0.25);
-    pts.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.85]);
-  }
-  shadowed(ctx, r * 2, () => {
-    ctx.fillStyle = "#6c6660";
-    ctx.beginPath();
-    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-    ctx.fill();
-  });
-  ctx.fillStyle = "#8b847c";
-  ctx.beginPath();
-  ctx.moveTo(pts[4][0], pts[4][1]);
-  for (const i of [5, 6, 7, 0]) ctx.lineTo(pts[i][0] * 0.9 + cx * 0.1, pts[i][1] * 0.9 + cy * 0.1);
-  ctx.lineTo(cx, cy);
-  ctx.closePath();
-  ctx.fill();
-  line(ctx, "rgba(0,0,0,0.3)", r * 0.06, [
-    cx - r * 0.3,
-    cy + r * 0.1,
-    cx + r * 0.1,
-    cy - r * 0.05,
-    cx + r * 0.35,
-    cy + r * 0.25,
-  ]);
+  rockHQ(ctx, cx, cy, r, seed);
 }
 
 function crenellated(
@@ -260,26 +197,7 @@ function crenellated(
   h: number,
   u: number,
 ) {
-  shadowed(ctx, u, () => {
-    ctx.fillStyle = "#6f6a63";
-    ctx.fillRect(x, y, w, h);
-  });
-  ctx.fillStyle = "#837d75";
-  ctx.fillRect(x + u * 0.04, y + u * 0.04, w - u * 0.08, h - u * 0.08);
-  // Merlons along the edges.
-  ctx.fillStyle = "#58534d";
-  const m = u * 0.12;
-  if (w >= h) {
-    for (let k = x; k < x + w - m / 2; k += m * 2) {
-      ctx.fillRect(k, y, m, h * 0.22);
-      ctx.fillRect(k, y + h * 0.78, m, h * 0.22);
-    }
-  } else {
-    for (let k = y; k < y + h - m / 2; k += m * 2) {
-      ctx.fillRect(x, k, w * 0.22, m);
-      ctx.fillRect(x + w * 0.78, k, w * 0.22, m);
-    }
-  }
+  battlement(ctx, x, y, w, h, u);
 }
 
 function roundTower(
@@ -289,53 +207,11 @@ function roundTower(
   r: number,
   roof?: string,
 ) {
-  shadowed(ctx, r * 2, () => {
-    ctx.fillStyle = "#68625b";
-    circle(ctx, cx, cy, r);
-    ctx.fill();
-  });
-  if (roof) {
-    ctx.fillStyle = roof;
-    circle(ctx, cx, cy, r * 0.86);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,0.25)";
-    ctx.lineWidth = Math.max(0.5, r * 0.05);
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU;
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86);
-    }
-    ctx.stroke();
-    return;
-  }
-  ctx.fillStyle = "#7f7a72";
-  circle(ctx, cx, cy, r * 0.72);
-  ctx.fill();
-  ctx.fillStyle = "#544f49";
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * TAU;
-    circle(ctx, cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86, r * 0.12);
-    ctx.fill();
-  }
+  towerHQ(ctx, cx, cy, r, roof);
 }
 
 function flame(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.2);
-  g.addColorStop(0, "rgba(255,190,80,0.55)");
-  g.addColorStop(1, "rgba(255,120,30,0)");
-  ctx.fillStyle = g;
-  circle(ctx, cx, cy, r * 2.2);
-  ctx.fill();
-  ctx.fillStyle = "#e8541c";
-  star(ctx, cx, cy, r, r * 0.55, 6);
-  ctx.fill();
-  ctx.fillStyle = "#ffb43a";
-  star(ctx, cx, cy, r * 0.65, r * 0.35, 6, 0.4);
-  ctx.fill();
-  ctx.fillStyle = "#fff1b0";
-  circle(ctx, cx, cy, r * 0.25);
-  ctx.fill();
+  fire(ctx, cx, cy, r);
 }
 
 function planks(
@@ -478,7 +354,7 @@ function worldBadge(ctx: CanvasRenderingContext2D, W: number, H: number) {
 
 // ---------------------------------------------------------------- the catalogue
 
-export const OBJECT_DEFS: ObjectDef[] = [
+const BASE_DEFS: ObjectDef[] = [
   // ---------- buildings
   {
     id: "house",
@@ -2550,6 +2426,12 @@ export const OBJECT_DEFS: ObjectDef[] = [
   },
 ];
 
+/** Every object: the first set (some with new paintings) and the newer ones. */
+export const OBJECT_DEFS: ObjectDef[] = [
+  ...BASE_DEFS.map((d) => (REPAINTED[d.id] ? { ...d, draw: REPAINTED[d.id] } : d)),
+  ...MORE_OBJECTS,
+];
+
 const BY_ID = new Map(OBJECT_DEFS.map((d) => [d.id, d]));
 
 export function objectDef(kind: string): ObjectDef | undefined {
@@ -2614,6 +2496,41 @@ export function objectAt(objects: MapObject[], p: { x: number; y: number }): Map
   return null;
 }
 
+/** Things that lie flat on the ground cast no shadow; towers and big trees cast long ones. */
+const FLAT = new Set([
+  "rug",
+  "magic_circle",
+  "web",
+  "reeds",
+  "lilypads",
+  "flowers",
+  "bones",
+  "rubble",
+  "platform",
+  "stone_platform",
+  "dock",
+  "bridge",
+  "stone_bridge",
+  "w_x",
+  "w_compass",
+]);
+export function liftOf(def: ObjectDef): number {
+  if (def.lift !== undefined) return def.lift;
+  if (FLAT.has(def.id) || def.category === "world") return def.category === "world" ? 1 : 0;
+  if (/tower|tree|pine|castle|windmill|gatehouse/.test(def.id)) return 3;
+  return 2;
+}
+
+/** Draw a library picture of an object with the same finish as on the map. */
+export function drawObjectPreview(
+  ctx: CanvasRenderingContext2D,
+  def: ObjectDef,
+  W: number,
+  H: number,
+) {
+  if (!drawFinished(ctx, def.id, def.draw, W, H, 0, Math.min(1, liftOf(def)))) def.draw(ctx, W, H);
+}
+
 /** Draw one object at `px` pixels a square. */
 export function drawObject(ctx: CanvasRenderingContext2D, o: MapObject, px: number) {
   const def = objectDef(o.kind);
@@ -2623,7 +2540,8 @@ export function drawObject(ctx: CanvasRenderingContext2D, o: MapObject, px: numb
   ctx.translate((o.x + fp.w / 2) * px, (o.y + fp.h / 2) * px);
   ctx.rotate((o.rot * Math.PI) / 180);
   try {
-    def.draw(ctx, o.w * px, o.h * px);
+    if (!drawFinished(ctx, def.id, def.draw, o.w * px, o.h * px, o.rot, liftOf(def), px))
+      def.draw(ctx, o.w * px, o.h * px);
   } finally {
     ctx.restore();
   }

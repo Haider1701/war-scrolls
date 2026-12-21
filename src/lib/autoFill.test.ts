@@ -1,8 +1,24 @@
 import { describe, expect, test } from "vitest";
 import {
-  armorClass, buildAutoFill, cleanSkillPicks, defaultSkillPicks, fixedSkills, raceBonuses, skillRows, standardArrayFor, wizardBackup,
+  armorClass,
+  buildAutoFill,
+  cleanSkillPicks,
+  defaultSkillPicks,
+  fixedSkills,
+  raceBonuses,
+  skillRows,
+  standardArrayFor,
+  wizardBackup,
 } from "./autoFill";
-import { CLASS_TEMPLATES, RACE_TEMPLATES, BACKGROUND_TEMPLATES, findClassTemplate, findRaceTemplate, slotsFor, STARTER_CLASSES } from "./characterRules";
+import {
+  CLASS_TEMPLATES,
+  RACE_TEMPLATES,
+  BACKGROUND_TEMPLATES,
+  findClassTemplate,
+  findRaceTemplate,
+  slotsFor,
+  STARTER_CLASSES,
+} from "./characterRules";
 import { parseBackup } from "./characterBackup";
 
 describe("standard array", () => {
@@ -22,10 +38,16 @@ describe("standard array", () => {
 
 describe("race bonuses", () => {
   test("half-elf puts its free +1s on the class's best other scores", () => {
-    expect(raceBonuses(RACE_TEMPLATES["Half-Elf"], CLASS_TEMPLATES.Paladin)).toEqual({ charisma: 2, strength: 1, constitution: 1 });
+    expect(raceBonuses(RACE_TEMPLATES["Half-Elf"], CLASS_TEMPLATES.Paladin)).toEqual({
+      charisma: 2,
+      strength: 1,
+      constitution: 1,
+    });
   });
   test("human gets +1 everywhere", () => {
-    expect(Object.values(raceBonuses(RACE_TEMPLATES.Human, CLASS_TEMPLATES.Fighter))).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(Object.values(raceBonuses(RACE_TEMPLATES.Human, CLASS_TEMPLATES.Fighter))).toEqual([
+      1, 1, 1, 1, 1, 1,
+    ]);
   });
   test("finds races typed loosely", () => {
     expect(findRaceTemplate("Human (Variant)")?.name).toBe("Human");
@@ -50,10 +72,17 @@ describe("skills", () => {
   });
   test("cleaning drops skills outside the class list and extras", () => {
     const t = CLASS_TEMPLATES.Wizard;
-    expect(cleanSkillPicks(t, null, ["Arcana"], ["Arcana", "Stealth", "History", "Medicine", "Insight"])).toEqual(["History", "Medicine"]);
+    expect(
+      cleanSkillPicks(t, null, ["Arcana"], ["Arcana", "Stealth", "History", "Medicine", "Insight"]),
+    ).toEqual(["History", "Medicine"]);
   });
   test("bard can pick from every skill", () => {
-    const picks = cleanSkillPicks(CLASS_TEMPLATES.Bard, null, [], ["Stealth", "Athletics", "Arcana", "Nature"]);
+    const picks = cleanSkillPicks(
+      CLASS_TEMPLATES.Bard,
+      null,
+      [],
+      ["Stealth", "Athletics", "Arcana", "Nature"],
+    );
     expect(picks).toEqual(["Stealth", "Athletics", "Arcana"]);
   });
 });
@@ -64,7 +93,9 @@ describe("armor class", () => {
   });
   test("barbarian adds Constitution with no armor", () => {
     // DEX 13 (+1), CON 14 (+2)
-    expect(armorClass(CLASS_TEMPLATES.Barbarian, standardArrayFor(CLASS_TEMPLATES.Barbarian))).toBe(13);
+    expect(armorClass(CLASS_TEMPLATES.Barbarian, standardArrayFor(CLASS_TEMPLATES.Barbarian))).toBe(
+      13,
+    );
   });
   test("medium armor caps Dexterity at +2", () => {
     const s = { ...standardArrayFor(CLASS_TEMPLATES.Ranger), dexterity: 18 };
@@ -76,7 +107,17 @@ describe("spell slots", () => {
   test("full casters", () => {
     expect(slotsFor("full", 1)).toEqual({ "1": 2 });
     expect(slotsFor("full", 5)).toEqual({ "1": 4, "2": 3, "3": 2 });
-    expect(slotsFor("full", 20)).toEqual({ "1": 4, "2": 3, "3": 3, "4": 3, "5": 3, "6": 2, "7": 2, "8": 1, "9": 1 });
+    expect(slotsFor("full", 20)).toEqual({
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 3,
+      "6": 2,
+      "7": 2,
+      "8": 1,
+      "9": 1,
+    });
   });
   test("half casters start at 2", () => {
     expect(slotsFor("half", 1)).toEqual({});
@@ -101,13 +142,22 @@ describe("buildAutoFill", () => {
     expect(f.saves).toEqual(["wisdom", "charisma"]);
     expect(f.skills).toEqual(expect.arrayContaining(["Insight", "Religion"]));
     expect(f.skills).toHaveLength(4);
-    expect(f.spellMeta).toMatchObject({ spellcasting_ability: "Wisdom", spell_save_dc: 13, spell_attack_bonus: 5, slot_counts: { "1": 2 } });
+    expect(f.spellMeta).toMatchObject({
+      spellcasting_ability: "Wisdom",
+      spell_save_dc: 13,
+      spell_attack_bonus: 5,
+      slot_counts: { "1": 2 },
+    });
     expect(f.spells.filter((s) => s.level === 0)).toHaveLength(3);
     expect(f.gold).toBe(15);
     expect(f.notes).toEqual([]);
   });
   test("attack bonus and damage use the right score", () => {
-    const f = buildAutoFill({ classLevel: "Rogue 1", race: "Lightfoot Halfling", background: "Criminal" })!;
+    const f = buildAutoFill({
+      classLevel: "Rogue 1",
+      race: "Lightfoot Halfling",
+      background: "Criminal",
+    })!;
     // DEX 15 + 2 = 17 (+3), prof +2
     const rapier = f.attacks.find((a) => a.weapon_name === "Rapier")!;
     expect(rapier.attack_bonus).toBe("+5");
@@ -135,23 +185,46 @@ describe("buildAutoFill", () => {
     expect(findClassTemplate("war cleric 3")?.name).toBe("Cleric");
   });
   test("typed scores are kept, racial bonuses added", () => {
-    const base = { strength: 8, dexterity: 14, constitution: 14, intelligence: 10, wisdom: 12, charisma: 15 };
-    const f = buildAutoFill({ classLevel: "Warlock 1", race: "Tiefling", background: "Charlatan", baseScores: base })!;
+    const base = {
+      strength: 8,
+      dexterity: 14,
+      constitution: 14,
+      intelligence: 10,
+      wisdom: 12,
+      charisma: 15,
+    };
+    const f = buildAutoFill({
+      classLevel: "Warlock 1",
+      race: "Tiefling",
+      background: "Charlatan",
+      baseScores: base,
+    })!;
     expect(f.scores.charisma).toBe(17);
     expect(f.scores.intelligence).toBe(11);
   });
   test("every class and race combination builds", () => {
-    for (const c of STARTER_CLASSES) for (const r of Object.keys(RACE_TEMPLATES)) {
-      const f = buildAutoFill({ classLevel: `${c} 1`, race: r, background: "Sage" });
-      expect(f).not.toBeNull();
-      expect(f!.hpMax).toBeGreaterThan(0);
-      expect(f!.attacks.length).toBeGreaterThan(0);
-    }
+    for (const c of STARTER_CLASSES)
+      for (const r of Object.keys(RACE_TEMPLATES)) {
+        const f = buildAutoFill({ classLevel: `${c} 1`, race: r, background: "Sage" });
+        expect(f).not.toBeNull();
+        expect(f!.hpMax).toBeGreaterThan(0);
+        expect(f!.attacks.length).toBeGreaterThan(0);
+      }
   });
 });
 
 describe("wizardBackup", () => {
-  const basics = { name: " Mira ", subtitle: "", classLevel: "Cleric 1", classLevel2: "", race: "Hill Dwarf", alignment: "", background: "Acolyte", backstory: "", aiGenerated: false };
+  const basics = {
+    name: " Mira ",
+    subtitle: "",
+    classLevel: "Cleric 1",
+    classLevel2: "",
+    race: "Hill Dwarf",
+    alignment: "",
+    background: "Acolyte",
+    backstory: "",
+    aiGenerated: false,
+  };
   test("makes a backup that passes the restore checks", () => {
     const f = buildAutoFill({ classLevel: "Cleric 1", race: "Hill Dwarf", background: "Acolyte" })!;
     const b = wizardBackup(basics, f.scores, f);
@@ -165,7 +238,14 @@ describe("wizardBackup", () => {
     expect(again.currency?.gp).toBe(15);
   });
   test("without auto-fill it keeps only the basics and the scores", () => {
-    const scores = { strength: 10, dexterity: 12, constitution: 10, intelligence: 10, wisdom: 14, charisma: 10 };
+    const scores = {
+      strength: 10,
+      dexterity: 12,
+      constitution: 10,
+      intelligence: 10,
+      wisdom: 14,
+      charisma: 10,
+    };
     const b = wizardBackup(basics, scores, null);
     expect(b.skills).toEqual([]);
     expect(b.character.passive_perception).toBe(12);

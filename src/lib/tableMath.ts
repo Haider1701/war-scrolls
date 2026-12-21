@@ -55,7 +55,10 @@ export type DeathSaves = { successes: number; failures: number };
 export type DeathSaveOutcome = "stable" | "dead" | "revived" | null;
 
 /** One death saving throw from a d20 roll. Natural 20 = back up with 1 HP; natural 1 = two failures. */
-export function rollDeathSave(saves: DeathSaves, d20: number): DeathSaves & { outcome: DeathSaveOutcome } {
+export function rollDeathSave(
+  saves: DeathSaves,
+  d20: number,
+): DeathSaves & { outcome: DeathSaveOutcome } {
   let { successes, failures } = saves;
   if (d20 >= 20) return { successes: 0, failures: 0, outcome: "revived" };
   if (d20 <= 1) failures += 2;
@@ -68,7 +71,10 @@ export function rollDeathSave(saves: DeathSaves, d20: number): DeathSaves & { ou
 }
 
 /** Taking damage while at 0 HP adds a failure (two on a critical hit). */
-export function damageAtZero(saves: DeathSaves, crit = false): DeathSaves & { outcome: DeathSaveOutcome } {
+export function damageAtZero(
+  saves: DeathSaves,
+  crit = false,
+): DeathSaves & { outcome: DeathSaveOutcome } {
   const failures = Math.min(3, saves.failures + (crit ? 2 : 1));
   return { successes: saves.successes, failures, outcome: failures >= 3 ? "dead" : null };
 }

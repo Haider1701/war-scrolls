@@ -4,12 +4,15 @@ import { cleanPartyLabel, minimapView, movedAgo, partySpot } from "./partyMap";
 describe("partySpot", () => {
   it("is null with no map or no marker", () => {
     expect(partySpot(null)).toBeNull();
-    expect(partySpot({ party_x: null, party_y: null, party_label: "", party_moved_at: null })).toBeNull();
+    expect(
+      partySpot({ party_x: null, party_y: null, party_label: "", party_moved_at: null }),
+    ).toBeNull();
     expect(partySpot({ party_x: 10, party_y: null })).toBeNull();
   });
   it("reads and clamps the spot", () => {
-    expect(partySpot({ party_x: 120, party_y: -5, party_label: "  Waterdeep ", party_moved_at: null }))
-      .toEqual({ x: 100, y: 0, label: "Waterdeep", movedAt: null });
+    expect(
+      partySpot({ party_x: 120, party_y: -5, party_label: "  Waterdeep ", party_moved_at: null }),
+    ).toEqual({ x: 100, y: 0, label: "Waterdeep", movedAt: null });
   });
 });
 
@@ -23,7 +26,13 @@ describe("cleanPartyLabel", () => {
 describe("minimapView", () => {
   const box = { boxW: 200, boxH: 150 };
   it("fits the whole map in world view", () => {
-    const v = minimapView({ ...box, imageW: 2000, imageH: 1000, spot: { x: 50, y: 50 }, zoom: "world" });
+    const v = minimapView({
+      ...box,
+      imageW: 2000,
+      imageH: 1000,
+      spot: { x: 50, y: 50 },
+      zoom: "world",
+    });
     expect(v.imgW).toBe(200);
     expect(v.imgH).toBe(100);
     expect(v.left).toBe(0);
@@ -32,13 +41,25 @@ describe("minimapView", () => {
     expect(v.markerY).toBe(75);
   });
   it("zooms in and centres on the party in region view", () => {
-    const v = minimapView({ ...box, imageW: 2000, imageH: 1000, spot: { x: 50, y: 50 }, zoom: "region" });
+    const v = minimapView({
+      ...box,
+      imageW: 2000,
+      imageH: 1000,
+      spot: { x: 50, y: 50 },
+      zoom: "region",
+    });
     expect(v.imgW).toBeGreaterThan(200 * 2);
     expect(v.markerX).toBeCloseTo(100);
     expect(v.markerY).toBeCloseTo(75);
   });
   it("never shows past the map's edge", () => {
-    const v = minimapView({ ...box, imageW: 2000, imageH: 1000, spot: { x: 0, y: 100 }, zoom: "region" });
+    const v = minimapView({
+      ...box,
+      imageW: 2000,
+      imageH: 1000,
+      spot: { x: 0, y: 100 },
+      zoom: "region",
+    });
     expect(v.left).toBe(0);
     expect(v.top).toBeCloseTo(150 - v.imgH);
     expect(v.markerX).toBeCloseTo(0);

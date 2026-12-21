@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bestOption, calendarLink, cleanOptions, localToIso, sameTime, tallyPoll } from "./schedule";
+import {
+  bestOption,
+  calendarLink,
+  cleanOptions,
+  localToIso,
+  sameTime,
+  tallyPoll,
+} from "./schedule";
 
 describe("schedule", () => {
   it("tallies answers and ignores bad votes", () => {
@@ -15,9 +22,14 @@ describe("schedule", () => {
     expect(bestOption([])).toBeNull();
   });
   it("cleans options", () => {
-    const a = "2026-12-21T15:00:00.000Z", b = "2026-12-20T15:00:00.000Z";
+    const a = "2026-12-21T15:00:00.000Z",
+      b = "2026-12-20T15:00:00.000Z";
     expect(cleanOptions([a, b, a, "nope"])).toEqual([b, a]);
-    expect(cleanOptions(Array.from({ length: 20 }, (_, i) => new Date(Date.UTC(2027, 0, i + 1)).toISOString()))).toHaveLength(12);
+    expect(
+      cleanOptions(
+        Array.from({ length: 20 }, (_, i) => new Date(Date.UTC(2027, 0, i + 1)).toISOString()),
+      ),
+    ).toHaveLength(12);
   });
   it("reads typed dates", () => {
     expect(localToIso("2026-12-20", "19:30")).toMatch(/^2026-12-2\dT/);
@@ -29,6 +41,8 @@ describe("schedule", () => {
     expect(sameTime(null, "2026-12-20T15:00:00Z")).toBe(false);
   });
   it("builds a calendar link", () => {
-    expect(calendarLink("Game night", "2026-12-20T15:00:00Z")).toContain("dates=20261220T150000Z/20261220T180000Z");
+    expect(calendarLink("Game night", "2026-12-20T15:00:00Z")).toContain(
+      "dates=20261220T150000Z/20261220T180000Z",
+    );
   });
 });

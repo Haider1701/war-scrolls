@@ -100,33 +100,52 @@ export const formatMulticlass = (a?: string | null, b?: string | null) =>
 export type Abilities = {
   id?: string;
   character_id: string;
-  strength: number; dexterity: number; constitution: number;
-  intelligence: number; wisdom: number; charisma: number;
+  strength: number;
+  dexterity: number;
+  constitution: number;
+  intelligence: number;
+  wisdom: number;
+  charisma: number;
 };
 
 export type Skill = {
-  id: string; character_id: string;
-  name: string; modifier: number; proficient: boolean; kind: "skill" | "save";
+  id: string;
+  character_id: string;
+  name: string;
+  modifier: number;
+  proficient: boolean;
+  kind: "skill" | "save";
 };
 
 export type Attack = {
-  id: string; character_id: string;
-  weapon_name: string; attack_bonus: string; damage_dice: string; damage_type: string;
+  id: string;
+  character_id: string;
+  weapon_name: string;
+  attack_bonus: string;
+  damage_dice: string;
+  damage_type: string;
 };
 
 export type Spell = {
-  id: string; character_id: string;
+  id: string;
+  character_id: string;
   spell_level: number;
-  name: string; school: string; casting_time: string;
-  range: string; components: string; duration: string;
-  description: string; upcast_note: string;
+  name: string;
+  school: string;
+  casting_time: string;
+  range: string;
+  components: string;
+  duration: string;
+  description: string;
+  upcast_note: string;
   is_homebrew?: boolean;
   gm_approved?: boolean;
   gm_denied?: boolean;
 };
 
 export type SpellMeta = {
-  id?: string; character_id: string;
+  id?: string;
+  character_id: string;
   spellcasting_ability: string;
   spell_save_dc: number;
   spell_attack_bonus: number;
@@ -135,36 +154,59 @@ export type SpellMeta = {
 };
 
 export type Session = {
-  id: string; character_id: string; created_at?: string;
-  session_number: number; title: string; date_played: string;
-  notes: string[]; encounter_notes: string;
+  id: string;
+  character_id: string;
+  created_at?: string;
+  session_number: number;
+  title: string;
+  date_played: string;
+  notes: string[];
+  encounter_notes: string;
 };
 
 export type Disposition = "ally" | "neutral" | "hostile" | "missing" | "deceased";
 
 export type NPC = {
-  id: string; character_id: string;
-  name: string; role: string; description: string;
+  id: string;
+  character_id: string;
+  name: string;
+  role: string;
+  description: string;
   disposition: Disposition;
   emoji_icon: string;
   session_id?: string | null;
 };
 
 export type Equipment = {
-  id: string; character_id: string;
-  name: string; emoji_icon: string; quantity: number;
+  id: string;
+  character_id: string;
+  name: string;
+  emoji_icon: string;
+  quantity: number;
   /** Added in migration 0009; missing until it is applied. */
-  weight?: number; rarity?: string; requires_attunement?: boolean; attuned?: boolean;
+  weight?: number;
+  rarity?: string;
+  requires_attunement?: boolean;
+  attuned?: boolean;
 };
 
 export type Currency = {
-  id?: string; character_id: string;
-  cp: number; sp: number; ep: number; gp: number; pp: number;
+  id?: string;
+  character_id: string;
+  cp: number;
+  sp: number;
+  ep: number;
+  gp: number;
+  pp: number;
 };
 
 export type Traits = {
-  id?: string; character_id: string;
-  personality: string; ideal: string; bond: string; flaw: string;
+  id?: string;
+  character_id: string;
+  personality: string;
+  ideal: string;
+  bond: string;
+  flaw: string;
 };
 
 export type FreeNotes = { id?: string; character_id: string; content: string };
@@ -188,7 +230,6 @@ export type CampaignMember = {
   share_sheet_with_dm?: boolean;
   joined_at?: string;
 };
-
 
 // Membership joined with campaign + DM profile, as fetched for the current player
 export type MembershipView = {

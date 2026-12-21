@@ -1,5 +1,12 @@
 export type PinType =
-  | "visited" | "discovered" | "dangerous" | "poi" | "home" | "dungeon" | "city" | "mystery";
+  | "visited"
+  | "discovered"
+  | "dangerous"
+  | "poi"
+  | "home"
+  | "dungeon"
+  | "city"
+  | "mystery";
 
 export type CampaignMap = {
   id: string;
@@ -37,14 +44,14 @@ export type MapPin = {
 };
 
 export const PIN_META: Record<PinType, { label: string; emoji: string; color: string }> = {
-  city:      { label: "City / Settlement", emoji: "🏰", color: "#4d9dff" },
-  dangerous: { label: "Dangerous",         emoji: "⚔️", color: "#e03a2f" },
-  discovered:{ label: "Discovered",        emoji: "👁️", color: "#e8b53a" },
-  visited:   { label: "Visited",           emoji: "✅", color: "#4caf50" },
-  mystery:   { label: "Mystery",           emoji: "❓", color: "#9b30ff" },
-  dungeon:   { label: "Dungeon / Ruins",   emoji: "🏚️", color: "#6b6b6b" },
-  home:      { label: "Home Base",         emoji: "🏠", color: "#8fd98f" },
-  poi:       { label: "Point of Interest", emoji: "📍", color: "#ff6a00" },
+  city: { label: "City / Settlement", emoji: "🏰", color: "#4d9dff" },
+  dangerous: { label: "Dangerous", emoji: "⚔️", color: "#e03a2f" },
+  discovered: { label: "Discovered", emoji: "👁️", color: "#e8b53a" },
+  visited: { label: "Visited", emoji: "✅", color: "#4caf50" },
+  mystery: { label: "Mystery", emoji: "❓", color: "#9b30ff" },
+  dungeon: { label: "Dungeon / Ruins", emoji: "🏚️", color: "#6b6b6b" },
+  home: { label: "Home Base", emoji: "🏠", color: "#8fd98f" },
+  poi: { label: "Point of Interest", emoji: "📍", color: "#ff6a00" },
 };
 
 export const PIN_TYPES = Object.keys(PIN_META) as PinType[];

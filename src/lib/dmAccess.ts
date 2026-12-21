@@ -18,8 +18,10 @@ export function makeJoinCode(random: () => number = Math.random): string {
 /** Plain-language reason for a failed campaign save. */
 export function campaignErrorMessage(error: { message?: string } | null | undefined): string {
   const msg = String(error?.message ?? "");
-  if (/network|fetch|Failed to fetch/i.test(msg)) return "You seem to be offline. Check your connection and try again.";
-  if (/row-level security|permission|not allowed/i.test(msg)) return "You're signed out or don't have access. Sign in again and retry.";
+  if (/network|fetch|Failed to fetch/i.test(msg))
+    return "You seem to be offline. Check your connection and try again.";
+  if (/row-level security|permission|not allowed/i.test(msg))
+    return "You're signed out or don't have access. Sign in again and retry.";
   return "The campaign couldn't be saved. Please try again.";
 }
 
@@ -29,7 +31,9 @@ export function notifyDmChanged() {
 
 /** Turn on GM mode so the DM Dashboard shows up everywhere. */
 export async function markAsGm(userId: string) {
-  await db.from("user_preferences").upsert({ user_id: userId, is_gm: true }, { onConflict: "user_id" });
+  await db
+    .from("user_preferences")
+    .upsert({ user_id: userId, is_gm: true }, { onConflict: "user_id" });
   notifyDmChanged();
 }
 
@@ -47,14 +51,20 @@ export async function createCampaign(
   for (let attempt = 0; attempt < 5; attempt++) {
     const { data, error } = await db
       .from("campaigns")
-      .insert({ dm_user_id: userId, name: clean, description: description?.trim() || null, join_code: makeJoinCode() })
+      .insert({
+        dm_user_id: userId,
+        name: clean,
+        description: description?.trim() || null,
+        join_code: makeJoinCode(),
+      })
       .select("id")
       .single();
     if (!error) {
       await markAsGm(userId);
       return { id: data?.id ?? null, error: null };
     }
-    if (!String(error.message ?? "").includes("join_code")) return { id: null, error: campaignErrorMessage(error) };
+    if (!String(error.message ?? "").includes("join_code"))
+      return { id: null, error: campaignErrorMessage(error) };
   }
   return { id: null, error: "The campaign couldn't be saved. Please try again." };
 }
@@ -66,7 +76,10 @@ export async function createCampaign(
 export function useIsDm(userId: string | null): boolean {
   const [isDm, setIsDm] = useState(false);
   useEffect(() => {
-    if (!userId) { setIsDm(false); return; }
+    if (!userId) {
+      setIsDm(false);
+      return;
+    }
     let alive = true;
     async function check() {
       const [{ data: prefs }, { data: camps }, { data: helps }] = await Promise.all([
@@ -79,7 +92,10 @@ export function useIsDm(userId: string | null): boolean {
     }
     check();
     window.addEventListener(DM_CHANGED_EVENT, check);
-    return () => { alive = false; window.removeEventListener(DM_CHANGED_EVENT, check); };
+    return () => {
+      alive = false;
+      window.removeEventListener(DM_CHANGED_EVENT, check);
+    };
   }, [userId]);
   return isDm;
 }

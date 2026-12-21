@@ -34,6 +34,7 @@ import {
   tileGroup,
 } from "@/lib/battleTiles";
 import {
+  drawObjectPreview,
   drawObjects,
   fitObject,
   footprint,
@@ -100,7 +101,7 @@ function thumb(def: ObjectDef): string {
   const px = (size - 6) / Math.max(def.w, def.h);
   ctx.translate(size / 2, size / 2);
   try {
-    def.draw(ctx, def.w * px, def.h * px);
+    drawObjectPreview(ctx, def, def.w * px, def.h * px);
   } catch {
     /* a broken drawing just shows an empty box */
   }

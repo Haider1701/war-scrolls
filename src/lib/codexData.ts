@@ -1,7 +1,18 @@
 import { supabase } from "@/integrations/supabase/client";
 import type {
-  Abilities, Attack, Character, CharacterImage, Currency, Equipment, FreeNotes,
-  NPC, Session, Skill, Spell, SpellMeta, Traits,
+  Abilities,
+  Attack,
+  Character,
+  CharacterImage,
+  Currency,
+  Equipment,
+  FreeNotes,
+  NPC,
+  Session,
+  Skill,
+  Spell,
+  SpellMeta,
+  Traits,
 } from "./types";
 
 const db = supabase as any;
@@ -32,25 +43,48 @@ export async function loadCodexData(character: Character): Promise<CodexData> {
     return (await q).data ?? [];
   };
 
-  const [abilities, skills, attacks, spells, spellMeta, currency, equipment, traits, notes, sessions, npcs, images] =
-    await Promise.all([
-      one("ability_scores"),
-      many("skills"),
-      many("attacks"),
-      many("spells", "spell_level"),
-      one("spell_meta"),
-      one("currency"),
-      many("equipment"),
-      one("traits"),
-      one("free_notes"),
-      many("sessions", "session_number"),
-      many("npcs"),
-      many("character_images", "sort_order"),
-    ]);
+  const [
+    abilities,
+    skills,
+    attacks,
+    spells,
+    spellMeta,
+    currency,
+    equipment,
+    traits,
+    notes,
+    sessions,
+    npcs,
+    images,
+  ] = await Promise.all([
+    one("ability_scores"),
+    many("skills"),
+    many("attacks"),
+    many("spells", "spell_level"),
+    one("spell_meta"),
+    one("currency"),
+    many("equipment"),
+    one("traits"),
+    one("free_notes"),
+    many("sessions", "session_number"),
+    many("npcs"),
+    many("character_images", "sort_order"),
+  ]);
 
   return {
-    character, abilities, skills, attacks, spells, spellMeta,
-    currency, equipment, traits, notes, sessions, npcs, images,
+    character,
+    abilities,
+    skills,
+    attacks,
+    spells,
+    spellMeta,
+    currency,
+    equipment,
+    traits,
+    notes,
+    sessions,
+    npcs,
+    images,
   };
 }
 

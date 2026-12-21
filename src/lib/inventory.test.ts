@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 import {
-  canAttune, carryingCapacity, loadLevel, regainResource, restResources, sanitizeResources, spendResource, totalWeight,
+  canAttune,
+  carryingCapacity,
+  loadLevel,
+  regainResource,
+  restResources,
+  sanitizeResources,
+  spendResource,
+  totalWeight,
 } from "./inventory";
 
 describe("class resources", () => {
@@ -20,9 +27,9 @@ describe("class resources", () => {
   });
   test("bad stored data is cleaned", () => {
     expect(sanitizeResources({ not: "a list" })).toEqual([]);
-    expect(sanitizeResources([null, 3, { name: "X".repeat(99), max: 500, used: -4, reset: "weird" }])).toEqual([
-      { id: "r2", name: "X".repeat(40), max: 99, used: 0, reset: "long" },
-    ]);
+    expect(
+      sanitizeResources([null, 3, { name: "X".repeat(99), max: 500, used: -4, reset: "weird" }]),
+    ).toEqual([{ id: "r2", name: "X".repeat(40), max: 99, used: 0, reset: "long" }]);
   });
 });
 

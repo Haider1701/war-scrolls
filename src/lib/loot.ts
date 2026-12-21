@@ -32,9 +32,15 @@ export function payFromPurse(c: Coins, costCp: number): Coins | null {
   const cost = Math.trunc(costCp);
   if (cost < 0 || total < cost) return null;
   let left = total - cost;
-  const keep = have.map((n, i) => { const k = Math.min(n, Math.floor(left / worth[i])); left -= k * worth[i]; return k; });
-  keep[1] += Math.floor(left / 100); left %= 100;
-  keep[3] += Math.floor(left / 10); left %= 10;
+  const keep = have.map((n, i) => {
+    const k = Math.min(n, Math.floor(left / worth[i]));
+    left -= k * worth[i];
+    return k;
+  });
+  keep[1] += Math.floor(left / 100);
+  left %= 100;
+  keep[3] += Math.floor(left / 10);
+  left %= 10;
   keep[4] += left;
   return { pp: keep[0], gp: keep[1], ep: keep[2], sp: keep[3], cp: keep[4] };
 }
@@ -45,7 +51,9 @@ export function payFromPurse(c: Coins, costCp: number): Coins | null {
  * a shopkeeper would. Returns null only when the purse is worth less than the cost.
  */
 export function spendCoins(p: Coins, cost: Partial<Coins>): Coins | null {
-  const negated = Object.fromEntries(COIN_KEYS.map((k) => [k, -Math.abs(Math.trunc(Number(cost[k]) || 0))])) as Coins;
+  const negated = Object.fromEntries(
+    COIN_KEYS.map((k) => [k, -Math.abs(Math.trunc(Number(cost[k]) || 0))]),
+  ) as Coins;
   const exact = addCoins(p, negated);
   if (exact) return exact;
   const costCp = COIN_KEYS.reduce((s, k) => s - negated[k] * COIN_IN_CP[k], 0);
@@ -69,7 +77,9 @@ export function splitPurse(p: Coins, people: number): { share: Coins; leftover: 
 export function fromCp(cp: number, usePlatinum = true): Coins {
   let left = Math.max(0, Math.trunc(cp));
   const out = { ...EMPTY_PURSE };
-  for (const k of (usePlatinum ? ["pp", "gp", "sp", "cp"] : ["gp", "sp", "cp"]) as (keyof Coins)[]) {
+  for (const k of (usePlatinum
+    ? ["pp", "gp", "sp", "cp"]
+    : ["gp", "sp", "cp"]) as (keyof Coins)[]) {
     out[k] = Math.floor(left / COIN_IN_CP[k]);
     left -= out[k] * COIN_IN_CP[k];
   }
@@ -81,14 +91,20 @@ export function formatCoins(p: Coins): string {
   return parts.length ? parts.join(", ") : "0 gp";
 }
 
-export type LootRow = { quantity: number; value_gp: number | null; holder_character_id: string | null };
+export type LootRow = {
+  quantity: number;
+  value_gp: number | null;
+  holder_character_id: string | null;
+};
 
 /** Total value of items (quantity × value each), split into stash and handed out. */
 export function lootValue(rows: LootRow[]): { stash: number; held: number; total: number } {
-  let stash = 0, held = 0;
+  let stash = 0,
+    held = 0;
   for (const r of rows) {
     const v = (Number(r.value_gp) || 0) * (Number(r.quantity) || 0);
-    if (r.holder_character_id) held += v; else stash += v;
+    if (r.holder_character_id) held += v;
+    else stash += v;
   }
   const round = (n: number) => Math.round(n * 100) / 100;
   return { stash: round(stash), held: round(held), total: round(stash + held) };

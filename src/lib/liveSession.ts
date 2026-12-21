@@ -24,13 +24,17 @@ const ms = (iso: string | null | undefined) => {
 };
 
 /** How long the session has been played, breaks left out. */
-export function elapsedMs(s: Pick<LiveSession, "started_at" | "paused_at" | "paused_ms" | "ended_at"> | null, now = Date.now()): number {
+export function elapsedMs(
+  s: Pick<LiveSession, "started_at" | "paused_at" | "paused_ms" | "ended_at"> | null,
+  now = Date.now(),
+): number {
   if (!s) return 0;
   const start = ms(s.started_at);
   if (!Number.isFinite(start)) return 0;
   const end = s.ended_at ? ms(s.ended_at) : now;
   const breakNow = s.paused_at && !s.ended_at ? Math.max(0, now - ms(s.paused_at)) : 0;
-  const total = (Number.isFinite(end) ? end : now) - start - Math.max(0, Number(s.paused_ms) || 0) - breakNow;
+  const total =
+    (Number.isFinite(end) ? end : now) - start - Math.max(0, Number(s.paused_ms) || 0) - breakNow;
   return Math.max(0, total);
 }
 
@@ -56,7 +60,9 @@ export function isRunning(s: LiveSession | null | undefined): s is LiveSession {
   return !!s && !s.ended_at;
 }
 
-export async function runningSession(campaignIds: string[]): Promise<{ session: LiveSession | null; error: "off" | "error" | null }> {
+export async function runningSession(
+  campaignIds: string[],
+): Promise<{ session: LiveSession | null; error: "off" | "error" | null }> {
   if (!campaignIds.length) return { session: null, error: null };
   const { data, error } = await db
     .from("campaign_live_sessions")
@@ -70,8 +76,18 @@ export async function runningSession(campaignIds: string[]): Promise<{ session: 
 }
 
 export async function liveAction(campaignId: string, action: LiveAction, title?: string) {
-  const { data, error } = await db.rpc("live_session_action", { _campaign_id: campaignId, _action: action, _title: title ?? null });
-  if (error) return { session: null as LiveSession | null, error: isNotSetUp(error) ? "The live table isn't switched on yet. Ask for the database update." : friendlyError(error, "change the session") };
+  const { data, error } = await db.rpc("live_session_action", {
+    _campaign_id: campaignId,
+    _action: action,
+    _title: title ?? null,
+  });
+  if (error)
+    return {
+      session: null as LiveSession | null,
+      error: isNotSetUp(error)
+        ? "The live table isn't switched on yet. Ask for the database update."
+        : friendlyError(error, "change the session"),
+    };
   return { session: data as LiveSession, error: null as string | null };
 }
 
@@ -102,7 +118,16 @@ export function useLiveSession(campaignIds: string[]) {
     const chs = ids.slice(0, 5).map((id) =>
       supabase
         .channel(`live-session-${id}-${Math.random().toString(36).slice(2)}`)
-        .on("postgres_changes" as any, { event: "*", schema: "public", table: "campaign_live_sessions", filter: `campaign_id=eq.${id}` }, () => void reload())
+        .on(
+          "postgres_changes" as any,
+          {
+            event: "*",
+            schema: "public",
+            table: "campaign_live_sessions",
+            filter: `campaign_id=eq.${id}`,
+          },
+          () => void reload(),
+        )
         .subscribe(),
     );
     // Live updates can drop on a phone in the background: look again now and then.

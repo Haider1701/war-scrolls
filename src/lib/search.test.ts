@@ -1,11 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { isSearchShortcut, makeSnippet, normalize, searchRecords, type SearchRecord } from "./search";
+import {
+  isSearchShortcut,
+  makeSnippet,
+  normalize,
+  searchRecords,
+  type SearchRecord,
+} from "./search";
 
 const recs: SearchRecord[] = [
-  { id: "1", kind: "spell", title: "Fireball", body: "A bright streak flashes to a point you choose", target: "spells" },
+  {
+    id: "1",
+    kind: "spell",
+    title: "Fireball",
+    body: "A bright streak flashes to a point you choose",
+    target: "spells",
+  },
   { id: "2", kind: "spell", title: "Fire Bolt", body: "You hurl a mote of fire", target: "spells" },
-  { id: "3", kind: "npc", title: "Old Marta", body: "Innkeeper who knows about the fire at the mill", target: "npcs" },
-  { id: "4", kind: "note", title: "Notes", body: "Buy rope. Ask Élan about the map.", target: "notes" },
+  {
+    id: "3",
+    kind: "npc",
+    title: "Old Marta",
+    body: "Innkeeper who knows about the fire at the mill",
+    target: "npcs",
+  },
+  {
+    id: "4",
+    kind: "note",
+    title: "Notes",
+    body: "Buy rope. Ask Élan about the map.",
+    target: "notes",
+  },
   { id: "5", kind: "session", title: "Session 3: The Mill", body: null, target: "sessions" },
 ];
 
@@ -51,6 +75,8 @@ describe("search", () => {
   it("knows the shortcut", () => {
     expect(isSearchShortcut({ key: "k", ctrlKey: true, metaKey: false, altKey: false })).toBe(true);
     expect(isSearchShortcut({ key: "K", ctrlKey: false, metaKey: true, altKey: false })).toBe(true);
-    expect(isSearchShortcut({ key: "k", ctrlKey: false, metaKey: false, altKey: false })).toBe(false);
+    expect(isSearchShortcut({ key: "k", ctrlKey: false, metaKey: false, altKey: false })).toBe(
+      false,
+    );
   });
 });

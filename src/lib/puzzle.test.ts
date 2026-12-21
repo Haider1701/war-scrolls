@@ -17,8 +17,12 @@ describe("puzzle handouts", () => {
   it("says what's wrong before saving", () => {
     expect(puzzleProblem({ ...EMPTY_PUZZLE })).toBe("");
     expect(puzzleProblem({ ...EMPTY_PUZZLE, enabled: true })).toMatch(/at least one/);
-    expect(puzzleProblem({ ...EMPTY_PUZZLE, enabled: true, kind: "code", answers: "12a" })).toMatch(/digits/);
-    expect(puzzleProblem({ ...EMPTY_PUZZLE, enabled: true, kind: "code", answers: "1\n2" })).toMatch(/one code/);
+    expect(puzzleProblem({ ...EMPTY_PUZZLE, enabled: true, kind: "code", answers: "12a" })).toMatch(
+      /digits/,
+    );
+    expect(
+      puzzleProblem({ ...EMPTY_PUZZLE, enabled: true, kind: "code", answers: "1\n2" }),
+    ).toMatch(/one code/);
     expect(puzzleProblem({ ...EMPTY_PUZZLE, enabled: true, answers: "echo" })).toBe("");
   });
 });

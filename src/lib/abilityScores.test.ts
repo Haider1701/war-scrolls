@@ -1,11 +1,36 @@
 import { describe, expect, it } from "vitest";
 import {
-  POINT_BUY_START, assignFromPool, canRaisePointBuy, canUseQuickStats, parseSavedRolls, quickRollsKey, withBonuses, clampBase, clampInt, classStringLevel, isValidBase, limitScores,
-  pointBuyCost, pointsLeft, rollAbility, rollSixAbilities, scoreKeystroke, sheetScoreCap, spreadPool, type Scores,
+  POINT_BUY_START,
+  assignFromPool,
+  canRaisePointBuy,
+  canUseQuickStats,
+  parseSavedRolls,
+  quickRollsKey,
+  withBonuses,
+  clampBase,
+  clampInt,
+  classStringLevel,
+  isValidBase,
+  limitScores,
+  pointBuyCost,
+  pointsLeft,
+  rollAbility,
+  rollSixAbilities,
+  scoreKeystroke,
+  sheetScoreCap,
+  spreadPool,
+  type Scores,
 } from "./abilityScores";
 import { STANDARD_ARRAY } from "./characterRules";
 
-const all = (v: number): Scores => ({ strength: v, dexterity: v, constitution: v, intelligence: v, wisdom: v, charisma: v });
+const all = (v: number): Scores => ({
+  strength: v,
+  dexterity: v,
+  constitution: v,
+  intelligence: v,
+  wisdom: v,
+  charisma: v,
+});
 
 describe("score box keystrokes", () => {
   it("can't reach 30 by typing 3 then 0", () => {
@@ -34,11 +59,27 @@ describe("score box keystrokes", () => {
 describe("point buy", () => {
   it("costs follow the 27-point rules", () => {
     expect(pointBuyCost(POINT_BUY_START)).toBe(0);
-    expect(pointBuyCost({ strength: 15, dexterity: 15, constitution: 15, intelligence: 8, wisdom: 8, charisma: 8 })).toBe(27);
+    expect(
+      pointBuyCost({
+        strength: 15,
+        dexterity: 15,
+        constitution: 15,
+        intelligence: 8,
+        wisdom: 8,
+        charisma: 8,
+      }),
+    ).toBe(27);
     expect(pointsLeft({ ...POINT_BUY_START, strength: 14 })).toBe(20);
   });
   it("won't raise past 15 or past the budget", () => {
-    const maxed = { strength: 15, dexterity: 15, constitution: 15, intelligence: 8, wisdom: 8, charisma: 8 };
+    const maxed = {
+      strength: 15,
+      dexterity: 15,
+      constitution: 15,
+      intelligence: 8,
+      wisdom: 8,
+      charisma: 8,
+    };
     expect(canRaisePointBuy(maxed, "strength")).toBe(false);
     expect(canRaisePointBuy(maxed, "wisdom")).toBe(false);
     expect(canRaisePointBuy(POINT_BUY_START, "wisdom")).toBe(true);
@@ -47,7 +88,16 @@ describe("point buy", () => {
     expect(isValidBase("pointbuy", all(30))).toBe(false);
     expect(isValidBase("pointbuy", all(15))).toBe(false);
     expect(isValidBase("pointbuy", { ...POINT_BUY_START, strength: 7 })).toBe(false);
-    expect(isValidBase("pointbuy", { strength: 15, dexterity: 15, constitution: 15, intelligence: 8, wisdom: 8, charisma: 8 })).toBe(true);
+    expect(
+      isValidBase("pointbuy", {
+        strength: 15,
+        dexterity: 15,
+        constitution: 15,
+        intelligence: 8,
+        wisdom: 8,
+        charisma: 8,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -73,7 +123,10 @@ describe("standard set and rolls", () => {
   });
   it("rolled totals stay 3-18 and must be the rolls", () => {
     const rolls = rollSixAbilities().map((r) => r.total);
-    rolls.forEach((t) => { expect(t).toBeGreaterThanOrEqual(3); expect(t).toBeLessThanOrEqual(18); });
+    rolls.forEach((t) => {
+      expect(t).toBeGreaterThanOrEqual(3);
+      expect(t).toBeLessThanOrEqual(18);
+    });
     const s = spreadPool(rolls);
     expect(isValidBase("rolled", s, rolls)).toBe(true);
     expect(isValidBase("rolled", all(18), [10, 10, 10, 10, 10, 10])).toBe(false);
@@ -94,11 +147,16 @@ describe("sheet limits (same as the database)", () => {
   });
   it("players stop at 20 below level 20, NPCs and level 20 at 30", () => {
     expect(sheetScoreCap({ isNpc: false, classLevel: "Paladin 3" })).toBe(20);
-    expect(sheetScoreCap({ isNpc: false, classLevel: "Fighter 12", classLevel2: "Rogue 8" })).toBe(30);
+    expect(sheetScoreCap({ isNpc: false, classLevel: "Fighter 12", classLevel2: "Rogue 8" })).toBe(
+      30,
+    );
     expect(sheetScoreCap({ isNpc: true })).toBe(30);
   });
   it("limitScores brings a backup inside the limits and leaves other fields alone", () => {
-    const out = limitScores({ strength: 30, charisma: 115, wisdom: 0, id: "x" } as Record<string, unknown>, 20);
+    const out = limitScores(
+      { strength: 30, charisma: 115, wisdom: 0, id: "x" } as Record<string, unknown>,
+      20,
+    );
     expect(out).toEqual({ strength: 20, charisma: 20, wisdom: 1, id: "x" });
   });
 });
@@ -107,7 +165,9 @@ describe("quick stats on the sheet", () => {
   it("is for player characters up to level 3 only", () => {
     expect(canUseQuickStats({ isNpc: false, classLevel: "Cleric 1" })).toBe(true);
     expect(canUseQuickStats({ isNpc: false, classLevel: "" })).toBe(true);
-    expect(canUseQuickStats({ isNpc: false, classLevel: "Fighter 2", classLevel2: "Rogue 1" })).toBe(true);
+    expect(
+      canUseQuickStats({ isNpc: false, classLevel: "Fighter 2", classLevel2: "Rogue 1" }),
+    ).toBe(true);
     expect(canUseQuickStats({ isNpc: false, classLevel: "Wizard 4" })).toBe(false);
     expect(canUseQuickStats({ isNpc: true, classLevel: "" })).toBe(false);
   });
@@ -121,7 +181,14 @@ describe("quick stats on the sheet", () => {
   });
 
   it("the standard set lands on the class's best scores and swaps keep each number once", () => {
-    const s = spreadPool(STANDARD_ARRAY, ["wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"]);
+    const s = spreadPool(STANDARD_ARRAY, [
+      "wisdom",
+      "constitution",
+      "strength",
+      "dexterity",
+      "charisma",
+      "intelligence",
+    ]);
     expect(s.wisdom).toBe(15);
     expect(s.intelligence).toBe(8);
     const swapped = assignFromPool(s, "intelligence", 15);
