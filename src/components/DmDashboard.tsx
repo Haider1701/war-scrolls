@@ -35,7 +35,7 @@ import { loadCoDmCampaignIds, removeHelper } from "@/lib/coDm";
 
 const DM_VIEWS = ["roster", "party", "map", "battle", "builder", "journal", "combat", "chat", "rolls", "schedule", "quests", "hub", "handouts", "lore", "loot", "shops", "monsters", "homebrew", "sounds", "rules", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
-const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["builder", "🛠️ Map Builder"], ["journal", "📖 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["hub", "🏰 Campaign Hub"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["shops", "🛒 Shops"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["rules", "📖 Rules"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
+const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["builder", "🛠️ Map Builder"], ["journal", "📓 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["hub", "🏰 Campaign Hub"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["shops", "🛒 Shops"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["rules", "📖 Rules"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
