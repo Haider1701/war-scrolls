@@ -3,7 +3,7 @@ import { supabase } from "@/lib/db";
 import { DmBattleMapPanel } from "@/components/battle/DmBattleMapPanel";
 import { PlayerBattleMapTab } from "@/components/battle/PlayerBattleMapTab";
 import { CombatTracker } from "@/components/combat/CombatTracker";
-import { Soundboard, SoundsPlayingBar, shareSoundsWith } from "@/components/campaign/Soundboard";
+import { Soundboard, SoundsPlayingBar, shareSoundsWith, useSoundsPlaying } from "@/components/campaign/Soundboard";
 import { PlayerTableSound } from "./TableSound";
 import { PartyRollsFeed } from "@/components/campaign/PartyRolls";
 import { MonsterLibrary } from "@/components/campaign/MonsterLibrary";
@@ -38,22 +38,61 @@ export type LiveMember = {
 
 type PanelId = "party" | "combat" | "sounds" | "rolls" | "chat" | "monsters" | "handouts" | "quests" | "tools";
 
-const DM_PANELS: { id: PanelId; icon: string; label: string }[] = [
-  { id: "party", icon: "👥", label: "Party" },
-  { id: "combat", icon: "⚔️", label: "Initiative" },
-  { id: "sounds", icon: "🎵", label: "Sounds" },
-  { id: "chat", icon: "💬", label: "Chat" },
-  { id: "rolls", icon: "🎲", label: "Rolls" },
-  { id: "monsters", icon: "🐉", label: "Monsters" },
-  { id: "handouts", icon: "📨", label: "Handouts" },
-  { id: "quests", icon: "📜", label: "Quests" },
-  { id: "tools", icon: "🧰", label: "DM Tools" },
+type PanelGroup = "table" | "mood" | "prep";
+
+type PanelDef = {
+  id: PanelId;
+  icon: string;
+  label: string;
+  /** One line under the panel's name, so the DM knows what it's for mid-game. */
+  hint: string;
+  group: PanelGroup;
+  /** Opens in the wider panel the first time (lists and builders need the room). */
+  wide?: boolean;
+};
+
+/** The DM's tools, in the order of the rail. Keys 1–9 open them in this order. */
+export const DM_PANELS: PanelDef[] = [
+  { id: "party", icon: "👥", label: "Party", hint: "Who's here, their HP and conditions", group: "table" },
+  { id: "combat", icon: "⚔️", label: "Initiative", hint: "Turn order and HP during a fight", group: "table", wide: true },
+  { id: "rolls", icon: "🎲", label: "Rolls", hint: "Dice your players share, and roll requests", group: "table" },
+  { id: "chat", icon: "💬", label: "Chat", hint: "Messages, voice rooms and private notes", group: "table" },
+  { id: "sounds", icon: "🎵", label: "Sounds", hint: "Music, weather and monster sounds for the table", group: "mood" },
+  { id: "monsters", icon: "🐉", label: "Monsters", hint: "Look up monsters and build an encounter", group: "prep", wide: true },
+  { id: "handouts", icon: "📨", label: "Handouts", hint: "Send notes and pictures to your players", group: "prep" },
+  { id: "quests", icon: "📜", label: "Quests", hint: "The quest log your players see", group: "prep" },
+  { id: "tools", icon: "🧰", label: "DM Tools", hint: "Whispers, session prep, random tables and the date", group: "prep" },
 ];
 
-const PLAYER_PANELS: { id: PanelId; icon: string; label: string }[] = [
-  { id: "party", icon: "👥", label: "Party" },
-  { id: "chat", icon: "💬", label: "Chat" },
+export const PLAYER_PANELS: PanelDef[] = [
+  { id: "party", icon: "👥", label: "Party", hint: "Who's at the table and how they're doing", group: "table" },
+  { id: "chat", icon: "💬", label: "Chat", hint: "Messages, voice rooms and private notes", group: "table" },
 ];
+
+const GROUP_LABEL: Record<PanelGroup, string> = { table: "At the table", mood: "Mood", prep: "Prep and reference" };
+
+/** Which tool was open last and which ones the DM widened, kept on this device. */
+const PANEL_KEY = "ember.liveTable.panel";
+const WIDE_KEY = "ember.liveTable.wide";
+function readStored<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeStored(key: string, value: unknown) {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: just don't remember */ }
+}
+
+/** True when a key press is meant for a text box, not a shortcut. */
+function typingIn(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
 
 /** The session clock in the top bar. Everyone sees the same time. */
 export function SessionClock({ session, big = false }: { session: LiveSession | null; big?: boolean }) {
@@ -96,7 +135,33 @@ export function LiveTable({
   const { session, setSession, state, reload } = useLiveSession(ids);
   const [campaignName, setCampaignName] = useState("");
   const panels = isDm ? DM_PANELS : PLAYER_PANELS;
-  const [panel, setPanel] = useState<PanelId>("party");
+  const [panel, setPanelState] = useState<PanelId>(() => {
+    const stored = typeof window !== "undefined" ? readStored<PanelId>(`${PANEL_KEY}.${isDm ? "dm" : "player"}`, "party") : "party";
+    return panels.some((p) => p.id === stored) ? stored : "party";
+  });
+  const [wideOverrides, setWideOverrides] = useState<Partial<Record<PanelId, boolean>>>(() =>
+    typeof window !== "undefined" ? readStored(WIDE_KEY, {}) : {},
+  );
+  const current = panels.find((p) => p.id === panel) ?? panels[0];
+  const wide = wideOverrides[current.id] ?? !!current.wide;
+  const soundsPlaying = useSoundsPlaying();
+  function setPanel(id: PanelId) {
+    setPanelState(id);
+    writeStored(`${PANEL_KEY}.${isDm ? "dm" : "player"}`, id);
+  }
+  function toggleWide() {
+    setWideOverrides((w) => {
+      const next = { ...w, [current.id]: !wide };
+      writeStored(WIDE_KEY, next);
+      return next;
+    });
+  }
+  /** Rail button: opens that tool, or closes the panel if it's the one already showing. */
+  function pickTool(id: PanelId) {
+    if (panelOpen && panel === id) { setPanelOpen(false); return; }
+    setPanel(id);
+    setPanelOpen(true);
+  }
   // On phones and narrow tablets the panel would leave the map a thin strip, so it starts closed there.
   const [panelOpen, setPanelOpen] = useState(true);
   useEffect(() => {
@@ -123,6 +188,21 @@ export function LiveTable({
   }, []);
 
   useEffect(() => { closeRef.current?.focus(); }, []);
+
+  // Number keys 1–9 open the tools in rail order (not while typing in a box).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
+      const n = Number(e.key);
+      if (!Number.isInteger(n) || n < 1 || n > panels.length) return;
+      e.preventDefault();
+      setPanel(panels[n - 1].id);
+      setPanelOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panels]);
 
   // The DM's soundboard plays on the players' devices too while the live table is open.
   // It stays shared after closing the table, so background sounds the DM leaves on keep going.
@@ -292,7 +372,7 @@ export function LiveTable({
         <div className="lt-banner" role="status">The DM hasn't started the session yet. You can look at the map while you wait.</div>
       )}
 
-      <div className={`lt-body ${panelOpen ? "panel-open" : ""}`}>
+      <div className={`lt-body ${panelOpen ? "panel-open" : ""} ${panelOpen && wide ? "is-wide" : ""}`}>
         <main className="lt-map" aria-label="Map">
           {isDm ? (
             <DmBattleMapPanel campaignId={campaignId} live />
@@ -302,27 +382,69 @@ export function LiveTable({
         </main>
 
         {panelOpen && (
-          <aside id="lt-side" className="lt-side" aria-label="Side panel">
-            <div className="lt-side-tabs" role="tablist" aria-label="Side panel pages">
-              {panels.map((p) => (
-                <button
-                  key={p.id}
-                  role="tab"
-                  aria-selected={panel === p.id}
-                  className={`lt-side-tab ${panel === p.id ? "is-active" : ""}`}
-                  onClick={() => setPanel(p.id)}
-                  title={p.label}
-                >
-                  <span aria-hidden>{p.icon}</span>
-                  <span className="lt-side-tab-label">{p.label}</span>
-                </button>
-              ))}
+          <aside id="lt-side" className="lt-side" aria-labelledby="lt-side-title">
+            <div className="lt-side-head">
+              <span className="lt-side-icon" aria-hidden>{current.icon}</span>
+              <div className="min-w-0 flex-1">
+                <h2 id="lt-side-title" className="lt-side-name">{current.label}</h2>
+                <p className="lt-side-hint">{current.hint}</p>
+              </div>
+              <button
+                type="button"
+                className="lt-icon-btn lt-widen"
+                onClick={toggleWide}
+                aria-pressed={wide}
+                aria-label={wide ? "Make the panel narrower" : "Make the panel wider"}
+                title={wide ? "Narrower" : "Wider"}
+              >
+                {wide ? "⇲" : "⇱"}
+              </button>
+              <button
+                type="button"
+                className="lt-icon-btn"
+                onClick={() => setPanelOpen(false)}
+                aria-label="Close the panel"
+                title="Close (the map gets the room)"
+              >
+                ✕
+              </button>
             </div>
-            <div className="lt-side-body" role="tabpanel" aria-label={panels.find((p) => p.id === panel)?.label}>
+            <div className="lt-side-body @container" role="tabpanel" id="lt-side-panel" aria-labelledby="lt-side-title">
               {panelBody(panel)}
             </div>
           </aside>
         )}
+
+        <nav className="lt-rail" aria-label="Tools">
+          <div role="tablist" aria-orientation="vertical" aria-label="Tools" className="lt-rail-list">
+            {panels.map((p, i) => {
+              const firstOfGroup = i > 0 && panels[i - 1].group !== p.group;
+              const active = panelOpen && panel === p.id;
+              const badge = p.id === "sounds" && soundsPlaying > 0;
+              return (
+                <div key={p.id} className="contents">
+                  {firstOfGroup && <span className="lt-rail-gap" role="presentation" title={GROUP_LABEL[p.group]} />}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-controls={active ? "lt-side-panel" : undefined}
+                    className={`lt-rail-btn ${active ? "is-active" : ""}`}
+                    onClick={() => pickTool(p.id)}
+                    title={`${p.label}: ${p.hint} (key ${i + 1})`}
+                  >
+                    <span className="lt-rail-icon" aria-hidden>
+                      {p.icon}
+                      {badge && <span className="lt-rail-badge" />}
+                    </span>
+                    <span className="lt-rail-label">{p.label}</span>
+                    {badge && <span className="sr-only">, {soundsPlaying} playing</span>}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </nav>
       </div>
 
       {isDm && panel !== "sounds" && (

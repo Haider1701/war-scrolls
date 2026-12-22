@@ -140,20 +140,27 @@ export function Soundboard() {
   }
   const sceneOn = (sc: Scene) => playing.length === sc.sounds.length && sc.sounds.every((s) => playing.includes(s.id));
 
-  return <section className="space-y-4">
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">🎵 Soundboard</h3><p className="text-xs text-[var(--color-muted)]">Monsters, battle, crowds, music and weather. Background sounds and music keep going until you tap them again, and you can play several at once. {sharing ? (toPlayers ? "Players hear them on their own devices once they turn table sound on." : "Sounds play from this device only.") : "Sounds play from this device."}</p></div>
-      <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]">Volume<input type="range" className="accent-[var(--color-ember)]" min={0} max={100} value={master} aria-label="Main volume" onChange={(e) => { const v = Number(e.target.value); setMaster(v); sharedMaster = v; sharedEngine?.setMaster(v); }}/></label>
-      <button className="j-btn" onClick={stopAllSounds} disabled={!playing.length}>⏹ Stop all</button>
+  // The board is laid out by its own width (container queries), not the screen's,
+  // so it reads well both full width and inside the live table's narrow side panel.
+  return <section className="@container space-y-4">
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <h3 className="j-h text-xl flex-1 min-w-0">🎵 Soundboard</h3>
+        <button className="j-btn !py-1 !px-3 text-sm shrink-0" onClick={stopAllSounds} disabled={!playing.length}>⏹ Stop all</button>
+      </div>
+      <p className="text-xs text-[var(--color-muted)] max-w-prose">Tap a sound to play it. Background sounds and music keep going until you tap them again, and several can play at once. {sharing ? (toPlayers ? "Players hear them on their own devices once they turn table sound on." : "Sounds play from this device only.") : "Sounds play from this device."}</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label className="flex flex-1 min-w-[11rem] items-center gap-2 text-xs text-[var(--color-muted)]"><span className="shrink-0">🔉 Volume</span><input type="range" className="accent-[var(--color-ember)] min-w-0 flex-1" min={0} max={100} value={master} aria-label="Main volume" onChange={(e) => { const v = Number(e.target.value); setMaster(v); sharedMaster = v; sharedEngine?.setMaster(v); }}/><span className="w-7 text-right tabular-nums">{master}</span></label>
+        {sharing && <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" className="accent-[var(--color-ember)]" checked={toPlayers} onChange={(e) => setPlayersHear(e.target.checked)}/>
+          🔊 Players hear these too
+        </label>}
+      </div>
     </div>
-    {sharing && <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" className="accent-[var(--color-ember)]" checked={toPlayers} onChange={(e) => setPlayersHear(e.target.checked)}/>
-      🔊 Players hear these too
-    </label>}
     {unsupported && <div className="j-affliction text-sm" role="alert">This browser can't play sounds. Try Chrome, Edge, Firefox or Safari.</div>}
 
     <div className="space-y-2">
-      <div className="text-[10px] uppercase text-[var(--color-muted)]">Scenes · one tap sets the mood</div>
+      <div className="text-xs text-[var(--color-muted)]">Scenes: one tap sets the mood</div>
       <div className="flex gap-2 overflow-x-auto pb-1">{SCENES.map((sc) => {
         const on = sceneOn(sc);
         return <button key={sc.id} className={`j-btn shrink-0 !px-3 ${on ? "!border-[var(--color-ember)] shadow-[0_0_12px_rgba(255,106,0,.35)]" : ""}`} aria-pressed={on} onClick={() => on ? stopAllSounds() : scene(sc)}>
@@ -162,24 +169,24 @@ export function Soundboard() {
       })}</div>
     </div>
 
-    <div className="flex flex-wrap items-center gap-2">
-      <input type="search" className="j-input flex-1 min-w-[10rem]" placeholder="Search: dragon, flute, rain…" aria-label="Search sounds" value={query} onChange={(e) => setQuery(e.target.value)}/>
-      <div className="flex gap-1 overflow-x-auto" role="group" aria-label="Sound type">
+    <div className="space-y-2">
+      <input type="search" className="j-input w-full" placeholder="Search: dragon, flute, rain…" aria-label="Search sounds" value={query} onChange={(e) => setQuery(e.target.value)}/>
+      <div className="flex gap-1 overflow-x-auto pb-1" role="group" aria-label="Sound type">
         {(["All", ...CATEGORIES] as const).map((c) => <button key={c} className={`j-btn shrink-0 !py-1 !px-2 text-xs ${cat === c ? "!border-[var(--color-ember)] !text-[var(--color-ember)]" : ""}`} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}
       </div>
     </div>
 
     {!groups.length && <p className="text-sm text-[var(--color-muted)]">No sounds match "{query}".</p>}
     {groups.map(({ c, list }) => <div key={c} className="space-y-2">
-      <div className="text-[10px] uppercase text-[var(--color-muted)]">{c} · {list.length}</div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{list.map((s) => {
+      <h4 className="text-sm font-semibold text-[var(--color-muted)]">{c} <span className="font-normal">({list.length})</span></h4>
+      <div className="grid grid-cols-1 gap-2 @[18rem]:grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-4">{list.map((s) => {
         const on = playing.includes(s.id);
         const isLoading = loading.includes(s.id);
         const isFailed = failed.includes(s.id);
         return <div key={s.id} className={`j-card !p-2 flex flex-col gap-1 ${on ? "!border-[var(--color-ember)] shadow-[0_0_14px_rgba(255,106,0,.35)]" : ""} ${flash === s.id ? "scale-[.97]" : ""} transition-transform`}>
           <button className="flex items-center gap-2 text-left" onClick={() => press(s)} aria-pressed={s.kind === "loop" ? on : undefined} aria-busy={isLoading || undefined}>
-            <span className={`text-2xl ${isLoading ? "animate-pulse" : ""}`} aria-hidden>{s.emoji}</span>
-            <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{s.label}</span><span className={`block text-[10px] ${isFailed ? "text-[var(--color-blood,#c0392b)]" : "text-[var(--color-muted)]"}`}>{hint(s, on, isLoading, isFailed)}</span></span>
+            <span className={`text-2xl shrink-0 ${isLoading ? "animate-pulse" : ""}`} aria-hidden>{s.emoji}</span>
+            <span className="flex-1 min-w-0"><span className="block font-semibold leading-tight line-clamp-2 break-words" title={s.label}>{s.label}</span><span className={`block text-[10px] ${isFailed ? "text-[var(--color-blood,#c0392b)]" : "text-[var(--color-muted)]"}`}>{hint(s, on, isLoading, isFailed)}</span></span>
           </button>
           <input type="range" className="accent-[var(--color-ember)]" min={0} max={100} value={vol(s.id, s.kind)} aria-label={`${s.label} volume`} onChange={(e) => changeVolume(s.id, Number(e.target.value))}/>
         </div>;
@@ -192,4 +199,9 @@ export function Soundboard() {
       <ul className="mt-1 list-disc pl-5 space-y-0.5">{credits.map((c) => <li key={c.url}><a className="underline" href={c.url} target="_blank" rel="noreferrer noopener">{c.title}</a> by {c.author} ({c.licence}, {c.source})</li>)}</ul>
     </details>
   </section>;
+}
+
+/** How many background sounds are playing now (for badges on other screens). */
+export function useSoundsPlaying(): number {
+  return useEngineState().playing.length;
 }
