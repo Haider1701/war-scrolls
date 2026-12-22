@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ACCOUNT_FEATURES, GUEST_BLOCKED_EVENT, GUEST_LEAVE_EVENT, type AccountFeature } from "@/lib/guest";
+import {
+  ACCOUNT_FEATURES,
+  GUEST_BLOCKED_EVENT,
+  GUEST_LEAVE_EVENT,
+  type AccountFeature,
+} from "@/lib/guest";
 
 /**
  * Shown while someone explores as a guest: a slim bar saying their work stays on this
@@ -39,25 +44,34 @@ export function GuestLayer({
   return (
     <>
       <div
-        className="relative z-[70] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm border-b border-[rgba(255,106,0,0.3)] bg-[rgba(20,12,4,0.92)] backdrop-blur"
+        className="relative z-[70] flex flex-wrap min-[360px]:flex-nowrap sm:flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-3 gap-y-1 px-2 sm:px-3 py-1.5 text-sm border-b border-[rgba(255,106,0,0.3)] bg-[rgba(20,12,4,0.92)] backdrop-blur"
         role="region"
         aria-label="Guest mode"
         data-testid="guest-bar"
       >
         <span className="text-[var(--color-muted)]">
-          You're exploring as a guest. Your work stays on this device.
+          <span className="hidden sm:inline">
+            You're exploring as a guest. Your work stays on this device.
+          </span>
+          <span className="sm:hidden">Guest</span>
         </span>
-        <button className="j-btn !py-0.5 !px-3 text-sm" onClick={onSignUp}>
-          Save it: create free account
+        <button className="j-btn j-btn-primary !py-0.5 !px-2 sm:!px-3 text-sm" onClick={onSignUp}>
+          <span className="hidden sm:inline">Save it: create free account</span>
+          <span className="sm:hidden">Save: free account</span>
         </button>
-        <button className="j-btn j-btn-ghost !py-0.5 !px-3 text-sm" onClick={onSignIn}>
+        <button className="j-btn j-btn-ghost !py-0.5 !px-2 sm:!px-3 text-sm" onClick={onSignIn}>
           Sign in
         </button>
         <button
-          className="j-btn j-btn-ghost !py-0.5 !px-3 text-sm"
+          className="j-btn j-btn-ghost !py-0.5 !px-2 sm:!px-3 text-sm"
           onClick={() => setConfirmLeave(true)}
+          aria-label="Leave guest mode"
+          title="Leave guest mode"
         >
-          Leave guest mode
+          <span className="hidden sm:inline">Leave guest mode</span>
+          <span className="sm:hidden" aria-hidden>
+            ✕
+          </span>
         </button>
       </div>
 

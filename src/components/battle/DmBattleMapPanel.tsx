@@ -1220,7 +1220,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
 
       {map && (
         <>
-          <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Map tools">
+          <div className="bt-toolbar flex flex-wrap items-center gap-1" role="toolbar" aria-label="Map tools">
             {visibleTools.map((t, i) => (
               <span key={t.id} className="contents">
                 {i > 0 && visibleTools[i - 1].group !== t.group && (
@@ -1243,7 +1243,10 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-muted)] min-h-[1.75rem]">
-            <span>{toolHelp[tool]}</span>
+            <span>
+              <strong className="font-semibold text-[var(--color-ink)]">{TOOLS.find((t) => t.id === tool)?.label}:</strong>{" "}
+              {toolHelp[tool]}
+            </span>
             {(tool === "reveal" || tool === "hide") && (
               <label className="flex items-center gap-2">
                 Brush

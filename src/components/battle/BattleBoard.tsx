@@ -708,7 +708,12 @@ export function BattleBoard(props: Props) {
       <div
         ref={frameRef}
         className="bt-frame relative overflow-hidden rounded-xl touch-none select-none"
-        style={{ cursor, height: fullscreen ? "100%" : undefined }}
+        style={{
+          cursor,
+          height: fullscreen ? "100%" : undefined,
+          // Lets phones size the frame to the map's shape instead of a tall box with empty bands.
+          ["--bt-ratio" as string]: geom.width_px ? geom.height_px / geom.width_px : undefined,
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

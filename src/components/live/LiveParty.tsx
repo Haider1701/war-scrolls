@@ -99,7 +99,21 @@ export function LiveParty({ campaignId, userId, isDm, online }: {
           {online && <span className={`lt-dot ${online.has(dm.user_id) ? "is-on" : ""}`} aria-label={online.has(dm.user_id) ? "Online" : "Away"} />}
         </div>
       )}
-      {!rows.length && <div className="lt-empty">No players have joined with a character yet.</div>}
+      {!rows.length && (
+        <div className="lt-empty">
+          {isDm ? (
+            <>
+              <p className="not-italic font-semibold text-[var(--color-ink)]">No players at the table yet</p>
+              <p className="mt-1">
+                Share your campaign's join code from the DM dashboard. Players enter it under Campaigns in their
+                journal's ☰ menu, pick a character, then open the live table.
+              </p>
+            </>
+          ) : (
+            "No other players have joined with a character yet."
+          )}
+        </div>
+      )}
       {rows.map((r) => {
         const img = safeImage(r.image_url);
         const pct = r.hp_max > 0 ? Math.max(0, Math.min(100, Math.round((r.hp_current / r.hp_max) * 100))) : 0;

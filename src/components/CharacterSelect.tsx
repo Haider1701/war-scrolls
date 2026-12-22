@@ -1,4 +1,5 @@
 import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
+import { isGuest } from "@/lib/guest";
 import { useState } from "react";
 import { supabase } from "@/lib/db";
 import { type Character, MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
@@ -53,7 +54,7 @@ export function CharacterSelect({
         <div className="j-h text-2xl">🔥 Ember Codex</div>
         <div className="flex-1" />
         <SideSwitch current="player" compact badge={dmBadge} />
-        <button className="j-btn j-btn-ghost" onClick={onSignOut}>Sign Out</button>
+        <button className="j-btn j-btn-ghost" onClick={onSignOut}>{isGuest() ? "Leave guest mode" : "Sign Out"}</button>
       </header>
       <div className="max-w-6xl mx-auto">
         <h1 className="j-h text-4xl text-center mb-2">Choose Your Character</h1>

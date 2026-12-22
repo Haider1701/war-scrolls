@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isGuest } from "@/lib/guest";
 import { BackstoryGeneratorModal } from "@/components/BackstoryGeneratorModal";
 import { supabase } from "@/lib/db";
 import { abilityMod, fmtMod, MAX_IMAGES, MAX_NPCS, MAX_PLAYERS, type CharacterType } from "@/lib/types";
@@ -306,7 +307,7 @@ export function CreateWizard({
             <h1 className="j-h text-3xl text-center mb-2">What shall be forged?</h1>
             <p className="text-center text-[var(--color-muted)] italic mb-6">Choose the kind of soul you are binding into the codex.</p>
             <div className="grid sm:grid-cols-2 gap-4">
-              <button className="j-card text-left hover:shadow-[0_0_24px_-4px_var(--color-ember)] hover:border-[var(--color-ember)] transition group p-6"
+              <button data-tour="pick-character" className="j-card text-left hover:shadow-[0_0_24px_-4px_var(--color-ember)] hover:border-[var(--color-ember)] transition group p-6"
                 onClick={() => setType("player")}>
                 <div className="text-5xl mb-3">⚔️</div>
                 <div className="j-h text-2xl mb-1">Player Character</div>
@@ -344,7 +345,7 @@ export function CreateWizard({
             </div>
             {onSignOut && !onCancel && (
               <div className="text-center mt-6">
-                <button className="j-btn j-btn-ghost j-tap !py-1 text-sm" onClick={onSignOut}>🚪 Sign Out</button>
+                <button className="j-btn j-btn-ghost j-tap !py-1 text-sm" onClick={onSignOut}>🚪 {isGuest() ? "Leave guest mode" : "Sign Out"}</button>
               </div>
             )}
           </div>

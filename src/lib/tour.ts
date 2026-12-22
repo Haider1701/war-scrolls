@@ -22,7 +22,7 @@ export const TOURS: Record<TourKind, TourStep[]> = {
   ],
   guest: [
     { title: "Welcome, adventurer", body: "You're exploring as a guest, so there's nothing to sign up for yet. What you make stays on this device. Skip these tips any time.", target: '[data-testid="guest-bar"]' },
-    { title: "Start with a character", body: "Make a character in a minute or try the sample one. Their sheet, dice, spells and gear all work as a guest." },
+    { title: "Start with a character", body: "Pick Player Character to make one in a minute, or try the sample one. Their sheet, dice, spells and gear all work as a guest.", target: '[data-tour="pick-character"]' },
     { title: "Try the DM side", body: "Switch to Dungeon Master to open a ready-made adventure with quests, lore, NPCs and maps.", target: '.j-side-switch, [data-tour="dm-side"]' },
     { title: "When you're ready", body: "Your own campaign, inviting players, chat and voice, sheet export and AI tools need a free account. Your characters come with you.", target: '[data-testid="guest-bar"] .j-btn' },
   ],

@@ -74,6 +74,7 @@ const GROUP_LABEL: Record<PanelGroup, string> = { table: "At the table", mood: "
 /** Which tool was open last and which ones the DM widened, kept on this device. */
 const PANEL_KEY = "ember.liveTable.panel";
 const WIDE_KEY = "ember.liveTable.wide";
+const SETUP_KEY = "ember.liveTable.setupHidden";
 function readStored<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
@@ -109,6 +110,42 @@ export function SessionClock({ session, big = false }: { session: LiveSession | 
       <span className="tabular-nums">{formatClock(elapsedMs(session, now))}</span>
       {paused && <span className="lt-clock-tag">Break</span>}
     </span>
+  );
+}
+
+/** What the DM does before the first roll, in order. Shown until the session starts or they hide it. */
+function SetupSteps({ playersOnline, onHide }: { playersOnline: number | null; onHide: () => void }) {
+  const steps: { title: string; body: string }[] = [
+    { title: "Choose the map", body: "Pick it at the top of the map, then tick Show to players under Board." },
+    {
+      title: "Gather your players",
+      body:
+        playersOnline == null
+          ? "They open the live table from their journal once they've joined your campaign."
+          : playersOnline === 0
+            ? "Nobody else is here yet. They open the live table from their journal."
+            : `${playersOnline} ${playersOnline === 1 ? "player is" : "players are"} here now.`,
+    },
+    { title: "Start the session", body: "Press ▶ Start when everyone's ready. The session clock starts for the whole table." },
+  ];
+  return (
+    <section className="lt-setup" aria-labelledby="lt-setup-title">
+      <div className="lt-setup-head">
+        <h2 id="lt-setup-title" className="lt-setup-title">Before you start</h2>
+        <button type="button" className="wl-link text-xs" onClick={onHide}>Hide these steps</button>
+      </div>
+      <ol className="lt-setup-list">
+        {steps.map((s, i) => (
+          <li key={s.title} className="lt-setup-step">
+            <span className="lt-setup-num" aria-hidden>{i + 1}</span>
+            <span className="min-w-0">
+              <span className="lt-setup-step-title">{s.title}</span>
+              <span className="lt-setup-step-body">{s.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -172,6 +209,9 @@ export function LiveTable({
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [lastEnded, setLastEnded] = useState<LiveSession | null>(null);
+  const [setupHidden, setSetupHidden] = useState<boolean>(() =>
+    typeof window !== "undefined" ? readStored(SETUP_KEY, false) : false,
+  );
   const closeRef = useRef<HTMLButtonElement>(null);
   // Who's online and the voice call stay up while the DM switches side panels.
   const presence = useLobbyPresence(campaignId, userId);
@@ -294,7 +334,7 @@ export function LiveTable({
           <div className="flex items-center gap-1 shrink-0">
             {!running && (
               <button className="j-btn lt-go !py-1 text-sm" disabled={busy || state === "off"} onClick={() => void act("start")}>
-                ▶ <span className="hidden sm:inline">Start session</span>
+                ▶ <span className="sm:hidden">Start</span><span className="hidden sm:inline">Start session</span>
               </button>
             )}
             {running && !session?.paused_at && (
@@ -362,6 +402,12 @@ export function LiveTable({
 
       {state === "off" && (
         <div className="lt-banner" role="status">The session clock needs a database update before it can start. The map and tools still work.</div>
+      )}
+      {isDm && !running && !shown && state === "ready" && !setupHidden && (
+        <SetupSteps
+          playersOnline={presence.online ? [...presence.online].filter((id) => id !== userId).length : null}
+          onHide={() => { setSetupHidden(true); writeStored(SETUP_KEY, true); }}
+        />
       )}
       {!isDm && !running && shown?.ended_at && (
         <div className="lt-banner" role="status">
