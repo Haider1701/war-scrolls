@@ -215,6 +215,7 @@ export class GuestQuery implements PromiseLike<Result> {
   private filters: Filter[] = [];
   private orders: { col: string; asc: boolean; nullsFirst?: boolean }[] = [];
   private limitN: number | null = null;
+  private offsetN = 0;
   private one: "single" | "maybe" | null = null;
   private returning = false;
   private cols = "*";
@@ -342,7 +343,43 @@ export class GuestQuery implements PromiseLike<Result> {
     if (op === "lte") return this.lte(col, v);
     return this;
   }
-  or(_expr: string) {
+  /** PostgREST's or=(a.eq.x,b.is.null,c.in.(1,2)); a part it can't read matches nothing. */
+  or(expr: string) {
+    const parts = splitTop(String(expr ?? ""));
+    const tests: Filter[] = parts.map((part) => {
+      const m = part.match(/^(\w+)\.(not\.)?(eq|neq|gt|gte|lt|lte|is|in|ilike|like)\.(.*)$/s);
+      if (!m) return () => false;
+      const [, col, neg, op, rawVal] = m;
+      const val =
+        rawVal === "null" ? null : rawVal === "true" ? true : rawVal === "false" ? false : rawVal;
+      let f: Filter;
+      if (op === "eq") f = (r) => same(r[col], val);
+      else if (op === "neq") f = (r) => !same(r[col], val);
+      else if (op === "is") f = (r) => (val === null ? r[col] == null : r[col] === val);
+      else if (op === "in") {
+        const list = String(rawVal)
+          .replace(/^\(|\)$/g, "")
+          .split(",")
+          .map((x) => x.trim().replace(/^"|"$/g, ""));
+        f = (r) => list.some((x) => same(r[col], x));
+      } else if (op === "ilike" || op === "like") {
+        const re = new RegExp(
+          "^" +
+            String(rawVal)
+              .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+              .replace(/[%*]/g, ".*") +
+            "$",
+          "i",
+        );
+        f = (r) => re.test(String(r[col] ?? ""));
+      } else {
+        const ok = (c: number) =>
+          op === "gt" ? c > 0 : op === "gte" ? c >= 0 : op === "lt" ? c < 0 : c <= 0;
+        f = (r) => r[col] != null && ok(cmp(r[col], val));
+      }
+      return neg ? (r: Row) => !f(r) : f;
+    });
+    this.filters.push((r) => tests.some((f) => f(r)));
     return this;
   }
   order(
@@ -363,9 +400,8 @@ export class GuestQuery implements PromiseLike<Result> {
     return this;
   }
   range(from: number, to: number) {
-    const f = this.filters;
-    this.limitN = to - from + 1;
-    this.filters = f;
+    this.offsetN = Math.max(0, from);
+    this.limitN = Math.max(0, to - from + 1);
     return this;
   }
   single() {
@@ -467,7 +503,11 @@ export class GuestQuery implements PromiseLike<Result> {
           return o.asc ? cmp(a[o.col], b[o.col]) : cmp(b[o.col], a[o.col]);
         });
       }
-      if (this.limitN != null) found = found.slice(0, this.limitN);
+      if (this.offsetN || this.limitN != null)
+        found = found.slice(
+          this.offsetN,
+          this.limitN != null ? this.offsetN + this.limitN : undefined,
+        );
       return this.finish(found, count);
     }
 

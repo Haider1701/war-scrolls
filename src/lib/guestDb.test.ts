@@ -160,3 +160,22 @@ describe("guest database", () => {
     expect(again.data[0].content).toBe("hello");
   });
 });
+
+describe("guest database paging and or-filters", () => {
+  it("pages with range and filters with or", async () => {
+    const db = fresh();
+    await db.from("npcs").insert(
+      [1, 2, 3, 4, 5].map((n) => ({
+        character_id: "c",
+        name: `N${n}`,
+        disposition: n % 2 ? "friendly" : "hostile",
+      })),
+    );
+    const page2 = await db.from("npcs").select("*").order("name").range(2, 3);
+    expect(page2.data.map((r: any) => r.name)).toEqual(["N3", "N4"]);
+    const either = await db.from("npcs").select("*").or("name.eq.N1,disposition.eq.hostile");
+    expect(either.data.map((r: any) => r.name).sort()).toEqual(["N1", "N2", "N4"]);
+    await db.from("npcs").delete().or("name.bogus.x");
+    expect((await db.from("npcs").select("*")).data).toHaveLength(5); // a part it can't read deletes nothing
+  });
+});
