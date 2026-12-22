@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import { checkSheet, type SheetFacts, type SheetGap } from "@/lib/sheetCheck";
 import * as accountStorage from "@/lib/accountStorage";

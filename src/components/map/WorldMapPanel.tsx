@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { PIN_TYPES, type CampaignMap, type MapPin } from "@/lib/mapTypes";
 import {
   clearPartySpot, deleteMap, listMaps, listPins, renameMap, resolveMapUrl, setActiveMap, setPartyLabel, setPartySpot, uploadMap,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { useToast } from "@/components/Toast";
 import { friendlyError } from "@/lib/friendlyError";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";

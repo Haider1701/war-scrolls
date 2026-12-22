@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { PartyNotes } from "./PartyNotes";
 import { useParty } from "./RecapVotes";
 import { FactionTracker } from "./FactionTracker";

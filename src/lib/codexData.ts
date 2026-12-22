@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type {
   Abilities, Attack, Character, CharacterImage, Currency, Equipment, FreeNotes,
   NPC, Session, Skill, Spell, SpellMeta, Traits,

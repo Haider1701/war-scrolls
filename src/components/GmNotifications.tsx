@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { useToast } from "./Toast";
 import { friendlyError } from "@/lib/friendlyError";
 import { playerWithCharacter } from "@/lib/playerName";

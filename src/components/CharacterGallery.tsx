@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { type CharacterImage, MAX_IMAGES } from "@/lib/types";
 import { useToast } from "./Toast";
 import { friendlyError } from "@/lib/friendlyError";

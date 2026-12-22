@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character, Spell } from "@/lib/types";
 import { formatMulticlass } from "@/lib/types";
 import { pdfPalette } from "@/lib/pdf/palette";

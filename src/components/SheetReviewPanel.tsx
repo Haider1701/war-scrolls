@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import { ABILITY_KEYS, ABILITY_NAMES } from "@/lib/characterRules";
 import { SheetChecklist } from "./SheetChecklist";

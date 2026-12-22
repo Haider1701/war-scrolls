@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Abilities, Character } from "@/lib/types";
 import { abilityMod, profBonusForLevel, SKILL_LIST, SAVE_LIST } from "@/lib/types";
 import { classLevelOrOne, levelUpSkillModifier, recalcSpellNumbers, setClassLevel } from "@/lib/levelUpMath";

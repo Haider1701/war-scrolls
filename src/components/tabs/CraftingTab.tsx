@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { friendlyError } from "@/lib/friendlyError";
 import { BUILT_IN_RECIPES, canCraft, checkMaterials, craftCheck, planConsume, sanitizeRecipe, type InventoryRow, type Recipe } from "@/lib/crafting";
 import { formatPrice, parsePrice, payFromPurse, purseCp } from "@/lib/shops";

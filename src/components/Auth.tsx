@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { Embers } from "./Embers";
 import {
   CODE_MAX, CODE_MIN, RESEND_COOLDOWN, codeErrorMessage, isCompleteCode, isEmailNotConfirmed,
@@ -50,8 +50,15 @@ async function codeApi(body: Record<string, unknown>): Promise<ApiAnswer | "fall
   }
 }
 
-export function AuthScreen() {
-  const [mode, setMode] = useState<Mode>("in");
+export function AuthScreen({ initialMode = "in", onBack, fromGuest = false }: {
+  /** Open on sign-in or on making an account. */
+  initialMode?: "in" | "up";
+  /** Back to the welcome page or to guest mode. */
+  onBack?: () => void;
+  /** A guest is signing up: say their characters come with them. */
+  fromGuest?: boolean;
+} = {}) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -260,6 +267,11 @@ export function AuthScreen() {
           <h1 className={`j-h ${isCodeStep ? "text-3xl" : "text-4xl"} text-center mb-1`}>{title}</h1>
           <p className="text-center text-[var(--color-muted)] italic mb-6">{subtitle}</p>
           <div className="j-divider-ornate">✦ ✦ ✦</div>
+          {fromGuest && !isCodeStep && (
+            <p className="text-sm text-[var(--color-muted)] mb-3" data-testid="guest-carry-note">
+              The characters you made as a guest move into your account once you're in.
+            </p>
+          )}
 
           {isCodeStep ? (
             <>
@@ -346,6 +358,12 @@ export function AuthScreen() {
             <button type="button" className="j-btn-ghost j-btn w-full"
               onClick={() => go(mode === "in" ? "up" : "in")}>
               {mode === "in" ? "No account yet? Create one" : "Back to sign in"}
+            </button>
+          )}
+          {onBack && !isCodeStep && (
+            <button type="button" className="text-xs underline text-[var(--color-muted)] hover:text-[var(--color-flame)] py-2 w-full mt-1"
+              onClick={onBack} data-testid="auth-back">
+              {fromGuest ? "Back to exploring as a guest" : "Back to the welcome page"}
             </button>
           )}
         </div>

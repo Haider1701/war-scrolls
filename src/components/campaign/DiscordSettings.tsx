@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { useToast } from "@/components/Toast";
 import { CUSTOM_MAX, cleanWebhookUrl } from "@/lib/discord";
 import { postToDiscord } from "@/lib/discordClient";

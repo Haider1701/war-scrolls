@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { elapsedMs, formatClock, isRunning, useLiveSession, useNow } from "@/lib/liveSession";
 
 const db = supabase as any;

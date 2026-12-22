@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { DmBattleMapPanel } from "@/components/battle/DmBattleMapPanel";
 import { PlayerBattleMapTab } from "@/components/battle/PlayerBattleMapTab";
 import { CombatTracker } from "@/components/combat/CombatTracker";

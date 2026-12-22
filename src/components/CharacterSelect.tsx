@@ -1,6 +1,6 @@
 import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { type Character, MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
 import { Embers } from "./Embers";
 import { SideSwitch } from "./SideSwitch";

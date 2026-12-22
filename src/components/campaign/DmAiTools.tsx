@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { isGuest, requireAccount } from "@/lib/guest";
+import { supabase } from "@/lib/db";
 import { useToast } from "@/components/Toast";
 import { notifyDiscord } from "@/lib/discordClient";
 import { RecapVotes } from "./RecapVotes";
@@ -11,6 +12,7 @@ const tones = ["Friendly", "Shady", "Heroic", "Comic", "Sinister"];
 const styles = ["Dramatic ‘Previously on…’", "Short summary", "Bard’s song-style prose"];
 
 async function callDmAi(mode: "npc" | "recap", input: Record<string, string>): Promise<AiResponse> {
+  if (isGuest()) { requireAccount("ai"); throw new Error("Make a free account to use the AI helpers."); }
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   const response = await fetch("/api/dm-ai", { method: "POST", headers: { "content-type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ mode, input }) });

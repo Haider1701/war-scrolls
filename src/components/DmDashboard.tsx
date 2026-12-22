@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type {
   Abilities, Attack, Campaign, Character, Currency, Equipment,
   Skill, Spell, SpellMeta, Traits,
@@ -18,6 +18,11 @@ import { loadCampaignSearch } from "@/lib/searchData";
 import { isSearchShortcut } from "@/lib/search";
 import { revealSearchHit } from "@/lib/searchReveal";
 import { createStarterCampaign } from "@/lib/starterCampaign";
+import { allowForGuest, isGuest } from "@/lib/guest";
+import { guestDb } from "@/lib/guestDb";
+
+/** A guest may open the ready-made adventures on this device; their own campaigns need an account. */
+const asGuestSample = <T,>(fn: () => Promise<T>): Promise<T> => (isGuest() ? guestDb().withSeed(fn) : fn());
 import { FirstRunTour } from "@/components/FirstRunTour";
 import { SideSwitch } from "@/components/SideSwitch";
 import { MenuDrawer } from "@/components/MenuDrawer";
@@ -369,6 +374,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
   async function submitNewCampaign(e?: React.FormEvent) {
     e?.preventDefault();
     if (newCampaignBusy) return;
+    if (!allowForGuest("campaign")) return;
     setNewCampaignBusy(true);
     setNewCampaignError(null);
     const { id, error } = await createCampaign(userId, newCampaignName);
@@ -388,7 +394,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
     setPremadeStep("Getting ready…");
     try {
       const { createPremadeCampaign } = await import("@/lib/premadeCreate");
-      const { id, error } = await createPremadeCampaign(userId, premadeId, setPremadeStep);
+      const { id, error } = await asGuestSample(() => createPremadeCampaign(userId, premadeId, setPremadeStep));
       if (id) {
         setNewCampaignOpen(false);
         await load();
@@ -410,7 +416,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
     if (newCampaignBusy) return;
     setNewCampaignBusy(true);
     setNewCampaignError(null);
-    const { id, error } = await createStarterCampaign(userId);
+    const { id, error } = await asGuestSample(() => createStarterCampaign(userId));
     setNewCampaignBusy(false);
     if (id) {
       setNewCampaignOpen(false);
@@ -737,7 +743,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                    <div className="min-w-0 flex-1">
                    <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Campaign</div>
                    <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1>{!selected.isOwner && <span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(120,170,255,.4)] text-[rgb(150,190,255)]" title="You help run this campaign">🤝 Co-DM</span>}<span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]">● Active</span></div>
-                  <div className="mt-2"><DmLiveButton campaignId={selected.campaign.id} onOpen={() => setLiveFor(selected.campaign.id)} /></div>
+                  <div className="mt-2"><DmLiveButton campaignId={selected.campaign.id} onOpen={() => { if (allowForGuest("chat")) setLiveFor(selected.campaign.id); }} /></div>
                   {selected.campaign.description && (
                     <p className="text-sm text-[var(--color-muted)] italic mt-1">{selected.campaign.description}</p>
                   )}
@@ -748,11 +754,11 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                     </code>
                     <button
                       className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]"
-                      onClick={() => copyCode(selected.campaign.join_code)}
+                      onClick={() => { if (allowForGuest("join")) copyCode(selected.campaign.join_code); }}
                     >
                       {copiedCode === selected.campaign.join_code ? "✓ Copied" : "📋 Copy"}
                     </button>
-                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`)}>🔗 Invite Link</button>
+                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => { if (allowForGuest("join")) copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`); }}>🔗 Invite Link</button>
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)">🔍 Search</button>
                      {selected.isOwner && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={regenerateCode}>⟳ Regenerate</button>}
                   </div>

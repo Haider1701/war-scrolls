@@ -51,7 +51,7 @@ function query() {
   };
   return q;
 }
-mock.module("@/integrations/supabase/client", () => ({ supabase: { from: () => query() } }));
+mock.module("@/lib/db", () => ({ supabase: { from: () => query() } }));
 
 const acct = await import("./accountStorage");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

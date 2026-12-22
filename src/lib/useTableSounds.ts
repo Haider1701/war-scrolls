@@ -4,7 +4,7 @@
  * once; after that the first tap on the page turns it back on.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { SOUND_IDS, SoundEngine } from "./soundboard";
 import { newAudioContext } from "./audioSession";
 import {

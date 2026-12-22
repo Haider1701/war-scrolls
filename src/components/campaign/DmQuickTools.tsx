@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { generateNpc, npcToText, type QuickNpc } from "@/lib/dmToolkit";
 import { toShareArgs, type ShareableRequest } from "@/lib/sharedRolls";
 

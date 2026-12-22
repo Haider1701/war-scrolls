@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { createCampaign } from "@/lib/dmAccess";
 
 const db = supabase as any;

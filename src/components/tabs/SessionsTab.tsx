@@ -1,6 +1,6 @@
 import { logCharacterEvent } from "@/components/CharacterTimeline";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { NPC, Session } from "@/lib/types";
 
 const db = supabase as any;

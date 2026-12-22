@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { abilityMod, defaultData, KIND_LABELS, normalizeData, RARITIES, SCHOOLS, SIZES, summaryLine, toCombatantRow, toLootRow, toSpellRow, validateHomebrew, type HomebrewEntry, type HomebrewKind } from "@/lib/homebrew";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";

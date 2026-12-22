@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { ACHIEVEMENT_PRESETS } from "@/lib/sharedProgress";
 import { distinctNames } from "@/lib/names";
 import { useParty } from "./RecapVotes";

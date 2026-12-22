@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character, Traits } from "@/lib/types";
 import { formatMulticlass } from "@/lib/types";
 import { BackstoryGeneratorModal } from "@/components/BackstoryGeneratorModal";

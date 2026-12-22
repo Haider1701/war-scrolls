@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { formatCoins, purseInGp, type Coins } from "@/lib/loot";
 import { rollLoot, TIER_LABELS, type LootKind, type RolledLoot } from "@/lib/lootRoller";
 import { friendlyError } from "@/lib/friendlyError";

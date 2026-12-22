@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character } from "../types";
 import type { SheetData } from "./CharacterSheetPdf";
 

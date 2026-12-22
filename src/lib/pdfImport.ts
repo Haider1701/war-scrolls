@@ -3,7 +3,7 @@
  * Strategy: read AcroForm fields (official fillable sheets), fall back to
  * raw text extraction for flat/scanned-style exports.
  */
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character } from "./types";
 import { SKILL_LIST, SAVE_LIST, profBonusForLevel, parseLevel } from "./types";
 import { PLAYER_SCORE_CAP, SCORE_CEILING, limitScores } from "./abilityScores";

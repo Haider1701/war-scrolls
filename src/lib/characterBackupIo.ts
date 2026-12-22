@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
 import { BackupError, buildBackup, withoutOptional, type Backup, type BackupTable } from "./characterBackup";
 import { limitScores, sheetScoreCap } from "./abilityScores";

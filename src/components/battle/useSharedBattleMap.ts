@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { findSharedMap } from "@/lib/battleApi";
 
 const CHECK_MS = 40_000;
