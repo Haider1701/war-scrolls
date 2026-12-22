@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { formatCalendar, sanitizeCalendar } from "@/lib/dmTools";
 import { TIMELINE_KINDS, timelineKind } from "@/lib/sharedProgress";
 import { isMissingTable } from "./WhisperThread";

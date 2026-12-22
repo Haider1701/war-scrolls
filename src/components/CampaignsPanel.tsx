@@ -1,6 +1,6 @@
 import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Campaign, CampaignMember, Character, MembershipView } from "@/lib/types";
 import { clearPendingJoin, peekPendingJoin } from "@/lib/pendingJoin";
 import { createCampaign as createCampaignRow, makeJoinCode, notifyDmChanged } from "@/lib/dmAccess";

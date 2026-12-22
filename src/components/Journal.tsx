@@ -6,7 +6,7 @@ import { loadJournalSearch } from "@/lib/searchData";
 import { isSearchShortcut, type SearchHit } from "@/lib/search";
 import { revealSearchHit } from "@/lib/searchReveal";
 import { FirstRunTour } from "@/components/FirstRunTour";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import { MAX_PLAYERS } from "@/lib/types";
 import { Embers } from "./Embers";

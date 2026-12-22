@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character, SpellMeta } from "@/lib/types";
 import { abilityMod, fmtMod, totalLevel } from "@/lib/types";
 import { TablePlayExtras } from "@/components/tabs/TablePlayExtras";

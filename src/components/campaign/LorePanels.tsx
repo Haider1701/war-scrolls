@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { backlinks, buildLoreGraph, layoutCircle } from "@/lib/loreGraph";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 

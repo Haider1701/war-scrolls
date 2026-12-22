@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { CampaignMap, MapPin } from "./mapTypes";
 
 const db = supabase as any;

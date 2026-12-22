@@ -12,7 +12,7 @@ import { NpcsGearTab } from "./tabs/NpcsGearTab";
 import { CompanionsTab } from "./tabs/CompanionsTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { MyStoryTab } from "./tabs/MyStoryTab";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { SheetReviewPanel } from "./SheetReviewPanel";
 
 const TABS = [

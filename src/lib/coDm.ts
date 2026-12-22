@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { friendlyError } from "@/lib/friendlyError";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 

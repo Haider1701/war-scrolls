@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement } from "re
 import type { Character } from "@/lib/types";
 import { loadCodexData, type CodexData } from "@/lib/codexData";
 import { ExportPdfModal } from "@/components/pdf/ExportPdfModal";
+import { allowForGuest } from "@/lib/guest";
 import { PdfImportPanel } from "./PdfImportPanel";
 import {
   CombatPage, CoverPage, FeaturesPage, GalleryPage, InventoryPage,
@@ -82,7 +83,7 @@ export function Codex({ character, onClose }: { character: Character; onClose: (
         </nav>
         <div className="flex gap-2 shrink-0">
           <button className="j-btn" onClick={() => setImporting(true)}>Import PDF</button>
-          <button className="j-btn j-btn-ghost" onClick={() => setExporting(true)}>Export PDF</button>
+          <button className="j-btn j-btn-ghost" onClick={() => { if (allowForGuest("export")) setExporting(true); }}>Export PDF</button>
         </div>
       </div>
 

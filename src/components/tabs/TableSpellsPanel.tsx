@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Spell, SpellMeta } from "@/lib/types";
 import { fmtMod } from "@/lib/types";
 import { useDiceRoller } from "@/components/DiceRoller";

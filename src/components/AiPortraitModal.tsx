@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { isGuest, requireAccount } from "@/lib/guest";
+import { supabase } from "@/lib/db";
 import {
   PORTRAIT_EXTRA_MAX, PORTRAIT_LIMIT, PORTRAIT_STYLE_LABELS, type PortraitStyle,
 } from "@/lib/portraitPrompt";
@@ -66,6 +67,7 @@ export function AiPortraitModal({ characterId, onClose, onKeep }: {
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, TIMEOUT_MS);
     try {
+      if (isGuest()) { requireAccount("ai"); throw new Error("Make a free account to use AI tools."); }
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       const res = await fetch("/api/generate-portrait", {

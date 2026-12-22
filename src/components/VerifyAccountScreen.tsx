@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { Embers } from "./Embers";
 import { CODE_MAX, CODE_MIN, RESEND_COOLDOWN, codeErrorMessage, isCompleteCode, isRateLimited, normalizeCode, waitSecondsFrom } from "@/lib/authCodes";
 

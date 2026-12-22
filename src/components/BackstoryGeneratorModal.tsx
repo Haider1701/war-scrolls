@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { isGuest, requireAccount } from "@/lib/guest";
+import { supabase } from "@/lib/db";
 
 const TONES = [
   { id: "dark and tragic", label: "☠️ Dark & Tragic" },
@@ -73,6 +74,7 @@ export function BackstoryGeneratorModal({ race, klass, alignment, hasExisting, o
     const controller = new AbortController();
     abortRef.current = controller;
     try {
+      if (isGuest()) { requireAccount("ai"); throw new Error("Make a free account to use AI tools."); }
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       const res = await fetch("/api/generate-backstory", {

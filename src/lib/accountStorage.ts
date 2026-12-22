@@ -11,7 +11,7 @@
 // The client is loaded only when something is sent, so pure helpers that use
 // getItem/setItem stay free of it (and stay easy to test).
 async function client(): Promise<any> {
-  const mod = await import("@/integrations/supabase/client");
+  const mod = await import("@/lib/db");
   return mod.supabase as any;
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Abilities, Attack, Character, Skill } from "@/lib/types";
 import { SKILL_LIST, SAVE_LIST, abilityMod, fmtMod } from "@/lib/types";
 import { useDiceRoller } from "@/components/DiceRoller";

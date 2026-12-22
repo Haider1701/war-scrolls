@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { BattleBoard, type BoardPing, type BoardTool } from "./BattleBoard";
 import { useSharedBattleMap } from "./useSharedBattleMap";
 import { usePartyPortraits } from "./usePartyPortraits";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import {
   MAX_RESOURCES, regainResource, restResources, sanitizeResources, spendResource,
   type ClassResource, type ResourceReset,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import type { Combatant, CombatSession } from "@/lib/combatTypes";
 import { distinctNames } from "@/lib/names";

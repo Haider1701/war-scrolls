@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import { GOOGLE_FONTS_URL, ensureFonts, type CustomTheme } from "@/lib/themes";
 import { THEMES, fontPair, useTheme, type ThemeId } from "../ThemeProvider";
@@ -11,6 +11,7 @@ import { ExportPdfModal } from "../pdf/ExportPdfModal";
 import { notifyDmChanged } from "@/lib/dmAccess";
 import { backupFileName } from "@/lib/characterBackup";
 import { downloadJson, exportCharacter } from "@/lib/characterBackupIo";
+import { allowForGuest } from "@/lib/guest";
 import { TEXT_SIZES, applyTextSize, readTextSize, type TextSize } from "@/lib/a11y";
 import { replayTours } from "@/lib/tour";
 import { TURN_STYLES, currentTurnStyle, readTurnStyle, saveTurnStyle, type TurnStyle } from "@/lib/pageTurn";
@@ -332,6 +333,7 @@ function ExportPage({ characters, activeCharacterId }: Common) {
 
   async function downloadBackup() {
     if (!activeChar) return;
+    if (!allowForGuest("export")) return;
     setBackingUp(true);
     setBackupMsg(null);
     setErr(null);
@@ -351,7 +353,7 @@ function ExportPage({ characters, activeCharacterId }: Common) {
       <div className="j-card">
         <div className="j-h text-lg mb-1">Character sheet (PDF)</div>
         <p className="text-xs italic text-[var(--color-muted)] mb-3">Four themed pages: Cover, Portrait, Stats, and Chronicle.</p>
-        <button className="j-btn w-full" disabled={!activeChar} onClick={() => setExporting(true)}>Export PDF</button>
+        <button className="j-btn w-full" disabled={!activeChar} onClick={() => { if (allowForGuest("export")) setExporting(true); }}>Export PDF</button>
         {exporting && activeChar && <ExportPdfModal character={activeChar} onClose={() => setExporting(false)} />}
       </div>
       <div className="j-card">

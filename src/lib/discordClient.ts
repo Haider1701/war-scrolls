@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { DiscordEvent } from "./discord";
 
 export type DiscordResult = { ok: boolean; skipped?: boolean; error?: string; status: number };

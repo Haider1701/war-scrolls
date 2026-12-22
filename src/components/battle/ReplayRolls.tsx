@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Move } from "@/lib/battleStory";
 import { rollLine, rollsAfterLastMove, rollsAtStep, rollWindow, type ReplayRoll } from "@/lib/replayRolls";
 

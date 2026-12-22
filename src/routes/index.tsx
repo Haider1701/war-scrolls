@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import { AuthScreen, NewPasswordScreen, captureResetFlag, clearResetFlag, hasResetFlag } from "@/components/Auth";
 import { ToastProvider } from "@/components/Toast";
@@ -14,6 +14,16 @@ import { VerifyAccountScreen } from "@/components/VerifyAccountScreen";
 import { gateFromCheck } from "@/lib/accountVerify";
 import { lazyNamed } from "@/lib/lazyNamed";
 import { clearLocalCopies, pullAccountStorage, signOutAccountStorage } from "@/lib/accountStorage";
+import { WelcomePage } from "@/components/WelcomePage";
+import { GuestLayer } from "@/components/GuestLayer";
+import { FirstRunTour } from "@/components/FirstRunTour";
+import {
+  GUEST_CHANGED_EVENT, GUEST_LEAVE_EVENT, OPEN_SIGNUP_EVENT, endGuest, guestFlagOn, hasSeenWelcome, isGuest, markWelcomeSeen, startGuest,
+} from "@/lib/guest";
+import { guestDb, guestFiles } from "@/lib/guestDb";
+import { planGuestImport, runGuestImport } from "@/lib/guestImport";
+import { realSupabase } from "@/lib/db";
+import { resetGuestTour } from "@/lib/tour";
 
 // The big screens load only when they're needed, so the sign-in page and the
 // first screen of a signed-in account don't wait for every other screen's code.
@@ -44,7 +54,7 @@ function Kindling() {
   );
 }
 
-const SCREEN_ORDER = ["auth", "verify", "password", "select", "create", "book", "dm"];
+const SCREEN_ORDER = ["welcome", "auth", "verify", "password", "select", "create", "book", "dm"];
 const screenRank = (screen: string) => (screen.startsWith("book:") ? "book" : screen);
 
 export const Route = createFileRoute("/")({
@@ -75,6 +85,45 @@ function Index() {
   const [mustVerify, setMustVerify] = useState<string | null>(null);
   // Player journal or DM table: two separate screens, remembered per device.
   const [side, setSide] = useState<Side>("player");
+  // Exploring without an account (everything stays in this browser).
+  const [guest, setGuest] = useState(false);
+  // The sign-in screen, opened from the welcome page or from guest mode.
+  const [authView, setAuthView] = useState<"in" | "up" | null>(null);
+  const [welcome, setWelcome] = useState(true);
+  // Said once after a guest's characters move into their new account.
+  const [importNote, setImportNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    setGuest(isGuest());
+    setWelcome(!hasSeenWelcome());
+    const onGuest = () => setGuest(isGuest());
+    const onSignup = () => setAuthView("up");
+    window.addEventListener(GUEST_CHANGED_EVENT, onGuest);
+    window.addEventListener(OPEN_SIGNUP_EVENT, onSignup);
+    return () => { window.removeEventListener(GUEST_CHANGED_EVENT, onGuest); window.removeEventListener(OPEN_SIGNUP_EVENT, onSignup); };
+  }, []);
+
+  /** A guest who has just signed in: move what they made into the account. */
+  async function moveGuestWork(realUserId: string) {
+    if (!guestFlagOn() || isGuest()) return;
+    const plan = planGuestImport(guestDb().tables(), realUserId);
+    const res = plan.length ? await runGuestImport(realSupabase as any, plan) : { characters: 0, failed: [] as string[] };
+    if (res.failed.includes("characters")) {
+      setImportNote("Your guest characters couldn't move into your account just now. They're still on this device, and we'll try again next time you open the app.");
+      return;
+    }
+    guestDb().clear();
+    void guestFiles().clear();
+    endGuest();
+    resetGuestTour();
+    setGuest(false);
+    if (res.characters) {
+      setImportNote(
+        `${res.characters === 1 ? "Your character" : `Your ${res.characters} characters`} from guest mode moved into your account.` +
+          (res.failed.length ? " A few parts didn't come along; check their sheets." : ""),
+      );
+    }
+  }
 
   useEffect(() => {
     setSide(readSide());
@@ -101,6 +150,7 @@ function Index() {
     }
     setMustVerify(null);
     if (hasResetFlag()) setSettingPassword(true);
+    await moveGuestWork(u.user.id);
     // Bring this account's saved odds and ends (read markers, timers, trackers) to this device too.
     const [{ data: chars }] = await Promise.all([
       db.from("characters").select("*").eq("user_id", u.user.id).order("created_at", { ascending: true }),
@@ -143,6 +193,10 @@ function Index() {
         setSettingPassword(false);
         setMustVerify(null);
         clearResetFlag();
+        setAuthView(null);
+        // A guest who signed in and back out goes back to exploring.
+        if (isGuest()) { setGuest(true); void reload(); return; }
+        setGuest(false);
         setReady(true);
         return;
       }
@@ -152,6 +206,8 @@ function Index() {
         if (session?.user) reload();
       }
       if (event === "SIGNED_IN" && session?.user) {
+        setAuthView(null);
+        setGuest(isGuest());
         if (hasResetFlag()) setSettingPassword(true);
         reload();
       }
@@ -160,8 +216,40 @@ function Index() {
   }, []);
 
   async function signOut() {
+    // A guest has no account to sign out of: ask before their work on this device goes.
+    if (isGuest()) { window.dispatchEvent(new Event(GUEST_LEAVE_EVENT)); return; }
     await signOutAccountStorage();
     try { await supabase.auth.signOut(); } catch { /* ignore */ }
+  }
+
+  function enterGuest() {
+    startGuest();
+    setGuest(true);
+    setAuthView(null);
+    setWelcome(false);
+    setReady(false);
+    void reload();
+  }
+
+  function leaveGuest() {
+    guestDb().clear();
+    void guestFiles().clear();
+    endGuest();
+    resetGuestTour();
+    try {
+      window.localStorage.removeItem(LS_KEY);
+      window.localStorage.removeItem("ember-codex.side");
+    } catch { /* storage blocked */ }
+    setGuest(false);
+    setSide("player");
+    setUserId(null); setCharacters([]); setActiveId(null); setCreating(false);
+    setWelcome(true);
+  }
+
+  function openAuth(mode: "in" | "up") {
+    markWelcomeSeen();
+    setWelcome(false);
+    setAuthView(mode);
   }
 
   function selectActive(id: string | null) {
@@ -174,7 +262,8 @@ function Index() {
 
   // Which screen is showing, so moving between them turns a page.
   const activeForTurn = characters.find((c) => c.id === activeId) ?? null;
-  const screen = !userId ? "auth"
+  const screen = authView ? "auth"
+    : !userId ? (welcome ? "welcome" : "auth")
     : mustVerify !== null ? "verify"
     : settingPassword ? "password"
     : side === "dm" ? "dm"
@@ -204,10 +293,31 @@ function Index() {
     <ThemeProvider character={active} onSaveCharacterTheme={saveCharacterTheme}>
       <ToastProvider>
         <DiceRollerProvider>
+          {guest && !authView && userId && (
+            <>
+              <GuestLayer onSignUp={() => openAuth("up")} onSignIn={() => openAuth("in")} onLeave={leaveGuest} />
+              <FirstRunTour kind="guest" />
+            </>
+          )}
+          {importNote && (
+            <div className="relative z-[70] flex items-center justify-center gap-3 px-3 py-2 text-sm border-b border-[rgba(255,106,0,0.3)] bg-[rgba(20,12,4,0.92)]" role="status">
+              <span>{importNote}</span>
+              <button className="j-btn j-btn-ghost !py-0.5 !px-3 text-sm" onClick={() => setImportNote(null)}>OK</button>
+            </div>
+          )}
           <PageTurn pageKey={screen} direction={screenDir} resetScroll>
           <Suspense fallback={<Kindling />}>
-          {!userId ? (
-            <AuthScreen />
+          {authView ? (
+            <AuthScreen
+              key={authView}
+              initialMode={authView}
+              fromGuest={guestFlagOn()}
+              onBack={() => { setAuthView(null); if (!guest) setWelcome(true); }}
+            />
+          ) : !userId && welcome ? (
+            <WelcomePage onGuest={enterGuest} onSignIn={() => openAuth("in")} onSignUp={() => openAuth("up")} />
+          ) : !userId ? (
+            <AuthScreen onBack={() => setWelcome(true)} />
           ) : mustVerify !== null ? (
             <VerifyAccountScreen email={mustVerify} onVerified={() => reload()} onSignOut={signOut} />
           ) : settingPassword ? (

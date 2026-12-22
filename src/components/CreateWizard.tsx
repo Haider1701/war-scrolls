@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BackstoryGeneratorModal } from "@/components/BackstoryGeneratorModal";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { abilityMod, fmtMod, MAX_IMAGES, MAX_NPCS, MAX_PLAYERS, type CharacterType } from "@/lib/types";
 import { Embers } from "./Embers";
 import { BackupError, parseBackup, type Backup } from "@/lib/characterBackup";
@@ -339,7 +339,7 @@ export function CreateWizard({
             <div className="j-divider-ornate mt-6">✦</div>
             <div className="text-center">
               <p className="text-sm text-[var(--color-muted)] mb-2">Here to run a game for your friends?</p>
-              <button className="j-btn j-btn-ghost j-tap" onClick={() => openSide("dm")}>🏰 Go to the Dungeon Master side</button>
+              <button className="j-btn j-btn-ghost j-tap" data-tour="dm-side" onClick={() => openSide("dm")}>🏰 Go to the Dungeon Master side</button>
               <p className="text-[11px] italic text-[var(--color-muted)] mt-2">You don't need a character to run a campaign.</p>
             </div>
             {onSignOut && !onCancel && (

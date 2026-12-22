@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { createCampaign } from "@/lib/dmAccess";
 import { createBuiltMap, syncObjectWalls } from "@/lib/battleApi";
 import { premadeById } from "@/lib/premadeCampaigns";

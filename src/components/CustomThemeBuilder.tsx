@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { useTheme } from "./ThemeProvider";
 import { DEFAULT_CUSTOM, FONT_PAIRS, GOOGLE_FONTS_URL, ensureFonts, type CustomTheme } from "@/lib/themes";
 

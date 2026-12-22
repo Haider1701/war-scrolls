@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { totalLevel, type Character } from "@/lib/types";
 
 const db = supabase as any;

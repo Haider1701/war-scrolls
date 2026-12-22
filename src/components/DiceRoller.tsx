@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { rollDie, rollFormula, rollWithMode, type RollMode } from "@/lib/dice";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { useToast } from "@/components/Toast";
 import { Die3D, useDiceLook } from "@/components/Die3D";
 import {

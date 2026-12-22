@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { DOWNTIME_ACTIVITIES, DOWNTIME_STATUS, downtimeLabel } from "@/lib/sharedProgress";
 import { useParty } from "./RecapVotes";
 import { isMissingTable } from "./WhisperThread";

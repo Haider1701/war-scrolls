@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
 import { distinctNames } from "./names";
 import { fitGrid, fogFromHex, fogToHex, guessCellPx, newFog, cellOpen, type Pt } from "./battleMap";
 import {

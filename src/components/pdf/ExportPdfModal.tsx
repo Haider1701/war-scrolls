@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import type { Character } from "@/lib/types";
 import { buildCharacterPdfBlob, pdfFileName } from "@/lib/pdf/exportCharacterPdf";
+import { isGuest, requireAccount } from "@/lib/guest";
 
 type Props = { character: Character; exportNote?: string; onClose: () => void };
 
 /** Export options dialog: page-1 preview + full / main-only download. */
-export function ExportPdfModal({ character, exportNote, onClose }: Props) {
+export function ExportPdfModal(props: Props) {
+  // Exporting a sheet needs an account; every opener checks, and this is the backstop.
+  const guest = isGuest();
+  useEffect(() => {
+    if (guest) { requireAccount("export"); props.onClose(); }
+  }, [guest]); // eslint-disable-line react-hooks/exhaustive-deps
+  return guest ? null : <ExportPdfDialog {...props} />;
+}
+
+function ExportPdfDialog({ character, exportNote, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [status, setStatus] = useState<"preview" | "idle" | "working">("preview");
   const [progress, setProgress] = useState("Rendering preview…");
