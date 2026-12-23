@@ -1,4 +1,6 @@
 import { PREMADE_CAMPAIGNS } from "@/lib/premadeCampaigns";
+import { PlayIcon } from "lucide-react";
+import { Glyph } from "@/components/ui/Glyph";
 
 /**
  * Cards for the ready-to-run campaigns. Starting one makes a new campaign
@@ -24,7 +26,7 @@ export function PremadePicker({
         {PREMADE_CAMPAIGNS.map((c) => (
           <li key={c.id} className="j-card !p-3 flex gap-3 items-start">
             <div className="text-3xl leading-none" aria-hidden="true">
-              {c.icon}
+              <Glyph g={c.icon} />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="j-h">{c.name}</div>
@@ -39,7 +41,7 @@ export function PremadePicker({
                 onClick={() => onStart(c.id)}
                 aria-label={`Start ${c.name}`}
               >
-                {busy ? "Working…" : "▶ Start this campaign"}
+                {busy ? "Working…" : <><PlayIcon aria-hidden="true" className="j-ico" /> Start this campaign</>}
               </button>
             </div>
           </li>

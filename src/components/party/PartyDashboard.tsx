@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import { hpTier } from "@/lib/party";
+import { ArrowUpIcon, CheckIcon, CircleIcon, DicesIcon, EyeIcon, HeartIcon, MoonIcon, PillIcon, PlusIcon, ShieldIcon, SkullIcon, TriangleAlertIcon, UsersIcon, XIcon, ZapIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -108,15 +109,15 @@ export function PartyDashboard({ campaignId, userId, isDm, onGrantLevelUp, onVie
   return (
     <section className="space-y-4 j-fade">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="j-h text-lg">👥 Party</h3>
+        <h3 className="j-h text-lg"><UsersIcon aria-hidden="true" className="j-ico" /> Party</h3>
         <span className={`text-[10px] px-2 py-0.5 rounded-full border ${live === "live" ? "border-[#4caf6e] text-[#7fd69a]" : "border-[var(--color-blood)] text-[var(--color-blood)]"}`}>
-          {live === "live" ? "🟢 Live" : "🔴 Reconnecting…"}
+          {live === "live" ? <><CircleIcon aria-hidden="true" className="j-ico" /> Live</> : <><CircleIcon aria-hidden="true" className="j-ico" /> Reconnecting…</>}
         </span>
         <div className="flex-1" />
         {isDm && <>
-          <button className="j-btn !py-1 text-xs" onClick={() => setConfirmLong(true)}>💊 Long Rest — All Party</button>
-          <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setShortRest(true)}>🌙 Short Rest</button>
-          <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setPassives(true)}>🎲 Passive Checks</button>
+          <button className="j-btn !py-1 text-xs" onClick={() => setConfirmLong(true)}><PillIcon aria-hidden="true" className="j-ico" /> Long Rest — All Party</button>
+          <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setShortRest(true)}><MoonIcon aria-hidden="true" className="j-ico" /> Short Rest</button>
+          <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setPassives(true)}><DicesIcon aria-hidden="true" className="j-ico" /> Passive Checks</button>
           <label className="flex items-center gap-1 text-xs text-[var(--color-muted)]">
             <input type="checkbox" checked={showHp} onChange={toggleShowHp} /> Show HP numbers to players
           </label>
@@ -138,7 +139,7 @@ export function PartyDashboard({ campaignId, userId, isDm, onGrantLevelUp, onVie
       )}
 
       {confirmLong && (
-        <Modal onClose={() => setConfirmLong(false)} title="💊 Long Rest">
+        <Modal onClose={() => setConfirmLong(false)} title="Long Rest">
           <p className="text-sm">Restore every party member to full HP, clear all conditions, concentration and death saves, reset spell slots, and give back half their hit dice?</p>
           <div className="flex gap-2 justify-end mt-4">
             <button className="j-btn j-btn-ghost" onClick={() => setConfirmLong(false)}>Cancel</button>
@@ -148,7 +149,7 @@ export function PartyDashboard({ campaignId, userId, isDm, onGrantLevelUp, onVie
       )}
       {shortRest && <ShortRestModal rows={rows} onClose={() => setShortRest(false)} onApply={patch} />}
       {passives && (
-        <Modal onClose={() => setPassives(false)} title="🎲 Passive Checks">
+        <Modal onClose={() => setPassives(false)} title="Passive Checks">
           <table className="w-full text-sm">
             <thead><tr className="text-[10px] uppercase text-[var(--color-muted)] text-left"><th className="py-1">Name</th><th>Perception</th><th>Investigation</th><th>Insight</th></tr></thead>
             <tbody>{rows.map((r) => (
@@ -191,9 +192,9 @@ function PartyCard({ row: r, isDm, exact, onPatch, onGrantLevelUp, onViewSheet }
     <div className={`j-card space-y-2 ${down && !stable && !dead ? "party-down" : ""}`}>
       <div className="flex items-center gap-3">
         {r.image_url ? <img src={r.image_url} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-[var(--color-ember)]" />
-          : <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl border-2 border-[var(--color-ember)]">🛡️</div>}
+          : <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl border-2 border-[var(--color-ember)]"><ShieldIcon aria-hidden="true" className="j-ico" /></div>}
         <div className="min-w-0 flex-1">
-          <div className="j-h text-lg truncate">{down && "⚠️ "}{r.name}</div>
+          <div className="j-h text-lg truncate">{down && <><TriangleAlertIcon aria-hidden="true" className="j-ico" /> </>}{r.name}</div>
           <div className="text-xs text-[var(--color-muted)] truncate">{r.class_level}</div>
         </div>
       </div>
@@ -203,22 +204,22 @@ function PartyCard({ row: r, isDm, exact, onPatch, onGrantLevelUp, onViewSheet }
           <div className="h-full transition-all duration-300" style={{ width: `${down ? 100 : pct}%`, background: TIER_COLOR[tier] }} />
         </div>
         <div className="flex justify-between text-xs mt-1">
-          <span>{down ? "💀 0 HP" : exact ? `${r.hp_current} / ${r.hp_max}` : ""}</span>
+          <span>{down ? <><SkullIcon aria-hidden="true" className="j-ico" /> 0 HP</> : exact ? `${r.hp_current} / ${r.hp_max}` : ""}</span>
           {exact && r.temp_hp > 0 && <span className="text-[#5fd3e0]">+{r.temp_hp} temp</span>}
         </div>
       </div>
 
       <div className="text-xs flex flex-wrap gap-x-3 text-[var(--color-muted)]">
-        <span>🛡️ AC {r.armor_class}</span><span>⚡ {r.speed}ft</span><span>👁️ PP {r.passive_perception}</span>
+        <span><ShieldIcon aria-hidden="true" className="j-ico" /> AC {r.armor_class}</span><span><ZapIcon aria-hidden="true" className="j-ico" /> {r.speed}ft</span><span><EyeIcon aria-hidden="true" className="j-ico" /> PP {r.passive_perception}</span>
       </div>
 
-      {r.concentration_spell && <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-[rgba(160,102,216,.2)] border border-[#a066d8]">💜 {r.concentration_spell}</span>}
+      {r.concentration_spell && <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-[rgba(160,102,216,.2)] border border-[#a066d8]"><HeartIcon aria-hidden="true" className="j-ico" /> {r.concentration_spell}</span>}
 
       {r.status_conditions.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {r.status_conditions.map((c) => (
             <button key={c} className="j-cond-pill" onClick={() => setTip(tip === c ? null : c)} title={CONDITIONS[c]}>
-              {c}{isDm && <span className="ml-1 opacity-70" onClick={(e) => { e.stopPropagation(); onPatch({ status_conditions: r.status_conditions.filter((x) => x !== c) }); }}>✕</span>}
+              {c}{isDm && <span className="ml-1 opacity-70" onClick={(e) => { e.stopPropagation(); onPatch({ status_conditions: r.status_conditions.filter((x) => x !== c) }); }}><XIcon aria-hidden="true" className="j-ico" /></span>}
             </button>
           ))}
         </div>
@@ -233,13 +234,13 @@ function PartyCard({ row: r, isDm, exact, onPatch, onGrantLevelUp, onViewSheet }
               {[1, 2, 3].map((i) => (
                 <button key={i} disabled={!isDm} onClick={() => onPatch({ [k]: r[k] >= i ? i - 1 : i } as any)}
                   className="w-6 h-6 rounded-full border border-[var(--color-ember)] text-xs">
-                  {r[k] >= i ? (k === "death_save_successes" ? "✓" : "✗") : "○"}
+                  {r[k] >= i ? (k === "death_save_successes" ? <CheckIcon aria-hidden="true" className="j-ico" /> : <XIcon aria-hidden="true" className="j-ico" />) : "○"}
                 </button>
               ))}
             </div>
           ))}
           {stable && <div className="text-[#7fd69a]">Stabilized</div>}
-          {dead && <div className="text-[var(--color-blood)]">💀 Dead</div>}
+          {dead && <div className="text-[var(--color-blood)]"><SkullIcon aria-hidden="true" className="j-ico" /> Dead</div>}
         </div>
       )}
 
@@ -248,20 +249,20 @@ function PartyCard({ row: r, isDm, exact, onPatch, onGrantLevelUp, onViewSheet }
           <div className="flex gap-1 items-center">
             <input aria-label="Amount of damage or healing" type="number" min={0} className="j-input !py-1 w-16 text-sm" value={amt} onChange={(e) => setAmt(Math.max(0, +e.target.value || 0))} />
             <button className="j-btn !py-1 !px-2 text-xs" onClick={() => damage(amt)}>− Damage</button>
-            <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => heal(amt)}>+ Heal</button>
+            <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => heal(amt)}><PlusIcon aria-hidden="true" className="j-ico" /> Heal</button>
             <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => onPatch({ temp_hp: amt })} title="Set temp HP">Temp</button>
           </div>
           <div className="flex gap-1">
             <select aria-label="Add a condition" className="j-input !py-1 text-xs flex-1" value="" onChange={(e) => e.target.value && !r.status_conditions.includes(e.target.value) && onPatch({ status_conditions: [...r.status_conditions, e.target.value] })}>
-              <option value="">+ Condition</option>
+              <option value=""><PlusIcon aria-hidden="true" className="j-ico" /> Condition</option>
               {Object.keys(CONDITIONS).map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
             <input aria-label="Concentration" className="j-input !py-1 text-xs flex-1" placeholder="Concentration" value={conc} onChange={(e) => setConc(e.target.value)}
               onBlur={() => conc !== (r.concentration_spell ?? "") && onPatch({ concentration_spell: conc.trim() || null })} />
           </div>
           <div className="flex gap-1">
-            {onGrantLevelUp && <button className="j-btn j-btn-ghost !py-1 text-xs flex-1" onClick={onGrantLevelUp}>⬆️ Grant Level Up</button>}
-            {onViewSheet && <button className="j-btn j-btn-ghost !py-1 text-xs flex-1" onClick={onViewSheet}>👁️ View Sheet</button>}
+            {onGrantLevelUp && <button className="j-btn j-btn-ghost !py-1 text-xs flex-1" onClick={onGrantLevelUp}><ArrowUpIcon aria-hidden="true" className="j-ico" /> Grant Level Up</button>}
+            {onViewSheet && <button className="j-btn j-btn-ghost !py-1 text-xs flex-1" onClick={onViewSheet}><EyeIcon aria-hidden="true" className="j-ico" /> View Sheet</button>}
           </div>
         </div>
       )}
@@ -297,7 +298,7 @@ function ShortRestModal({ rows, onClose, onApply }: { rows: PartyRow[]; onClose:
     }
   }
   return (
-    <Modal onClose={onClose} title="🌙 Short Rest">
+    <Modal onClose={onClose} title="Short Rest">
       <div className="space-y-3">
         {rows.map((r) => {
           const remaining = left(r);
@@ -325,7 +326,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="j-page w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-3"><h3 className="j-h text-xl">{title}</h3><button onClick={onClose} aria-label="Close">✕</button></div>
+        <div className="flex justify-between items-center mb-3"><h3 className="j-h text-xl">{title}</h3><button onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
         {children}
       </div>
     </div>

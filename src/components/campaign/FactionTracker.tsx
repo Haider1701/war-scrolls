@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { bondStrength } from "@/lib/playerStory";
 import { isMissingTable } from "./WhisperThread";
+import { Glyph } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -139,7 +140,7 @@ export function FactionTracker({ campaignId, isDm }: { campaignId: string; isDm:
         <article key={f.id} className="j-card space-y-2">
           <div className="flex items-center gap-2">
             <span className="text-2xl" aria-hidden>
-              {f.emblem}
+              <Glyph g={f.emblem} />
             </span>
             <div className="flex-1">
               <h4 className="j-h">

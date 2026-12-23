@@ -3,6 +3,9 @@ import { supabase } from "@/lib/db";
 import { formatCalendar, sanitizeCalendar } from "@/lib/dmTools";
 import { TIMELINE_KINDS, timelineKind } from "@/lib/sharedProgress";
 import { isMissingTable } from "./WhisperThread";
+import { ScrollTextIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -141,7 +144,7 @@ export function CampaignTimeline({
   return (
     <div className="space-y-4">
       <form className="j-card space-y-2" onSubmit={add} aria-label="Add a moment">
-        <h3 className="j-h text-xl">📜 Add a moment</h3>
+        <h3 className="j-h text-xl"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Add a moment</h3>
         <div className="flex gap-2">
           <select
             className="j-input min-h-[44px]"
@@ -151,7 +154,7 @@ export function CampaignTimeline({
           >
             {TIMELINE_KINDS.map((k) => (
               <option key={k.id} value={k.id}>
-                {k.icon} {k.label}
+                {stripEmoji(k.icon)} {stripEmoji(k.label)}
               </option>
             ))}
           </select>
@@ -223,7 +226,7 @@ export function CampaignTimeline({
             aria-pressed={filter === k.id}
             onClick={() => setFilter(k.id)}
           >
-            {k.icon} {k.label}
+            <Glyph g={k.icon} /> <GlyphLabel text={k.label} />
           </button>
         ))}
       </div>
@@ -244,7 +247,7 @@ export function CampaignTimeline({
                 className="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-sm"
                 aria-hidden="true"
               >
-                {k.icon}
+                <Glyph g={k.icon} />
               </span>
               <div className="j-card !p-3 space-y-1">
                 <div className="flex items-baseline gap-2">

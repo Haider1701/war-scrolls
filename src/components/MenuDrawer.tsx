@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { XIcon } from "lucide-react";
 
 /**
  * The slide-in drawer behind every ☰ menu (journal and Dungeon Master side):
@@ -112,8 +113,8 @@ export function MenuDrawer({
           <button
             onClick={requestClose}
             aria-label="Close menu"
-            className="j-btn j-btn-ghost !py-1 !px-3 text-xl"
-          >✕</button>
+            className="j-btn j-btn-ghost !py-1 !px-3 text-xl j-icon-btn"
+          ><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>
         {/* Only this part scrolls, so the scrollbar starts under the title. */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain j-scroll p-5 pl-8">

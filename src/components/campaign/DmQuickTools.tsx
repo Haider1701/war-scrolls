@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { generateNpc, npcToText, type QuickNpc } from "@/lib/dmToolkit";
 import { toShareArgs, type ShareableRequest } from "@/lib/sharedRolls";
+import { DicesIcon, DramaIcon, EyeIcon, EyeOffIcon, LibraryIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -33,7 +35,7 @@ export function QuickNpcCard({ campaignId }: { campaignId: string }) {
   return (
     <section className="j-card space-y-3" aria-label="Quick NPC">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="j-h text-lg">🎭 Quick NPC</h3>
+        <h3 className="j-h text-lg"><DramaIcon aria-hidden="true" className="j-ico" /> Quick NPC</h3>
         <button
           type="button"
           className="j-btn min-h-[44px]"
@@ -42,7 +44,7 @@ export function QuickNpcCard({ campaignId }: { campaignId: string }) {
             setSaved(null);
           }}
         >
-          🎲 New NPC
+          <DicesIcon aria-hidden="true" className="j-ico" /> New NPC
         </button>
       </div>
       <div className="space-y-1 text-sm">
@@ -69,7 +71,7 @@ export function QuickNpcCard({ campaignId }: { campaignId: string }) {
         disabled={busy}
         onClick={() => void save()}
       >
-        📚 Save to Lore (hidden)
+        <LibraryIcon aria-hidden="true" className="j-ico" /> Save to Lore (hidden)
       </button>
       {saved && (
         <p role="status" className="text-sm j-glow-text">
@@ -154,7 +156,7 @@ export function HiddenRollsCard({ campaignId, userId }: { campaignId: string; us
 
   return (
     <section className="j-card space-y-3" aria-label="Hidden rolls">
-      <h3 className="j-h text-lg">🙈 Hidden rolls</h3>
+      <h3 className="j-h text-lg"><EyeOffIcon aria-hidden="true" className="j-ico" /> Hidden rolls</h3>
       <p className="text-xs text-[var(--color-muted)]">
         Roll behind the screen. Players can't see these until you tap Show.
       </p>
@@ -211,7 +213,7 @@ export function HiddenRollsCard({ campaignId, userId }: { campaignId: string; us
             <li key={r.id} className="flex items-center gap-2 text-sm">
               <b className="j-h text-xl w-12 text-center">{r.total}</b>
               <span className="flex-1">
-                <span className="block">{r.label}</span>
+                <span className="block"><GlyphLabel text={r.label} /></span>
                 <span className="text-xs text-[var(--color-muted)]">{r.breakdown}</span>
               </span>
               <button
@@ -219,7 +221,7 @@ export function HiddenRollsCard({ campaignId, userId }: { campaignId: string; us
                 className="j-btn-ghost min-h-[44px] px-3 text-xs"
                 onClick={() => void reveal(r.id)}
               >
-                👁 Show
+                <EyeIcon aria-hidden="true" className="j-ico" /> Show
               </button>
             </li>
           ))}

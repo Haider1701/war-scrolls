@@ -4,6 +4,8 @@ import {
   damageTotal, halfDamage, LESSONS, markDone, pickWithMode, QUIZ, quizScore, readDone,
   resolveAttack, resolveCheck, type LessonId,
 } from "@/lib/learnToPlay";
+import { CheckIcon, CircleCheckIcon, CloudFogIcon, CloverIcon, DicesIcon, ShieldIcon, SkullIcon, SwordsIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 type Roll = (sides: number) => number;
 
@@ -20,7 +22,7 @@ export function LearnToPlay({ roll = rollDie }: { roll?: Roll }) {
       <div className="space-y-4 max-w-2xl">
         <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" onClick={() => setOpen(null)}>← All lessons</button>
         <section className="j-card space-y-3">
-          <h2 className="j-h text-xl">{lesson.icon} {lesson.title}</h2>
+          <h2 className="j-h text-xl"><Glyph g={lesson.icon} /> {lesson.title}</h2>
           {lesson.teach.map((t) => <p key={t} className="text-sm">{t}</p>)}
           {lesson.id === "d20" && <CheckPractice roll={roll} onDone={() => finish("d20")} />}
           {lesson.id === "attack" && <AttackPractice roll={roll} onDone={() => finish("attack")} />}
@@ -46,9 +48,9 @@ export function LearnToPlay({ roll = rollDie }: { roll?: Roll }) {
         {LESSONS.map((l, i) => (
           <li key={l.id}>
             <button className="j-card w-full text-left flex items-center gap-3" onClick={() => setOpen(l.id)}>
-              <span className="text-2xl" aria-hidden="true">{l.icon}</span>
+              <span className="text-2xl" aria-hidden="true"><Glyph g={l.icon} /></span>
               <span className="flex-1"><span className="text-[var(--color-muted)] text-xs">Lesson {i + 1}</span><br />{l.title}</span>
-              <span className="text-sm" aria-label={done.includes(l.id) ? "Done" : "Not done yet"}>{done.includes(l.id) ? "✅" : "○"}</span>
+              <span className="text-sm" aria-label={done.includes(l.id) ? "Done" : "Not done yet"}>{done.includes(l.id) ? <CircleCheckIcon aria-hidden="true" className="j-ico" /> : "○"}</span>
             </button>
           </li>
         ))}
@@ -66,7 +68,7 @@ function CheckPractice({ roll, onDone }: { roll: Roll; onDone: () => void }) {
   const res = r === null ? null : resolveCheck(r, 2, 12);
   return (
     <div className="space-y-2">
-      <button className="j-btn" onClick={() => { setR(roll(20)); onDone(); }}>🎲 Roll Athletics (d20 + 2)</button>
+      <button className="j-btn" onClick={() => { setR(roll(20)); onDone(); }}><DicesIcon aria-hidden="true" className="j-ico" /> Roll Athletics (d20 + 2)</button>
       {res && r !== null && <Result good={res.success}>You rolled {r} + 2 = <b>{res.total}</b> against DC 12. {res.success ? "The door bursts open!" : "The door holds. In a game you might try again another way, or a friend could help."}</Result>}
     </div>
   );
@@ -94,9 +96,9 @@ function AttackPractice({ roll, onDone }: { roll: Roll; onDone: () => void }) {
   }
   return (
     <div className="space-y-2">
-      <div className="text-sm">👺 Training goblin · AC 15 · <b>{hp}</b> / 7 HP</div>
+      <div className="text-sm"><SkullIcon aria-hidden="true" className="j-ico" /> Training goblin · AC 15 · <b>{hp}</b> / 7 HP</div>
       <div className="flex gap-2">
-        <button className="j-btn" disabled={hp === 0} onClick={attack}>⚔️ Attack (d20 + 5)</button>
+        <button className="j-btn" disabled={hp === 0} onClick={attack}><SwordsIcon aria-hidden="true" className="j-ico" /> Attack (d20 + 5)</button>
         {hp === 0 && <button className="j-btn j-btn-ghost" onClick={() => { setHp(7); setLog(null); }}>New goblin</button>}
       </div>
       {log && <Result good={log.good}>{log.text}</Result>}
@@ -117,7 +119,7 @@ function SavePractice({ roll, onDone }: { roll: Roll; onDone: () => void }) {
   }
   return (
     <div className="space-y-2">
-      <button className="j-btn" onClick={save}>🛡️ Dexterity save (d20 + 2)</button>
+      <button className="j-btn" onClick={save}><ShieldIcon aria-hidden="true" className="j-ico" /> Dexterity save (d20 + 2)</button>
       {out && <Result good={out.good}>{out.text}</Result>}
     </div>
   );
@@ -138,8 +140,8 @@ function AdvantagePractice({ roll, onDone }: { roll: Roll; onDone: () => void })
   return (
     <div className="space-y-2">
       <div className="flex gap-2 flex-wrap">
-        <button className="j-btn" onClick={() => go("adv")}>🍀 Roll with advantage</button>
-        <button className="j-btn j-btn-ghost" onClick={() => go("dis")}>🌫️ Roll with disadvantage</button>
+        <button className="j-btn" onClick={() => go("adv")}><CloverIcon aria-hidden="true" className="j-ico" /> Roll with advantage</button>
+        <button className="j-btn j-btn-ghost" onClick={() => go("dis")}><CloudFogIcon aria-hidden="true" className="j-ico" /> Roll with disadvantage</button>
       </div>
       {out && <Result good>{out}</Result>}
     </div>
@@ -163,7 +165,7 @@ function TurnPractice({ onDone }: { onDone: () => void }) {
       {TURN_CHOICES.map((c) => (
         <label key={c.id} className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={picked.includes(c.id)} onChange={(e) => { setChecked(false); setPicked((p) => e.target.checked ? [...p, c.id] : p.filter((x) => x !== c.id)); }} />
-          {c.label}
+          <GlyphLabel text={c.label} />
         </label>
       ))}
       <button className="j-btn" onClick={() => { setChecked(true); if (right) onDone(); }}>Check</button>
@@ -187,7 +189,7 @@ function Quiz({ onDone }: { onDone: () => void }) {
               {o}
             </label>
           ))}
-          {shown && <div className={`text-xs ${answers[i] === q.answer ? "text-[rgb(120,220,160)]" : "text-[var(--color-blood)]"}`}>{answers[i] === q.answer ? "✓ " : "✗ "}{q.why}</div>}
+          {shown && <div className={`text-xs ${answers[i] === q.answer ? "text-[rgb(120,220,160)]" : "text-[var(--color-blood)]"}`}>{answers[i] === q.answer ? <><CheckIcon aria-hidden="true" className="j-ico" /> </> : <><XIcon aria-hidden="true" className="j-ico" /> </>}{q.why}</div>}
         </fieldset>
       ))}
       <button className="j-btn" disabled={answers.some((a) => a === null)} onClick={() => { setShown(true); if (score === QUIZ.length) onDone(); }}>See my score</button>

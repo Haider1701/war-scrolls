@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { CampaignDateLine } from "./DmToolsPanel";
 import { RecapVotes } from "./RecapVotes";
+import { NotebookIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -52,7 +53,7 @@ export function PlayerJournalPanel({ campaignIds, userId }: { campaignIds: strin
   return (
     <section className="space-y-3">
       <div>
-        <h3 className="j-h text-xl">📓 Campaign Journal</h3>
+        <h3 className="j-h text-xl"><NotebookIcon aria-hidden="true" className="j-ico" /> Campaign Journal</h3>
         <p className="text-xs text-[var(--color-muted)]">Session recaps and chronicles shared by your DM</p>
       </div>
       {campaignIds.map((id) => <CampaignDateLine key={id} campaignId={id} />)}

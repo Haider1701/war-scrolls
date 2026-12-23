@@ -4,6 +4,9 @@ import { ACHIEVEMENT_PRESETS } from "@/lib/sharedProgress";
 import { distinctNames } from "@/lib/names";
 import { useParty } from "./RecapVotes";
 import { isMissingTable } from "./WhisperThread";
+import { TrophyIcon, XIcon } from "lucide-react";
+import { Glyph } from "@/components/ui/Glyph";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -102,7 +105,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
     <div className="space-y-4">
       {isDm && (
         <form className="j-card space-y-2" onSubmit={give} aria-label="Give a badge">
-          <h3 className="j-h text-xl">🏆 Give a badge</h3>
+          <h3 className="j-h text-xl"><TrophyIcon aria-hidden="true" className="j-ico" /> Give a badge</h3>
           <select
             className="j-input w-full min-h-[44px]"
             value=""
@@ -115,7 +118,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
             <option value="">Pick a ready-made badge…</option>
             {ACHIEVEMENT_PRESETS.map((p, i) => (
               <option key={p.title} value={i}>
-                {p.icon} {p.title}
+                {stripEmoji(p.icon)} {p.title}
               </option>
             ))}
           </select>
@@ -180,7 +183,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
                 className="flex items-start gap-2 rounded border border-[var(--color-ember)]/30 p-2"
               >
                 <span className="text-2xl" aria-hidden="true">
-                  {b.icon}
+                  <Glyph g={b.icon} />
                 </span>
                 <div className="flex-1">
                   <div className="font-semibold">{b.title}</div>
@@ -191,11 +194,11 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
                 {isDm && (
                   <button
                     type="button"
-                    className="j-btn-ghost !py-1 text-xs min-h-[36px] px-2"
+                    className="j-btn-ghost !py-1 text-xs min-h-[36px] px-2 j-icon-btn"
                     aria-label={`Remove ${b.title}`}
                     onClick={() => void remove(b)}
                   >
-                    ✕
+                    <XIcon aria-hidden="true" className="j-ico" />
                   </button>
                 )}
               </div>

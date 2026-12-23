@@ -4,6 +4,8 @@ import { useToast } from "@/components/Toast";
 import { CUSTOM_MAX, cleanWebhookUrl } from "@/lib/discord";
 import { postToDiscord } from "@/lib/discordClient";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
+import { CheckIcon, MessageSquareIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 type Status = { connected: boolean; link_end: string | null; notify_schedule: boolean; notify_recap: boolean; notify_handouts: boolean };
@@ -76,14 +78,14 @@ export function DiscordSettings({ campaignId }: { campaignId: string }) {
   return (
     <section className="j-card space-y-3">
       <div>
-        <h3 className="j-h text-lg">💬 Discord game updates</h3>
+        <h3 className="j-h text-lg"><MessageSquareIcon aria-hidden="true" className="j-ico" /> Discord game updates</h3>
         <p className="text-sm text-[var(--color-muted)]">Post session dates, recaps and new handouts to your group's Discord channel. Only you can see or change this.</p>
       </div>
       {notReady ? <p className="text-sm text-[var(--color-muted)]">{NOT_SET_UP}</p> : !status ? <p className="text-sm italic text-[var(--color-muted)]">Loading…</p> : (
         <>
           {status.connected ? (
             <div className="flex items-center gap-2 flex-wrap text-sm">
-              <span className="j-glow-text">✓ Linked</span>
+              <span className="j-glow-text"><CheckIcon aria-hidden="true" className="j-ico" /> Linked</span>
               <span className="text-[var(--color-muted)]">webhook ending in …{status.link_end}</span>
               <button type="button" className="j-btn j-btn-ghost !py-1 text-xs" disabled={busy} onClick={() => void send("test")}>Send a test</button>
               <button type="button" className="j-btn j-btn-ghost !py-1 text-xs" disabled={busy} onClick={disconnect}>Unlink</button>
@@ -110,7 +112,7 @@ export function DiscordSettings({ campaignId }: { campaignId: string }) {
             {TOGGLES.map((t) => (
               <label key={t.key} className={`flex items-center gap-2 text-sm ${status.connected ? "" : "opacity-50"}`}>
                 <input type="checkbox" checked={status[t.key]} onChange={(e) => void save(null, { ...status, [t.key]: e.target.checked })} />
-                <span>{t.label}</span>
+                <span><GlyphLabel text={t.label} /></span>
                 <span className="text-xs text-[var(--color-muted)]">· {t.help}</span>
               </label>
             ))}

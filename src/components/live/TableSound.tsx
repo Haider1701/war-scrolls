@@ -1,4 +1,5 @@
 import { useTableSounds } from "@/lib/useTableSounds";
+import { MusicIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
 
 /**
  * Player's sound switch in the live table's top bar. Sounds the DM plays on the
@@ -22,7 +23,7 @@ export function PlayerTableSound({ campaignId }: { campaignId: string }) {
           aria-label={t.on ? "Turn table sound off" : "Turn table sound on"}
           title={t.on ? "Table sound is on" : "Turn on table sound to hear the DM's sounds"}
         >
-          {t.on ? "🔊" : "🔇"}
+          {t.on ? <Volume2Icon aria-hidden="true" className="j-ico" /> : <VolumeXIcon aria-hidden="true" className="j-ico" />}
         </button>
         {t.on && (
           <input
@@ -43,7 +44,7 @@ export function PlayerTableSound({ campaignId }: { campaignId: string }) {
       )}
       {!t.on && !t.unsupported && t.missed && (
         <div className="lt-sound-nudge" role="status" data-table-sound>
-          <span>🎵 The DM is playing sounds.</span>
+          <span><MusicIcon aria-hidden="true" className="j-ico" /> The DM is playing sounds.</span>
           <button type="button" className="j-btn !py-0.5 !px-2 text-xs" onClick={t.turnOn}>
             Turn on sound
           </button>

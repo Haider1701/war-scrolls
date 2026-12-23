@@ -5,6 +5,7 @@ import {
   GUEST_LEAVE_EVENT,
   type AccountFeature,
 } from "@/lib/guest";
+import { XIcon } from "lucide-react";
 
 /**
  * Shown while someone explores as a guest: a slim bar saying their work stays on this
@@ -70,7 +71,7 @@ export function GuestLayer({
         >
           <span className="hidden sm:inline">Leave guest mode</span>
           <span className="sm:hidden" aria-hidden>
-            ✕
+            <XIcon aria-hidden="true" className="j-ico" />
           </span>
         </button>
       </div>

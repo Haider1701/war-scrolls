@@ -29,6 +29,8 @@ import {
 import { RollDetail } from "@/components/RollDetail";
 import { STANDARD_ARRAY } from "@/lib/characterRules";
 import { ScoreInput } from "./ScoreInput";
+import { BackpackIcon, CastleIcon, CheckIcon, CoinsIcon, CompassIcon, DoorOpenIcon, DramaIcon, FolderOpenIcon, ImageIcon, ScrollTextIcon, ShieldIcon, SparklesIcon, SwordsIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -309,13 +311,13 @@ export function CreateWizard({
             <div className="grid sm:grid-cols-2 gap-4">
               <button data-tour="pick-character" className="j-card text-left hover:shadow-[0_0_24px_-4px_var(--color-ember)] hover:border-[var(--color-ember)] transition group p-6"
                 onClick={() => setType("player")}>
-                <div className="text-5xl mb-3">⚔️</div>
+                <div className="text-5xl mb-3"><SwordsIcon aria-hidden="true" className="j-ico" /></div>
                 <div className="j-h text-2xl mb-1">Player Character</div>
                 <p className="text-sm text-[var(--color-muted)]">Full journal — stats, spells, sessions, gear, and notes. Up to {MAX_PLAYERS}.</p>
               </button>
               <button className="j-card text-left hover:shadow-[0_0_24px_-4px_var(--color-ember)] hover:border-[var(--color-ember)] transition group p-6"
                 onClick={() => setType("npc")}>
-                <div className="text-5xl mb-3">🎭</div>
+                <div className="text-5xl mb-3"><DramaIcon aria-hidden="true" className="j-ico" /></div>
                 <div className="j-h text-2xl mb-1">NPC</div>
                 <p className="text-sm text-[var(--color-muted)]">A single page — bio, disposition, key stats, and roleplay notes. Up to {MAX_NPCS}.</p>
               </button>
@@ -325,10 +327,10 @@ export function CreateWizard({
             <div className="grid sm:grid-cols-2 gap-3">
               <button className="j-btn j-btn-ghost j-tap w-full" disabled={!!restoring}
                 onClick={() => restoreFrom("sample", SAMPLE_CHARACTER)}>
-                {restoring === "sample" ? "Adding Sir Johnathen…" : "🛡️ Try a sample character"}
+                {restoring === "sample" ? "Adding Sir Johnathen…" : <><ShieldIcon aria-hidden="true" className="j-ico" /> Try a sample character</>}
               </button>
               <label className={`j-btn j-btn-ghost j-tap w-full text-center cursor-pointer ${restoring ? "opacity-60 pointer-events-none" : ""}`}>
-                {restoring === "file" ? "Restoring…" : "📂 Restore from a backup file"}
+                {restoring === "file" ? "Restoring…" : <><FolderOpenIcon aria-hidden="true" className="j-ico" /> Restore from a backup file</>}
                 <input type="file" accept="application/json,.json" className="sr-only" disabled={!!restoring}
                   onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; onBackupFile(f); }} />
               </label>
@@ -340,12 +342,12 @@ export function CreateWizard({
             <div className="j-divider-ornate mt-6">✦</div>
             <div className="text-center">
               <p className="text-sm text-[var(--color-muted)] mb-2">Here to run a game for your friends?</p>
-              <button className="j-btn j-btn-ghost j-tap" data-tour="dm-side" onClick={() => openSide("dm")}>🏰 Go to the Dungeon Master side</button>
+              <button className="j-btn j-btn-ghost j-tap" data-tour="dm-side" onClick={() => openSide("dm")}><CastleIcon aria-hidden="true" className="j-ico" /> Go to the Dungeon Master side</button>
               <p className="text-[11px] italic text-[var(--color-muted)] mt-2">You don't need a character to run a campaign.</p>
             </div>
             {onSignOut && !onCancel && (
               <div className="text-center mt-6">
-                <button className="j-btn j-btn-ghost j-tap !py-1 text-sm" onClick={onSignOut}>🚪 {isGuest() ? "Leave guest mode" : "Sign Out"}</button>
+                <button className="j-btn j-btn-ghost j-tap !py-1 text-sm" onClick={onSignOut}><DoorOpenIcon aria-hidden="true" className="j-ico" /> {isGuest() ? "Leave guest mode" : "Sign Out"}</button>
               </div>
             )}
           </div>
@@ -387,14 +389,14 @@ export function CreateWizard({
           {page === "path" && (
             <div className="space-y-3">
               <button className="j-choice" onClick={() => { setAnswers({}); setQIdx(0); setUsedQuiz(true); setPage("quiz"); }}>
-                <span className="text-3xl">🧭</span>
+                <span className="text-3xl"><CompassIcon aria-hidden="true" className="j-ico" /></span>
                 <span>
                   <span className="j-h text-lg block">Help me choose</span>
                   <span className="text-sm text-[var(--color-muted)]">New to D&amp;D? Answer {QUIZ.length} quick questions and I'll suggest a class, race and background, then fill in the sheet for you.</span>
                 </span>
               </button>
               <button className="j-choice" onClick={() => { setUsedQuiz(false); setPage("basics"); }}>
-                <span className="text-3xl">📜</span>
+                <span className="text-3xl"><ScrollTextIcon aria-hidden="true" className="j-ico" /></span>
                 <span>
                   <span className="j-h text-lg block">I know what I want</span>
                   <span className="text-sm text-[var(--color-muted)]">Type your class, race and background yourself. I can still fill in the numbers.</span>
@@ -412,8 +414,8 @@ export function CreateWizard({
                     setAnswers({ ...answers, [QUIZ[qIdx].id]: o.id });
                     if (qIdx < QUIZ.length - 1) setQIdx(qIdx + 1); else setPage("results");
                   }}>
-                  <span className="text-2xl">{o.emoji}</span>
-                  <span>{o.label}</span>
+                  <span className="text-2xl"><Glyph g={o.emoji} /></span>
+                  <span><GlyphLabel text={o.label} /></span>
                 </button>
               ))}
               <div className="flex justify-center gap-1.5 pt-2" aria-hidden>
@@ -430,7 +432,7 @@ export function CreateWizard({
               {results.map((r, i) => (
                 <div key={r.template.name} className={`j-card ${i === 0 ? "border-[var(--color-ember)] shadow-[0_0_18px_-8px_var(--color-ember)]" : ""}`}>
                   <div className="flex items-start gap-3">
-                    <span className="text-4xl">{r.template.emoji}</span>
+                    <span className="text-4xl"><Glyph g={r.template.emoji} /></span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="j-h text-xl">{r.template.name}</span>
@@ -458,10 +460,10 @@ export function CreateWizard({
             <div className="space-y-4">
               {template && (
                 <div className="j-card flex items-start gap-3 !py-3">
-                  <span className="text-3xl">{template.emoji}</span>
+                  <span className="text-3xl"><Glyph g={template.emoji} /></span>
                   <div className="text-sm">
                     <span className="j-h">{template.name}.</span> {template.blurb}
-                    {useAuto && <div className="text-xs text-[var(--color-muted)] mt-1">✨ I'll fill in the scores, skills, gear and spells for a {template.name} on the next pages. You can change anything.</div>}
+                    {useAuto && <div className="text-xs text-[var(--color-muted)] mt-1"><SparklesIcon aria-hidden="true" className="j-ico" /> I'll fill in the scores, skills, gear and spells for a {template.name} on the next pages. You can change anything.</div>}
                   </div>
                 </div>
               )}
@@ -508,7 +510,7 @@ export function CreateWizard({
               </div>
               {scoreMethod === "standard" && template && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button className="j-btn" onClick={() => chooseMethod("standard")}>✨ Fill in for a {template.name}</button>
+                  <button className="j-btn" onClick={() => chooseMethod("standard")}><SparklesIcon aria-hidden="true" className="j-ico" /> Fill in for a {template.name}</button>
                   <HelpTip k="standard_array" />
                   {scoresTouched && <span className="text-xs italic text-[var(--color-muted)]">You've moved these yourself.</span>}
                 </div>
@@ -587,7 +589,7 @@ export function CreateWizard({
               </div>
               <label className="block">
                 <div className="j-card cursor-pointer text-center py-8 border-dashed hover:border-[var(--color-ember)] hover:shadow-[0_0_18px_-6px_var(--color-ember)] transition">
-                  <div className="text-4xl mb-2">🖼️</div>
+                  <div className="text-4xl mb-2"><ImageIcon aria-hidden="true" className="j-ico" /></div>
                   <div className="text-[var(--color-muted)]">Click or choose images ({images.length}/{MAX_IMAGES})</div>
                   <input type="file" accept="image/*" multiple className="hidden"
                     onChange={(e) => addFiles(e.target.files)} />
@@ -605,7 +607,7 @@ export function CreateWizard({
                         {primaryIdx !== i && (
                           <button className="text-[10px] j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimaryIdx(i)}>Make Cover</button>
                         )}
-                        <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => removeImage(i)} aria-label="Remove picture" title="Remove picture">✕</button>
+                        <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => removeImage(i)} aria-label="Remove picture" title="Remove picture"><XIcon aria-hidden="true" className="j-ico" /></button>
                       </div>
                     </div>
                   ))}
@@ -620,11 +622,11 @@ export function CreateWizard({
                 <h3 className="j-h text-lg">Backstory</h3>
                 {aiGen && (
                   <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full border border-[var(--color-ember)] text-[var(--color-ember)]">
-                    ✨ AI Generated
+                    <SparklesIcon aria-hidden="true" className="j-ico" /> AI Generated
                   </span>
                 )}
                 <div className="flex-1" />
-                <button className="j-btn" onClick={() => setGenOpen(true)}>✨ Generate with AI</button>
+                <button className="j-btn" onClick={() => setGenOpen(true)}><SparklesIcon aria-hidden="true" className="j-ico" /> Generate with AI</button>
               </div>
               <textarea aria-label="Write your tale, or let the embers write it for you"
                 className="j-textarea text-justify"
@@ -752,7 +754,7 @@ function AutoFillPreview({ fill, onPicks }: { fill: AutoFillResult; onPicks: (p:
         </div>
         {fixed.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-2">
-            {fixed.map((s) => <span key={s} className="j-chip" data-locked="true" title={SKILL_HELP[s]}>✓ {s}</span>)}
+            {fixed.map((s) => <span key={s} className="j-chip" data-locked="true" title={SKILL_HELP[s]}><CheckIcon aria-hidden="true" className="j-ico" /> {s}</span>)}
           </div>
         )}
         <div className="flex flex-wrap gap-1.5">
@@ -761,7 +763,7 @@ function AutoFillPreview({ fill, onPicks }: { fill: AutoFillResult; onPicks: (p:
             return (
               <button key={s} type="button" className="j-chip" aria-pressed={on} disabled={!on && full}
                 title={SKILL_HELP[s]} onClick={() => toggle(s)}>
-                {on ? "✓ " : ""}{s}
+                {on ? <><CheckIcon aria-hidden="true" className="j-ico" /> </> : ""}{s}
               </button>
             );
           })}
@@ -776,17 +778,17 @@ function AutoFillPreview({ fill, onPicks }: { fill: AutoFillResult; onPicks: (p:
 
       <div className="grid sm:grid-cols-2 gap-3 text-sm">
         <div className="j-card">
-          <div className="flex items-center gap-2 mb-1"><span className="j-h">⚔ Attacks</span><HelpTip k="attacks" /></div>
+          <div className="flex items-center gap-2 mb-1"><span className="j-h"><SwordsIcon aria-hidden="true" className="j-ico" /> Attacks</span><HelpTip k="attacks" /></div>
           {fill.attacks.map((a) => <div key={a.weapon_name}>{a.weapon_name}: <span className="text-[var(--color-flame)]">{a.attack_bonus}</span> to hit, {a.damage_dice} {a.damage_type}</div>)}
         </div>
         <div className="j-card">
-          <div className="flex items-center gap-2 mb-1"><span className="j-h">🎒 Gear</span><HelpTip k="equipment" /></div>
+          <div className="flex items-center gap-2 mb-1"><span className="j-h"><BackpackIcon aria-hidden="true" className="j-ico" /> Gear</span><HelpTip k="equipment" /></div>
           <div>{fill.equipment.map((g) => `${g.emoji} ${g.name}${g.quantity > 1 ? ` ×${g.quantity}` : ""}`).join(", ")}</div>
-          <div className="text-[var(--color-muted)] mt-1">💰 {fill.gold} gold</div>
+          <div className="text-[var(--color-muted)] mt-1"><CoinsIcon aria-hidden="true" className="j-ico" /> {fill.gold} gold</div>
         </div>
         {fill.spellMeta && (
           <div className="j-card sm:col-span-2">
-            <div className="flex items-center gap-2 mb-1"><span className="j-h">✨ Spells</span><HelpTip k="spell_slots" /></div>
+            <div className="flex items-center gap-2 mb-1"><span className="j-h"><SparklesIcon aria-hidden="true" className="j-ico" /> Spells</span><HelpTip k="spell_slots" /></div>
             <div className="text-[var(--color-muted)] text-xs mb-1">
               Cast with {fill.spellMeta.spellcasting_ability} · save DC {fill.spellMeta.spell_save_dc} · spell attack {fmtMod(fill.spellMeta.spell_attack_bonus)}
             </div>
@@ -794,7 +796,7 @@ function AutoFillPreview({ fill, onPicks }: { fill: AutoFillResult; onPicks: (p:
           </div>
         )}
         <div className="j-card sm:col-span-2">
-          <div className="flex items-center gap-2 mb-1"><span className="j-h">🛡 Trained in</span><HelpTip k="saves" /></div>
+          <div className="flex items-center gap-2 mb-1"><span className="j-h"><ShieldIcon aria-hidden="true" className="j-ico" /> Trained in</span><HelpTip k="saves" /></div>
           <div>Saving throws: {fill.saves.map((s) => ABILITY_NAMES[s]).join(", ")}</div>
           {fill.armorProf && <div>Armor: {fill.armorProf}</div>}
           <div>Weapons: {fill.weaponsProf}</div>
@@ -815,7 +817,7 @@ function AutoFillPreview({ fill, onPicks }: { fill: AutoFillResult; onPicks: (p:
 function Stat({ label, value, help }: { label: string; value: string; help: HelpKey }) {
   return (
     <div className="j-card !py-2">
-      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">{label} <HelpTip k={help} /></div>
+      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1"><GlyphLabel text={label} /> <HelpTip k={help} /></div>
       <div className="j-h text-2xl">{value}</div>
     </div>
   );
@@ -827,7 +829,7 @@ function Field({ id, label, v, set, placeholder, list, help }: {
   return (
     <div className="block">
       <span className="text-xs uppercase tracking-widest text-[var(--color-muted)] flex items-center gap-1.5 mb-1">
-        <label htmlFor={`wiz-${id}`}>{label}</label>
+        <label htmlFor={`wiz-${id}`}><GlyphLabel text={label} /></label>
         {help && <HelpTip k={help} />}
       </span>
       <input id={`wiz-${id}`} className="j-input" value={v} onChange={(e) => set(e.target.value)} placeholder={placeholder} maxLength={120} list={list} />

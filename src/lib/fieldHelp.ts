@@ -56,7 +56,7 @@ export const FIELD_HELP = {
   hp: {
     title: "Hit points (HP)",
     text: "How much damage you can take. When it hits 0 you fall unconscious and start making death saves. The first number is what you have now, the second is your maximum.",
-    example: "✨ Auto works out the usual maximum from your class, level and Constitution.",
+    example: "Auto works out the usual maximum from your class, level and Constitution.",
   },
   ac: {
     title: "Armor Class (AC)",

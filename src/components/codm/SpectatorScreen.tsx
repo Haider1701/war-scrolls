@@ -3,6 +3,7 @@ import { BattleBoard } from "@/components/battle/BattleBoard";
 import { pictureUrl, playerView, type PlayerBattleView } from "@/lib/battleApi";
 import { fogFromHex } from "@/lib/battleMap";
 import { loadSpectatorView, type SpectatorView } from "@/lib/coDm";
+import { CompassIcon, EyeIcon, PlayIcon, ShieldIcon, SkullIcon, SwordsIcon, UserIcon } from "lucide-react";
 
 const POLL_MS = 8_000;
 
@@ -57,7 +58,7 @@ export function SpectatorScreen({ campaignId, fallbackName, onClose }: { campaig
       <div className="max-w-6xl mx-auto p-4 space-y-4">
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">👀 Watching</div>
+            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]"><EyeIcon aria-hidden="true" className="j-ico" /> Watching</div>
             <h2 className="j-glow-text text-2xl truncate" style={{ fontFamily: "var(--font-uncial)" }}>{view?.campaign.name ?? fallbackName}</h2>
           </div>
           <button className="j-btn j-btn-ghost" onClick={onClose}>Close</button>
@@ -71,7 +72,7 @@ export function SpectatorScreen({ campaignId, fallbackName, onClose }: { campaig
             <div className="space-y-2 min-w-0">
               {m && map ? (
                 <>
-                  <div className="j-h text-lg">🧭 {m.name}</div>
+                  <div className="j-h text-lg"><CompassIcon aria-hidden="true" className="j-ico" /> {m.name}</div>
                   <div className="bt-board-wrap">
                     <BattleBoard
                       geom={m}
@@ -102,14 +103,14 @@ export function SpectatorScreen({ campaignId, fallbackName, onClose }: { campaig
 
             <aside className="space-y-4">
               <section className="j-card space-y-2" aria-label="Turn order">
-                <h3 className="j-h text-base">⚔️ {combat ? `${combat.name || "Combat"} · round ${combat.round}` : "No fight right now"}</h3>
+                <h3 className="j-h text-base"><SwordsIcon aria-hidden="true" className="j-ico" /> {combat ? `${combat.name || "Combat"} · round ${combat.round}` : "No fight right now"}</h3>
                 {combat && (
                   <ol className="space-y-1">
                     {combat.order.map((c, i) => (
                       <li key={`${c.name}-${i}`} aria-current={i === combat.turn_index ? "true" : undefined}
                         className={`flex items-center gap-2 text-sm rounded px-2 py-1 ${i === combat.turn_index ? "bg-[rgba(255,106,0,0.18)]" : ""} ${c.defeated ? "opacity-50 line-through" : ""}`}>
-                        <span className="w-4 text-[var(--color-muted)]">{i === combat.turn_index ? "▶" : ""}</span>
-                        <span className="flex-1 truncate">{c.type === "player" ? "🛡️" : c.type === "monster" ? "🐉" : "👤"} {c.name}</span>
+                        <span className="w-4 text-[var(--color-muted)]">{i === combat.turn_index ? <PlayIcon aria-hidden="true" className="j-ico" /> : ""}</span>
+                        <span className="flex-1 truncate">{c.type === "player" ? <ShieldIcon aria-hidden="true" className="j-ico" /> : c.type === "monster" ? <SkullIcon aria-hidden="true" className="j-ico" /> : <UserIcon aria-hidden="true" className="j-ico" />} {c.name}</span>
                         <span className={`text-[11px] ${HEALTH_STYLE[c.health] ?? ""}`}>{c.health}</span>
                       </li>
                     ))}
@@ -117,13 +118,13 @@ export function SpectatorScreen({ campaignId, fallbackName, onClose }: { campaig
                 )}
               </section>
               <section className="j-card space-y-2" aria-label="The party">
-                <h3 className="j-h text-base">🛡️ The party</h3>
+                <h3 className="j-h text-base"><ShieldIcon aria-hidden="true" className="j-ico" /> The party</h3>
                 {view.party.length === 0 && <p className="text-xs italic text-[var(--color-muted)]">No heroes have joined yet.</p>}
                 <ul className="space-y-1">
                   {view.party.map((p, i) => (
                     <li key={`${p.name}-${i}`} className="flex items-center gap-2 text-sm">
                       <span className="h-7 w-7 rounded overflow-hidden bg-[var(--color-page-2)] flex items-center justify-center shrink-0">
-                        {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : "⚔️"}
+                        {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <SwordsIcon aria-hidden="true" className="j-ico" />}
                       </span>
                       <span className="flex-1 min-w-0 truncate">{p.name}{p.class_level ? <span className="text-[var(--color-muted)]"> · {p.class_level}</span> : null}</span>
                       <span className={`text-[11px] ${HEALTH_STYLE[p.health] ?? ""}`}>{p.health}</span>

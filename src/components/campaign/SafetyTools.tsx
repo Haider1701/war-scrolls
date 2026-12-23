@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { isMissingTable } from "./WhisperThread";
+import { BanIcon, CloudFogIcon, OctagonXIcon, PauseIcon, ThumbsUpIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -70,7 +71,7 @@ export function SafetyAlert({ campaignId, isDm }: { campaignId: string; isDm: bo
   return (
     <div role="alert" className={`j-card border-2 ${tone} flex items-center gap-2`}>
       <span className="text-2xl" aria-hidden="true">
-        {latest.kind === "x" ? "🛑" : latest.kind === "pause" ? "⏸" : "👍"}
+        {latest.kind === "x" ? <OctagonXIcon aria-hidden="true" className="j-ico" /> : latest.kind === "pause" ? <PauseIcon aria-hidden="true" className="j-ico" /> : <ThumbsUpIcon aria-hidden="true" className="j-ico" />}
       </span>
       <p className="flex-1 text-sm">
         {SIGNAL_TEXT[latest.kind]}{" "}
@@ -111,14 +112,14 @@ export function SafetyButtons({ campaignId, compact }: { campaignId: string; com
           style={{ borderColor: "var(--color-blood)" }}
           onClick={() => void send("x")}
         >
-          🛑 X-card
+          <OctagonXIcon aria-hidden="true" className="j-ico" /> X-card
         </button>
         <button
           type="button"
           className="j-btn-ghost min-h-[44px] flex-1"
           onClick={() => void send("pause")}
         >
-          ⏸ Pause
+          <PauseIcon aria-hidden="true" className="j-ico" /> Pause
         </button>
         {!compact && (
           <button
@@ -126,7 +127,7 @@ export function SafetyButtons({ campaignId, compact }: { campaignId: string; com
             className="j-btn-ghost min-h-[44px] flex-1"
             onClick={() => void send("ok")}
           >
-            👍 All good
+            <ThumbsUpIcon aria-hidden="true" className="j-ico" /> All good
           </button>
         )}
       </div>
@@ -218,7 +219,7 @@ export function SafetyTools({ campaignId, isDm }: { campaignId: string; isDm: bo
     <div className="space-y-4">
       <SafetyAlert campaignId={campaignId} isDm={isDm} />
       <section className="j-card space-y-2" aria-label="Safety buttons">
-        <h3 className="j-h text-xl">🛑 Safety tools</h3>
+        <h3 className="j-h text-xl"><OctagonXIcon aria-hidden="true" className="j-ico" /> Safety tools</h3>
         <p className="text-xs text-[var(--color-muted)]">
           Anyone can press these at any time. Nobody, not even the DM, sees who pressed them.
         </p>
@@ -232,7 +233,7 @@ export function SafetyTools({ campaignId, isDm }: { campaignId: string; isDm: bo
         </p>
         {(["line", "veil"] as const).map((k) => (
           <div key={k}>
-            <h4 className="text-sm font-semibold">{k === "line" ? "🚫 Lines" : "🌫 Veils"}</h4>
+            <h4 className="text-sm font-semibold">{k === "line" ? <><BanIcon aria-hidden="true" className="j-ico" /> Lines</> : <><CloudFogIcon aria-hidden="true" className="j-ico" /> Veils</>}</h4>
             {list(k).length === 0 && (
               <p className="text-xs italic text-[var(--color-muted)]">None yet.</p>
             )}
@@ -247,7 +248,7 @@ export function SafetyTools({ campaignId, isDm }: { campaignId: string; isDm: bo
                       aria-label={`Remove ${l.topic}`}
                       onClick={() => void remove(l)}
                     >
-                      ✕
+                      <XIcon aria-hidden="true" className="j-ico" />
                     </button>
                   )}
                 </li>

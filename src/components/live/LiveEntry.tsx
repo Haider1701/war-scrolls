@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/db";
 import { elapsedMs, formatClock, isRunning, useLiveSession, useNow } from "@/lib/liveSession";
+import { PlayIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -24,7 +25,7 @@ export function DmLiveButton({ campaignId, onOpen }: { campaignId: string; onOpe
           <span className="hidden sm:inline">· Open table</span>
         </>
       ) : (
-        <>▶ Run live session</>
+        <><PlayIcon aria-hidden="true" className="j-ico" /> Run live session</>
       )}
     </button>
   );

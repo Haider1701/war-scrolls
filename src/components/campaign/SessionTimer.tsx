@@ -12,6 +12,7 @@ import {
   type TimerState,
 } from "@/lib/dmToolkit";
 import * as accountStorage from "@/lib/accountStorage";
+import { CheckIcon, CoffeeIcon, PauseIcon, PlayIcon, TimerIcon } from "lucide-react";
 
 function read(key: string): TimerState {
   try {
@@ -107,7 +108,7 @@ export function SessionTimer({
         className={`flex items-center gap-2 text-sm ${due ? "j-glow-text" : ""}`}
         aria-label="Session timer"
       >
-        <span aria-hidden>⏱</span>
+        <span aria-hidden><TimerIcon aria-hidden="true" className="j-ico" /></span>
         <span className="font-mono">{total}</span>
         <button
           type="button"
@@ -115,7 +116,7 @@ export function SessionTimer({
           aria-label={running ? "Pause session timer" : "Start session timer"}
           onClick={() => update(running ? pauseTimer(t, Date.now()) : startTimer(t, Date.now()))}
         >
-          {running ? "⏸" : "▶"}
+          {running ? <PauseIcon aria-hidden="true" className="j-ico" /> : <PlayIcon aria-hidden="true" className="j-ico" />}
         </button>
         {due && (
           <button
@@ -133,7 +134,7 @@ export function SessionTimer({
   return (
     <section className="j-card space-y-3" aria-label="Session timer">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="j-h text-lg">⏱ Session timer</h3>
+        <h3 className="j-h text-lg"><TimerIcon aria-hidden="true" className="j-ico" /> Session timer</h3>
         <span className="font-mono j-h text-3xl" aria-live="off">
           {total}
         </span>
@@ -149,7 +150,7 @@ export function SessionTimer({
             className="j-btn min-h-[44px]"
             onClick={() => update(markBreak(t, Date.now()))}
           >
-            ✓ Break taken
+            <CheckIcon aria-hidden="true" className="j-ico" /> Break taken
           </button>
         </div>
       ) : (
@@ -165,7 +166,7 @@ export function SessionTimer({
           className="j-btn min-h-[44px]"
           onClick={() => update(running ? pauseTimer(t, Date.now()) : startTimer(t, Date.now()))}
         >
-          {running ? "⏸ Pause" : t.startedAt === null ? "▶ Start" : "▶ Resume"}
+          {running ? <><PauseIcon aria-hidden="true" className="j-ico" /> Pause</> : t.startedAt === null ? <><PlayIcon aria-hidden="true" className="j-ico" /> Start</> : <><PlayIcon aria-hidden="true" className="j-ico" /> Resume</>}
         </button>
         <button
           type="button"
@@ -173,7 +174,7 @@ export function SessionTimer({
           disabled={t.startedAt === null}
           onClick={() => update(markBreak(t, Date.now()))}
         >
-          ☕ Break now
+          <CoffeeIcon aria-hidden="true" className="j-ico" /> Break now
         </button>
         <button
           type="button"

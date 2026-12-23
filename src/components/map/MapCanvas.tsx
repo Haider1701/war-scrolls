@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PIN_META, type MapPin } from "@/lib/mapTypes";
 import type { PartySpot } from "@/lib/partyMap";
+import { CompassIcon, LockIcon, MapIcon, MapPinIcon, MaximizeIcon, MousePointerIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 6;
@@ -177,13 +179,13 @@ export function MapCanvas({
               className={`j-map-tool ${tool === "select" ? "is-active" : ""}`}
               onClick={() => setTool("select")}
               aria-pressed={tool === "select"}
-            >🖱️ Select</button>
+            ><MousePointerIcon aria-hidden="true" className="j-ico" /> Select</button>
             {allowPinTool && (
               <button
                 className={`j-map-tool ${tool === "pin" ? "is-active" : ""}`}
                 onClick={() => setTool("pin")}
                 aria-pressed={tool === "pin"}
-              >📍 Pin</button>
+              ><MapPinIcon aria-hidden="true" className="j-ico" /> Pin</button>
             )}
             {onPlaceParty && (
               <button
@@ -191,19 +193,19 @@ export function MapCanvas({
                 onClick={() => setTool("party")}
                 aria-pressed={tool === "party"}
                 title="Click the map to move the party marker"
-              >🧭 Move party</button>
+              ><CompassIcon aria-hidden="true" className="j-ico" /> Move party</button>
             )}
           </div>
         )}
         <div className="flex-1" />
         <div className="flex gap-1.5 flex-wrap">
           {party && (
-            <button className="j-map-tool" onClick={findParty}>🧭 Find party</button>
+            <button className="j-map-tool" onClick={findParty}><CompassIcon aria-hidden="true" className="j-ico" /> Find party</button>
           )}
           <button className="j-map-tool" onClick={() => step(1.3)} aria-label="Zoom in">＋ Zoom In</button>
           <button className="j-map-tool" onClick={() => step(1 / 1.3)} aria-label="Zoom out">－ Zoom Out</button>
           <button className="j-map-tool" onClick={reset}>⊙ Reset</button>
-          <button className="j-map-tool" onClick={toggleFullscreen}>⛶ Fullscreen</button>
+          <button className="j-map-tool" onClick={toggleFullscreen}><MaximizeIcon aria-hidden="true" className="j-ico" /> Fullscreen</button>
         </div>
       </div>
 
@@ -214,7 +216,7 @@ export function MapCanvas({
 
         {failed ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
-            <div className="text-3xl">🗺️</div>
+            <div className="text-3xl"><MapIcon aria-hidden="true" className="j-ico" /></div>
             <div className="text-sm text-[var(--color-muted)] italic">This map image could not be loaded.</div>
             <button className="j-btn !py-1 !px-3 text-xs" onClick={() => { setFailed(false); onRetry?.(); }}>
               ⟳ Retry
@@ -272,8 +274,8 @@ export function MapCanvas({
                       aria-label={`${meta.label}: ${p.label || "unnamed"}`}
                     >
                       <span className="j-map-pin-dot">
-                        <span aria-hidden>{meta.emoji}</span>
-                        {hidden && <span className="j-map-pin-lock" aria-hidden>🔒</span>}
+                        <span aria-hidden><Glyph g={meta.emoji} /></span>
+                        {hidden && <span className="j-map-pin-lock" aria-hidden><LockIcon aria-hidden="true" className="j-ico" /></span>}
                       </span>
                       {(hover === p.id || spot) && (
                         <span className="j-map-tip">
@@ -296,8 +298,8 @@ export function MapCanvas({
                     aria-label={party.label ? `The party is here: ${party.label}` : "The party is here"}
                   >
                     <span className="j-party-ring" aria-hidden />
-                    <span className="j-party-dot" aria-hidden>🧭</span>
-                    {party.label && <span className="j-party-name">{party.label}</span>}
+                    <span className="j-party-dot" aria-hidden><CompassIcon aria-hidden="true" className="j-ico" /></span>
+                    {party.label && <span className="j-party-name"><GlyphLabel text={party.label} /></span>}
                   </div>
                 )}
               </div>
@@ -318,7 +320,7 @@ export function MapCanvas({
         {placing && (
           <div className="absolute top-3 left-3 text-[10px] px-2 py-0.5 rounded-full z-10"
             style={{ background: "rgba(255,106,0,0.2)", border: "1px solid rgba(255,106,0,0.5)" }}>
-            {tool === "party" ? "🧭 Click the map to move the party" : "📍 Click the map to place a pin"}
+            {tool === "party" ? <><CompassIcon aria-hidden="true" className="j-ico" /> Click the map to move the party</> : <><MapPinIcon aria-hidden="true" className="j-ico" /> Click the map to place a pin</>}
           </div>
         )}
       </div>

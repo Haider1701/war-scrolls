@@ -26,6 +26,7 @@ import {
 } from "@/lib/useLobby";
 import { MAX_ROOM } from "@/lib/voiceMesh";
 import * as accountStorage from "@/lib/accountStorage";
+import { CrownIcon, LockIcon, LockOpenIcon, MailIcon, MegaphoneIcon, MenuIcon, MicIcon, PencilIcon, SmileIcon, Trash2Icon, TriangleAlertIcon, Volume2Icon, VolumeIcon, VolumeXIcon, XIcon } from "lucide-react";
 
 const MAX_BODY = 2000;
 const PRIVATE = "__private__";
@@ -60,7 +61,7 @@ function Avatar({
       style={{ width: size, height: size, background: personColor(id), fontSize: size * 0.42 }}
       aria-hidden
     >
-      {person?.is_dm ? "👑" : name.slice(0, 1).toUpperCase()}
+      {person?.is_dm ? <CrownIcon aria-hidden="true" className="j-ico" /> : name.slice(0, 1).toUpperCase()}
     </span>
   );
 }
@@ -189,10 +190,10 @@ export function ChatLobbyView({
             aria-expanded={drawer}
             aria-label="Show channels"
           >
-            ☰
+            <MenuIcon aria-hidden="true" className="j-ico" />
           </button>
           <span className="lb-head-hash" aria-hidden>
-            {active === PRIVATE ? "✉️" : "#"}
+            {active === PRIVATE ? <MailIcon aria-hidden="true" className="j-ico" /> : "#"}
           </span>
           <h3 className="lb-head-name">{title}</h3>
           {active === GENERAL && (
@@ -298,7 +299,7 @@ function ChannelList({
           aria-current={key === active ? "page" : undefined}
         >
           <span className="lb-hash" aria-hidden>
-            {ch?.dm_only_post ? "📢" : "#"}
+            {ch?.dm_only_post ? <MegaphoneIcon aria-hidden="true" className="j-ico" /> : "#"}
           </span>
           <span className="truncate">{label}</span>
           {unread > 0 && (
@@ -323,7 +324,7 @@ function ChannelList({
                   .then((e) => e && toast(e))
               }
             >
-              {ch.dm_only_post ? "🔓" : "🔒"}
+              {ch.dm_only_post ? <LockOpenIcon aria-hidden="true" className="j-ico" /> : <LockIcon aria-hidden="true" className="j-ico" />}
             </button>
             <button
               type="button"
@@ -331,7 +332,7 @@ function ChannelList({
               aria-label={`Remove ${ch.name}`}
               onClick={() => setConfirmDel(ch.id)}
             >
-              ✕
+              <XIcon aria-hidden="true" className="j-ico" />
             </button>
           </span>
         )}
@@ -429,7 +430,7 @@ function ChannelList({
               aria-label={mine ? `In voice room ${room.name}` : `Join voice room ${room.name}`}
             >
               <span className="lb-hash" aria-hidden>
-                🔊
+                <Volume2Icon aria-hidden="true" className="j-ico" />
               </span>
               <span className="truncate">{room.name}</span>
               {members.length > 0 && (
@@ -446,7 +447,7 @@ function ChannelList({
                   aria-label={`Remove ${room.name}`}
                   onClick={() => setConfirmDel(room.id)}
                 >
-                  ✕
+                  <XIcon aria-hidden="true" className="j-ico" />
                 </button>
               </span>
             )}
@@ -482,11 +483,11 @@ function ChannelList({
                       </span>
                       {m.deafened ? (
                         <span title="Deafened" aria-label="deafened">
-                          🔇
+                          <VolumeXIcon aria-hidden="true" className="j-ico" />
                         </span>
                       ) : m.muted ? (
                         <span title="Muted" aria-label="muted">
-                          🎙️✕
+                          <MicIcon aria-hidden="true" className="j-ico" /><XIcon aria-hidden="true" className="j-ico" />
                         </span>
                       ) : null}
                       {mine && !me && state && state !== "connected" && (
@@ -496,7 +497,7 @@ function ChannelList({
                             state === "failed" ? "Couldn't connect to this person" : "Connecting"
                           }
                         >
-                          {state === "failed" ? "⚠" : "…"}
+                          {state === "failed" ? <TriangleAlertIcon aria-hidden="true" className="j-ico" /> : "…"}
                         </span>
                       )}
                     </li>
@@ -516,7 +517,7 @@ function ChannelList({
       <div className={`lb-chan${active === PRIVATE ? " is-active" : ""}`}>
         <button type="button" className="lb-chan-btn" onClick={() => onPick(PRIVATE)}>
           <span className="lb-hash" aria-hidden>
-            ✉️
+            <MailIcon aria-hidden="true" className="j-ico" />
           </span>
           <span className="truncate">Private messages</span>
         </button>
@@ -549,7 +550,7 @@ function VoiceBar({
         <p className="lb-voice-error" role="alert">
           {v.error}{" "}
           <button type="button" onClick={v.clearError} aria-label="Dismiss">
-            ✕
+            <XIcon aria-hidden="true" className="j-ico" />
           </button>
         </p>
       )}
@@ -575,7 +576,7 @@ function VoiceBar({
               aria-pressed={v.muted}
               onClick={v.toggleMute}
             >
-              {v.muted ? "🎙️ Unmute" : "🎙️ Mute"}
+              {v.muted ? <><MicIcon aria-hidden="true" className="j-ico" /> Unmute</> : <><MicIcon aria-hidden="true" className="j-ico" /> Mute</>}
             </button>
             <button
               type="button"
@@ -583,7 +584,7 @@ function VoiceBar({
               aria-pressed={v.deafened}
               onClick={v.toggleDeafen}
             >
-              {v.deafened ? "🔈 Undeafen" : "🔇 Deafen"}
+              {v.deafened ? <><VolumeIcon aria-hidden="true" className="j-ico" /> Undeafen</> : <><VolumeXIcon aria-hidden="true" className="j-ico" /> Deafen</>}
             </button>
             <button type="button" className="lb-hangup" onClick={() => void v.leave()}>
               Leave
@@ -877,7 +878,7 @@ function ChannelView({
                             aria-label="React"
                             onClick={() => setPicker(picker === m.id ? null : m.id)}
                           >
-                            😊
+                            <SmileIcon aria-hidden="true" className="j-ico" />
                           </button>
                           {!locked && (
                             <button
@@ -900,7 +901,7 @@ function ChannelView({
                                 aria-label="Edit"
                                 onClick={() => setEditing({ id: m.id, body: m.body })}
                               >
-                                ✎
+                                <PencilIcon aria-hidden="true" className="j-ico" />
                               </button>
                             )}
                           {(mine || isDm) && (
@@ -910,7 +911,7 @@ function ChannelView({
                               aria-label="Delete"
                               onClick={() => setConfirmDel(m.id)}
                             >
-                              🗑
+                              <Trash2Icon aria-hidden="true" className="j-ico" />
                             </button>
                           )}
                         </div>
@@ -927,7 +928,7 @@ function ChannelView({
         {typing}
       </div>
       {locked ? (
-        <p className="lb-locked">📢 Only the DM posts in #{label}. You can still react.</p>
+        <p className="lb-locked"><MegaphoneIcon aria-hidden="true" className="j-ico" /> Only the DM posts in #{label}. You can still react.</p>
       ) : (
         <form className="lb-composer" onSubmit={send}>
           {replyTo && (
@@ -940,7 +941,7 @@ function ChannelView({
               </b>
               <span className="truncate"> {replyTo.body.slice(0, 60)}</span>
               <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)}>
-                ✕
+                <XIcon aria-hidden="true" className="j-ico" />
               </button>
             </div>
           )}

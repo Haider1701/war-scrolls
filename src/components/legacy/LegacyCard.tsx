@@ -3,6 +3,7 @@ import { supabase } from "@/lib/db";
 import { friendlyError } from "@/lib/friendlyError";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import type { Character } from "@/lib/types";
+import { FlameKindlingIcon, HouseIcon, LandmarkIcon, ScrollTextIcon } from "lucide-react";
 
 const db = supabase as any;
 type OldHero = { id: string; name: string; fate: string; class_level: string | null };
@@ -31,17 +32,17 @@ export function LegacyCard({ character, onChange, readOnly }: { character: Chara
   }
 
   return <div className="j-card space-y-2 mt-4">
-    <div className="j-h text-lg">🏛️ Fate & legacy</div>
+    <div className="j-h text-lg"><LandmarkIcon aria-hidden="true" className="j-ico" /> Fate & legacy</div>
     {fate !== "active" && <div className="text-sm">
-      <div className="font-semibold">{fate === "fallen" ? "🕯️ Fell in battle" : "🏡 Retired from adventuring"}{character.fate_at ? ` on ${new Date(character.fate_at).toLocaleDateString()}` : ""}.</div>
+      <div className="font-semibold">{fate === "fallen" ? <><FlameKindlingIcon aria-hidden="true" className="j-ico" /> Fell in battle</> : <><HouseIcon aria-hidden="true" className="j-ico" /> Retired from adventuring</>}{character.fate_at ? ` on ${new Date(character.fate_at).toLocaleDateString()}` : ""}.</div>
       {character.epitaph && <p className="italic">“{character.epitaph}”</p>}
       {!readOnly && <button className="j-btn j-btn-ghost mt-2" disabled={busy} onClick={() => void setFate("active")}>Bring {character.name || "them"} back</button>}
     </div>}
-    {character.legacy_gift && <p className="text-sm">🏛️ {character.legacy_gift}</p>}
+    {character.legacy_gift && <p className="text-sm"><LandmarkIcon aria-hidden="true" className="j-ico" /> {character.legacy_gift}</p>}
     {fate === "active" && !readOnly && !mode && <div className="flex flex-wrap gap-2">
-      <button className="j-btn j-btn-ghost" onClick={() => setMode("retired")}>🏡 Retire this hero</button>
-      <button className="j-btn j-btn-ghost" onClick={() => setMode("fallen")}>🕯️ Mark as fallen</button>
-      {!character.legacy_gift && !character.legacy_from && <button className="j-btn j-btn-ghost" onClick={() => setMode("legacy")}>📜 Carry on a legacy</button>}
+      <button className="j-btn j-btn-ghost" onClick={() => setMode("retired")}><HouseIcon aria-hidden="true" className="j-ico" /> Retire this hero</button>
+      <button className="j-btn j-btn-ghost" onClick={() => setMode("fallen")}><FlameKindlingIcon aria-hidden="true" className="j-ico" /> Mark as fallen</button>
+      {!character.legacy_gift && !character.legacy_from && <button className="j-btn j-btn-ghost" onClick={() => setMode("legacy")}><ScrollTextIcon aria-hidden="true" className="j-ico" /> Carry on a legacy</button>}
     </div>}
     {(mode === "retired" || mode === "fallen") && <div className="space-y-2">
       <p className="text-sm">{mode === "fallen" ? "They'll move to your Hall of Fame and onto the memorial wall of their campaign. You can bring them back later (raise dead happens)." : "They hang up their sword and move to your Hall of Fame. You can bring them back any time."}</p>

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/db";
 import {
   PORTRAIT_EXTRA_MAX, PORTRAIT_LIMIT, PORTRAIT_STYLE_LABELS, type PortraitStyle,
 } from "@/lib/portraitPrompt";
+import { SparklesIcon, XIcon } from "lucide-react";
 
 type Result = { image?: string; mime?: string; used?: number; limit?: number; error?: string; limitReached?: boolean };
 
@@ -106,8 +107,8 @@ export function AiPortraitModal({ characterId, onClose, onKeep }: {
       role="dialog" aria-modal="true" aria-label="Make an AI portrait">
       <div className="j-page w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 md:p-7 relative">
         <div className="flex items-start gap-3 mb-2">
-          <h2 className="j-h text-2xl flex-1">✨ AI Portrait</h2>
-          <button className="j-btn j-btn-ghost" onClick={onClose} aria-label="Close">✕</button>
+          <h2 className="j-h text-2xl flex-1"><SparklesIcon aria-hidden="true" className="j-ico" /> AI Portrait</h2>
+          <button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>
         <p className="text-xs text-[var(--color-muted)] mb-4">
           {left === null ? "Checking how many you have left…" : left === 0 ? `You've made all ${PORTRAIT_LIMIT} of your AI portraits.` : `You can make ${left} more of ${PORTRAIT_LIMIT}.`}
@@ -152,7 +153,7 @@ export function AiPortraitModal({ characterId, onClose, onKeep }: {
             <div className="flex gap-2 justify-end">
               <button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button>
               <button className="j-btn" onClick={generate} disabled={busy || left === 0}>
-                {busy ? <span className="inline-flex items-center gap-2"><span className="j-spinner" /> Painting…</span> : "✨ Make portrait"}
+                {busy ? <span className="inline-flex items-center gap-2"><span className="j-spinner" /> Painting…</span> : <><SparklesIcon aria-hidden="true" className="j-ico" /> Make portrait</>}
               </button>
             </div>
             {busy && <p className="text-[10px] italic text-[var(--color-muted)] text-right">This can take up to a minute.</p>}

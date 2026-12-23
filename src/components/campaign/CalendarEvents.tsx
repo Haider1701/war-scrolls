@@ -8,6 +8,7 @@ import {
 } from "@/lib/dmTools";
 import { sortCalendarEvents, whenText, type CalendarEvent } from "@/lib/sharedProgress";
 import { isMissingTable } from "./WhisperThread";
+import { CalendarIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -101,7 +102,7 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
   return (
     <div className="space-y-4">
       <section className="j-card space-y-1" aria-label="Today in the world">
-        <h3 className="j-h text-xl">📅 Today in the world</h3>
+        <h3 className="j-h text-xl"><CalendarIcon aria-hidden="true" className="j-ico" /> Today in the world</h3>
         <div className="j-h text-2xl">{formatCalendar(cal)}</div>
         <p className="text-xs text-[var(--color-muted)]">
           {isDm
@@ -136,11 +137,11 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
             {isDm && (
               <button
                 type="button"
-                className="j-btn-ghost !py-1 text-xs min-h-[36px] px-2"
+                className="j-btn-ghost !py-1 text-xs min-h-[36px] px-2 j-icon-btn"
                 aria-label={`Delete ${ev.title}`}
                 onClick={() => void remove(ev)}
               >
-                ✕
+                <XIcon aria-hidden="true" className="j-ico" />
               </button>
             )}
           </div>

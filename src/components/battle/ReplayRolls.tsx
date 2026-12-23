@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { Move } from "@/lib/battleStory";
 import { rollLine, rollsAfterLastMove, rollsAtStep, rollWindow, type ReplayRoll } from "@/lib/replayRolls";
+import { DicesIcon, LockIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -39,7 +40,7 @@ export function ReplayRolls({ campaignId, moves, step }: { campaignId: string; m
   const after = atEnd ? rollsAfterLastMove(rolls, moves) : [];
   return (
     <div className="space-y-1" aria-live="polite">
-      <div className="text-xs text-[var(--color-muted)]">🎲 {rolls.length} roll{rolls.length === 1 ? "" : "s"} during this fight.{step == null ? " Play the replay to see them move by move." : ""}</div>
+      <div className="text-xs text-[var(--color-muted)]"><DicesIcon aria-hidden="true" className="j-ico" /> {rolls.length} roll{rolls.length === 1 ? "" : "s"} during this fight.{step == null ? " Play the replay to see them move by move." : ""}</div>
       {step != null && (shown.length || after.length ? (
         <ul className="space-y-0.5 text-xs">
           {shown.map((r) => <RollItem key={r.id} r={r} />)}
@@ -57,7 +58,7 @@ function RollItem({ r }: { r: ReplayRoll }) {
   return (
     <li className={r.crit === "hit" ? "text-[var(--color-ember)]" : r.crit === "miss" ? "text-[var(--color-blood)]" : ""}>
       <span className="text-[var(--color-muted)]">{new Date(r.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} </span>
-      {rollLine(r)}{r.visibility === "dm" ? " 🔒" : ""}
+      {rollLine(r)}{r.visibility === "dm" ? <> <LockIcon aria-hidden="true" className="j-ico" /></> : ""}
     </li>
   );
 }

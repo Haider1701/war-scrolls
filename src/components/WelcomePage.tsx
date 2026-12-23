@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Embers } from "./Embers";
 import { ACCOUNT_FEATURES, GUEST_LIMITS } from "@/lib/guest";
+import { Glyph } from "@/components/ui/Glyph";
 
 /** The intro video in public/intro. If it can't play, the page shows the rest alone. */
 export const INTRO_VIDEO = "/intro/ember-chronicle-intro.mp4";
@@ -108,7 +109,7 @@ function Side({
         {items.map((f) => (
           <li key={f.title} className="wl-feature">
             <span className="wl-feature-icon" aria-hidden>
-              {f.icon}
+              <Glyph g={f.icon} />
             </span>
             <span>
               <span className="block font-semibold text-[var(--color-ink)]">{f.title}</span>

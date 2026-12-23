@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { usePlayerCombat } from "./PlayerCombatTab";
 import { turnInfo } from "@/lib/initiative";
+import { BellIcon, ShieldIcon, SwordsIcon } from "lucide-react";
 
 /**
  * Live initiative for players: a slim bar on every journal page during a fight,
@@ -28,7 +29,7 @@ export function PlayerTurnBanner({ userId, characterId, onOpen }: { userId: stri
       aria-live="polite"
       aria-label={myTurn ? "It's your turn in combat. Open the fight." : `Combat: ${current.name} is acting. Open the fight.`}
     >
-      <span aria-hidden>{myTurn ? "⚔️" : meNext ? "🔔" : "🛡️"}</span>
+      <span aria-hidden>{myTurn ? <SwordsIcon aria-hidden="true" className="j-ico" /> : meNext ? <BellIcon aria-hidden="true" className="j-ico" /> : <ShieldIcon aria-hidden="true" className="j-ico" />}</span>
       <span className="flex-1 min-w-0 truncate">
         {myTurn ? <b>Your turn!</b> : <><b>{current.name}</b> is acting</>}
         {!myTurn && next && <span className="text-[var(--color-muted)]"> · {meNext ? <span className="j-glow-text">you're next</span> : <>next: {next.name}</>}</span>}

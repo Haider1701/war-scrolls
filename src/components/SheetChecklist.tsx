@@ -3,6 +3,8 @@ import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import { checkSheet, type SheetFacts, type SheetGap } from "@/lib/sheetCheck";
 import * as accountStorage from "@/lib/accountStorage";
+import { NotebookPenIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -83,7 +85,7 @@ export function SheetChecklist({ character, refreshKey, onGo, audience = "player
   return (
     <div className="j-check mb-4 text-sm" role="status">
       <div className="flex items-center gap-2 flex-wrap">
-        <span aria-hidden>📝</span>
+        <span aria-hidden><NotebookPenIcon aria-hidden="true" className="j-ico" /></span>
         <button className="flex-1 text-left font-semibold" aria-expanded={open} onClick={() => setOpen(!open)}>
           {title} <span className="text-xs text-[var(--color-muted)] font-normal">{open ? "▲ hide list" : "▼ show"}</span>
         </button>
@@ -94,7 +96,7 @@ export function SheetChecklist({ character, refreshKey, onGo, audience = "player
           {gaps.map((g) => (
             <li key={g.id} className="flex items-start gap-2">
               <span aria-hidden className="text-[var(--color-flame)]">•</span>
-              <span className="flex-1">{g.label}</span>
+              <span className="flex-1"><GlyphLabel text={g.label} /></span>
               {onGo && <button className="text-xs j-btn j-btn-ghost !py-0.5 !px-2 shrink-0" onClick={() => onGo(g.tab)}>Go to {g.tabLabel}</button>}
             </li>
           ))}

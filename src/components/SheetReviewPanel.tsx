@@ -7,6 +7,8 @@ import {
   buildFixPatch, fixSheet, loadCampaignReviews, reviewBadge, reviewSheet,
   type CampaignReview, type ReviewStatus,
 } from "@/lib/sheetReview";
+import { CircleCheckIcon, PencilIcon, SaveIcon, ShieldIcon, WrenchIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -108,11 +110,11 @@ export function SheetReviewPanel({ campaignId, character, onFixed, onReviewed }:
   return (
     <section className="j-check mb-4 text-sm" aria-label="Review this sheet">
       <div className="flex items-center gap-2 flex-wrap mb-2">
-        <span aria-hidden>🛡️</span>
+        <span aria-hidden><ShieldIcon aria-hidden="true" className="j-ico" /></span>
         <span className="font-semibold flex-1">Review this sheet</span>
         {review !== undefined && !unavailable && (
           <span className="text-xs px-2 py-0.5 rounded-full" style={{ border: `1px solid ${toneColor(badge.tone)}`, color: toneColor(badge.tone) }}>
-            {badge.label}
+            <GlyphLabel text={badge.label} />
           </span>
         )}
       </div>
@@ -138,13 +140,13 @@ export function SheetReviewPanel({ campaignId, character, onFixed, onReviewed }:
           />
           <div className="flex gap-2 flex-wrap mt-2">
             <button className="j-btn !py-1 !px-3 text-xs" disabled={!!busy} onClick={() => decide("approved")}>
-              {busy === "approved" ? "Saving…" : "✅ Approve sheet"}
+              {busy === "approved" ? "Saving…" : <><CircleCheckIcon aria-hidden="true" className="j-ico" /> Approve sheet</>}
             </button>
             <button className="j-btn j-btn-ghost !py-1 !px-3 text-xs" disabled={!!busy} onClick={() => decide("changes")}>
-              {busy === "changes" ? "Saving…" : "✏️ Ask for changes"}
+              {busy === "changes" ? "Saving…" : <><PencilIcon aria-hidden="true" className="j-ico" /> Ask for changes</>}
             </button>
             <button className="j-btn j-btn-ghost !py-1 !px-3 text-xs" aria-expanded={fixOpen} onClick={() => setFixOpen(!fixOpen)}>
-              🔧 {fixOpen ? "Close fixes" : "Fix it myself"}
+              <WrenchIcon aria-hidden="true" className="j-ico" /> {fixOpen ? "Close fixes" : "Fix it myself"}
             </button>
           </div>
 
@@ -153,7 +155,7 @@ export function SheetReviewPanel({ campaignId, character, onFixed, onReviewed }:
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {TEXT_FIELDS.map(({ k, label }) => (
                   <label key={k} className="text-xs">
-                    <span className="text-[var(--color-muted)]">{label}</span>
+                    <span className="text-[var(--color-muted)]"><GlyphLabel text={label} /></span>
                     <input className={input} value={form[k] ?? ""} maxLength={200} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
                   </label>
                 ))}
@@ -161,7 +163,7 @@ export function SheetReviewPanel({ campaignId, character, onFixed, onReviewed }:
               <div className="grid grid-cols-3 md:grid-cols-9 gap-2">
                 {NUM_FIELDS.map(({ k, label }) => (
                   <label key={k} className="text-xs">
-                    <span className="text-[var(--color-muted)]">{label}</span>
+                    <span className="text-[var(--color-muted)]"><GlyphLabel text={label} /></span>
                     <input className={input} inputMode="numeric" value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
                   </label>
                 ))}
@@ -173,7 +175,7 @@ export function SheetReviewPanel({ campaignId, character, onFixed, onReviewed }:
                 ))}
               </div>
               <button className="j-btn !py-1 !px-3 text-xs" disabled={!!busy || !scores} onClick={saveFixes}>
-                {busy === "fix" ? "Saving…" : "💾 Save fixes"}
+                {busy === "fix" ? "Saving…" : <><SaveIcon aria-hidden="true" className="j-ico" /> Save fixes</>}
               </button>
             </div>
           )}

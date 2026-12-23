@@ -2,6 +2,8 @@ import { logCharacterEvent } from "@/components/CharacterTimeline";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { NPC, Session } from "@/lib/types";
+import { FlameIcon, MapIcon, PlusIcon, UsersIcon, XIcon } from "lucide-react";
+import { Glyph } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -69,16 +71,16 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
                 title="Show this session's places on the campaign map"
                 onClick={() => window.dispatchEvent(new CustomEvent("ember:view-on-map", { detail: s.id }))}
               >
-                🗺️ View on Map
+                <MapIcon aria-hidden="true" className="j-ico" /> View on Map
               </button>
             )}
-            {!readOnly && <button className="text-[var(--color-blood)]" onClick={() => remove(s.id)} aria-label="Remove session" title="Remove session">✕</button>}
+            {!readOnly && <button className="text-[var(--color-blood)]" onClick={() => remove(s.id)} aria-label="Remove session" title="Remove session"><XIcon aria-hidden="true" className="j-ico" /></button>}
           </div>
 
           <div className="space-y-1 mb-3">
             {(s.notes ?? []).map((n, i) => (
               <div key={i} className="flex gap-2 items-start">
-                <span className="text-[var(--color-ember)] mt-0.5">🔥</span>
+                <span className="text-[var(--color-ember)] mt-0.5"><FlameIcon aria-hidden="true" className="j-ico" /></span>
                 {readOnly ? <div className="flex-1">{n || <span className="text-[var(--color-muted)] italic">…</span>}</div> :
                   <input aria-label="Session note" className="j-input flex-1" value={n}
                     onChange={(e) => { const next = [...s.notes]; next[i] = e.target.value; update(s, { notes: next }); }} />}
@@ -100,11 +102,11 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
             if (met.length === 0) return null;
             return (
               <div className="mt-3 pt-3 border-t border-[var(--color-ember)]/20">
-                <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2">👥 NPCs Met</div>
+                <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2"><UsersIcon aria-hidden="true" className="j-ico" /> NPCs Met</div>
                 <div className="flex flex-wrap gap-2">
                   {met.map((n) => (
                     <div key={n.id} className="flex items-center gap-1.5 text-xs px-2 py-1 rounded bg-[var(--color-coal)] border border-[var(--color-ember)]/20">
-                      <span>{n.emoji_icon}</span>
+                      <span><Glyph g={n.emoji_icon} /></span>
                       <span>{n.name}</span>
                       <span className={`text-[9px] uppercase tracking-widest px-1.5 py-0.5 rounded disposition-${n.disposition}`}>{n.disposition}</span>
                     </div>
@@ -115,7 +117,7 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
           })()}
         </div>
       ))}
-      {!readOnly && <button className="j-btn" onClick={addSession}>+ Add New Session</button>}
+      {!readOnly && <button className="j-btn" onClick={addSession}><PlusIcon aria-hidden="true" className="j-ico" /> Add New Session</button>}
     </div>
   );
 }

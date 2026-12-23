@@ -10,7 +10,7 @@ export type MonsterData = {
 export type HomebrewData = ItemData | SpellData | MonsterData;
 export type HomebrewEntry = { id: string; campaign_id: string; kind: HomebrewKind; name: string; data: Record<string, unknown>; visible_to_players: boolean; created_at?: string; updated_at?: string };
 
-export const KIND_LABELS: Record<HomebrewKind, string> = { item: "🗡️ Item", spell: "✨ Spell", monster: "🐲 Monster" };
+export const KIND_LABELS: Record<HomebrewKind, string> = { item: "Item", spell: "Spell", monster: "Monster" };
 export const RARITIES = ["Common", "Uncommon", "Rare", "Very Rare", "Legendary", "Artifact"];
 export const SCHOOLS = ["Abjuration", "Conjuration", "Divination", "Enchantment", "Evocation", "Illusion", "Necromancy", "Transmutation"];
 export const SIZES = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"];

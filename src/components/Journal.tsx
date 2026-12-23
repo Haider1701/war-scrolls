@@ -34,6 +34,8 @@ import { PlayerLiveBanner } from "@/components/live/LiveEntry";
 import { lazyNamed } from "@/lib/lazyNamed";
 import { PageSidebar, type SidebarItem } from "@/components/nav/PageSidebar";
 import { groupTabs, navOrder, useNavLayout } from "@/lib/navLayout";
+import { ArrowUpIcon, BookOpenIcon, SearchIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 // Tabs other than the cover and stats load their code the first time they open.
 const TableModeTab = lazyNamed(() => import("@/components/tabs/TableModeTab"), "TableModeTab");
@@ -479,7 +481,7 @@ export function Journal({
           <div className="flex-1" />
           {character.pending_level_up && (
             <button className="j-btn lvl-glow shrink-0 !py-1 text-xs" onClick={() => go("cover")} title="Open the Cover tab and click Level Up!">
-              ⬆️ Level Up Available!
+              <ArrowUpIcon aria-hidden="true" className="j-ico" /> Level Up Available!
             </button>
           )}
           <button
@@ -487,10 +489,10 @@ export function Journal({
             onClick={() => setSearchOpen(true)}
             aria-label="Search this journal (Ctrl+K)"
             title="Search spells, NPCs, sessions, notes and more (Ctrl+K)"
-          >🔍<span className="hidden md:inline ml-1">Search</span></button>
+          ><SearchIcon aria-hidden="true" className="j-ico" /><span className="hidden md:inline ml-1">Search</span></button>
           <SideSwitch current="player" compact badge={dmBadge} />
           <button className="j-btn shrink-0 mr-1 !px-3 md:!px-[18px]" onClick={() => setCodexOpen(true)} aria-label="Codex" title="Open the Codex">
-            <span aria-hidden="true" className="md:hidden">📖</span><span className="hidden md:inline">Codex</span>
+            <span aria-hidden="true" className="md:hidden"><BookOpenIcon aria-hidden="true" className="j-ico" /></span><span className="hidden md:inline">Codex</span>
           </button>
           <button
             ref={burgerRef}
@@ -535,7 +537,7 @@ export function Journal({
               className={`j-tab ${!menuPage && tab === t.id ? "active" : ""}`}
               onClick={() => go(t.id)}
             >
-              {t.label}{t.id === "handouts" && unreadHandouts > 0 && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[var(--color-blood)]" aria-label={`${unreadHandouts} unread handouts`} />}
+              <GlyphLabel text={t.label} />{t.id === "handouts" && unreadHandouts > 0 && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[var(--color-blood)]" aria-label={`${unreadHandouts} unread handouts`} />}
             </button>
           ))}
         </div>

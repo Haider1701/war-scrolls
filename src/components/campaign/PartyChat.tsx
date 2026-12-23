@@ -8,6 +8,8 @@ import {
   whisperTargets, writeLastSeen,
   type ChatPerson, type ConversationKey, type PartyMessage, type WhisperMessage,
 } from "@/lib/partyChat";
+import { BeerIcon, EyeOffIcon, MailIcon, MessageSquareIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 const PAGE = 200;
@@ -162,7 +164,7 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
   if (secretsOnly && open === PARTY) {
     return (
       <section className="space-y-2" aria-label="Private messages">
-        <h3 className="j-h text-xl">✉️ Private messages</h3>
+        <h3 className="j-h text-xl"><MailIcon aria-hidden="true" className="j-ico" /> Private messages</h3>
         <p className="text-sm italic text-[var(--color-muted)]">No one else has joined this campaign yet.</p>
       </section>
     );
@@ -171,7 +173,7 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
   const convButton = (key: ConversationKey, label: string, count: number, secret: boolean) => (
     <button key={key} type="button" className="j-chip chat-conv" aria-pressed={open === key} onClick={() => setOpen(key)}
       aria-label={`${label}${count ? `, ${count} unread` : ""}`}>
-      <span aria-hidden>{secret ? "🤫" : "🍻"}</span> <span className="truncate">{label}</span>
+      <span aria-hidden>{secret ? <EyeOffIcon aria-hidden="true" className="j-ico" /> : <BeerIcon aria-hidden="true" className="j-ico" />}</span> <span className="truncate"><GlyphLabel text={label} /></span>
       {count > 0 && <span className="chat-badge" aria-hidden>{count > 99 ? "99+" : count}</span>}
     </button>
   );
@@ -179,9 +181,9 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
   return (
     <section className="space-y-3" aria-label="Party chat">
       <div>
-        <h3 className="j-h text-xl">{secretsOnly ? "✉️ Private messages" : "💬 Party Chat"}</h3>
+        <h3 className="j-h text-xl">{secretsOnly ? <><MailIcon aria-hidden="true" className="j-ico" /> Private messages</> : <><MessageSquareIcon aria-hidden="true" className="j-ico" /> Party Chat</>}</h3>
         <p className="text-xs text-[var(--color-muted)]">
-          {secretsOnly ? "" : "The party table is read by everyone in the campaign. "}🤫 Secret messages are read only by the two people in them{isDm ? ", not even by you as DM" : ", not even the DM"}, unless one of them is the DM.
+          {secretsOnly ? "" : "The party table is read by everyone in the campaign. "}<EyeOffIcon aria-hidden="true" className="j-ico" /> Secret messages are read only by the two people in them{isDm ? ", not even by you as DM" : ", not even the DM"}, unless one of them is the DM.
         </p>
       </div>
 
@@ -194,7 +196,7 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
 
         <div className="j-card chat-pane">
           <div className="text-xs text-[var(--color-muted)] pb-2 mb-2 border-b border-[rgba(255,255,255,0.08)]">
-            {open === PARTY ? "🍻 Everyone in the campaign can read this." : `🤫 Only you and ${personLabel(other)} can read this.`}
+            {open === PARTY ? <><BeerIcon aria-hidden="true" className="j-ico" /> Everyone in the campaign can read this.</> : `Only you and ${personLabel(other)} can read this.`}
           </div>
           <div className="chat-messages" aria-live="polite">
             {shown.length === 0 && (
@@ -252,13 +254,13 @@ export function ChatToastWatcher({ campaignIds, userId, paused = false }: { camp
           (payload: any) => {
             const m = payload.new as PartyMessage;
             if (pausedRef.current || !m || m.sender_id === userId) return;
-            toast(`💬 New party message: ${m.body.slice(0, 60)}${m.body.length > 60 ? "…" : ""}`);
+            toast(`New party message: ${m.body.slice(0, 60)}${m.body.length > 60 ? "…" : ""}`);
           })
         .on("postgres_changes" as any, { event: "INSERT", schema: "public", table: "campaign_whispers", filter: `campaign_id=eq.${id}` },
           (payload: any) => {
             const w = payload.new as WhisperMessage;
             if (pausedRef.current || !w || w.recipient_id !== userId) return;
-            toast("🤫 You have a new secret message in Party Chat.");
+            toast("You have a new secret message in Party Chat.");
           });
     }
     ch.subscribe();

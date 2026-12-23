@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useDiceRoller, useRollMode, useRollSharing } from "@/components/DiceRoller";
 import { RollShareToggle } from "@/components/campaign/RollShareToggle";
 import { DiceLookCard } from "@/components/DiceLookCard";
+import { Dice5Icon, RepeatIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 type LogEntry = { id: number; label: string; result: string; at: string };
 const DICE = [4, 6, 8, 10, 12, 20, 100];
@@ -52,7 +54,7 @@ export function DiceTrayTab() {
   return (
     <div className="j-fade space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h2 className="j-h text-2xl">⚄ Dice Tray</h2>
+        <h2 className="j-h text-2xl"><Dice5Icon aria-hidden="true" className="j-ico" /> Dice Tray</h2>
         <div className="flex items-center gap-1 text-xs flex-wrap">
           {(["normal", "adv", "dis"] as const).map((m) => (
             <button key={m} onClick={() => setAdvMode(m)}
@@ -98,7 +100,7 @@ export function DiceTrayTab() {
 
         <div className="mt-3 flex gap-2 flex-wrap">
           <button className="j-btn j-btn-ghost" disabled={!last} onClick={() => last && last()}>
-            🔁 Repeat Last
+            <RepeatIcon aria-hidden="true" className="j-ico" /> Repeat Last
           </button>
           <button className="j-btn j-btn-ghost" onClick={() => setLog([])} disabled={log.length === 0}>
             Clear History
@@ -118,7 +120,7 @@ export function DiceTrayTab() {
             {log.map((e) => (
               <div key={e.id} className="flex items-center gap-3 py-2 text-sm">
                 <span className="text-[var(--color-muted)] tabular-nums text-xs w-20 shrink-0">{e.at}</span>
-                <span className="text-[var(--color-flame)] w-32 truncate shrink-0">{e.label}</span>
+                <span className="text-[var(--color-flame)] w-32 truncate shrink-0"><GlyphLabel text={e.label} /></span>
                 <span className="j-glow-text flex-1 truncate">→ {e.result}</span>
               </div>
             ))}

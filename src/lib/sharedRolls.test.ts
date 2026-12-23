@@ -71,16 +71,16 @@ describe("display", () => {
     const r: SharedRoll = { ...base, kind: "attack", label: "Longsword", dice: [20], modifier: 7, total: 27, crit: "hit", damage_total: 13, damage_breakdown: "2d8(9)+4 = 13", breakdown: "d20[20]+7 = 27" };
     const lines = popupLines(r);
     expect(lines[0]).toMatchObject({ label: "attack", value: "[20]+7 = 27", crit: "hit" });
-    expect(lines[1].value).toBe("CRITICAL HIT! 💥");
+    expect(lines[1].value).toBe("CRITICAL HIT!");
     expect(lines[2]).toEqual({ label: "damage", value: "2d8(9)+4 = 13", big: true });
-    expect(rollToast(r)).toBe("🎲 Bron · Longsword: hits 27, 13 damage 💥");
+    expect(rollToast(r)).toBe("Bron · Longsword: hits 27, 13 damage (critical hit)");
   });
   it("shows a formula without repeating the total", () => {
     const lines = popupLines({ ...base, kind: "formula", label: "Fireball", dice: [], modifier: 0, total: 32, breakdown: "8d6(32) = 32" });
     expect(lines).toEqual([{ label: "Fireball", value: "8d6(32)" }, { label: "", value: "32", big: true }]);
   });
   it("marks DM-only rolls in the toast", () => {
-    expect(rollToast({ ...base, visibility: "dm" })).toBe("🎲 Bron · Stealth Check: 19 (DM only)");
+    expect(rollToast({ ...base, visibility: "dm" })).toBe("Bron · Stealth Check: 19 (DM only)");
   });
 });
 

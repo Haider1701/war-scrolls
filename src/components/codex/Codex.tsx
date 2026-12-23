@@ -8,6 +8,7 @@ import {
   CombatPage, CoverPage, FeaturesPage, GalleryPage, InventoryPage,
   OverviewPage, PortraitPage, SpellbookPage, StoryPage,
 } from "./pages";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const CHAPTERS: { id: string; label: string; render: (d: CodexData) => ReactElement }[] = [
   { id: "cover", label: "Title Page", render: (d) => <CoverPage d={d} /> },
@@ -77,7 +78,7 @@ export function Codex({ character, onClose }: { character: Character; onClose: (
               aria-current={i === idx ? "page" : undefined}
               onClick={() => turn(i - idx)}
             >
-              {c.label}
+              <GlyphLabel text={c.label} />
             </button>
           ))}
         </nav>

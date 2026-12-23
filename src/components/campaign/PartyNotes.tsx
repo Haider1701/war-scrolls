@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { isMissingTable } from "./WhisperThread";
+import { NotebookPenIcon, PinIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -122,7 +123,7 @@ export function PartyNotes({
   return (
     <section className="space-y-3" aria-label="Party notes">
       <div className="flex items-center gap-2 flex-wrap">
-        <h3 className="j-h text-xl flex-1">📝 Party Notes</h3>
+        <h3 className="j-h text-xl flex-1"><NotebookPenIcon aria-hidden="true" className="j-ico" /> Party Notes</h3>
         <input
           className="j-input j-tap w-40"
           placeholder="Search notes"
@@ -183,7 +184,7 @@ export function PartyNotes({
           <article key={n.id} className="j-card space-y-1">
             <div className="flex items-start gap-2">
               <h4 className="j-h flex-1">
-                {n.pinned ? "📌 " : ""}
+                {n.pinned ? <><PinIcon aria-hidden="true" className="j-ico" /> </> : ""}
                 {n.title}
               </h4>
               <button
@@ -205,14 +206,14 @@ export function PartyNotes({
               {(isDm || n.author_id === userId) && (
                 <button
                   type="button"
-                  className="j-tap j-btn-ghost !py-1 text-xs"
+                  className="j-tap j-btn-ghost !py-1 text-xs j-icon-btn"
                   aria-label={`Delete ${n.title}`}
                   onClick={() => {
                     if (window.confirm(`Delete "${n.title}" for everyone?`))
                       void act(db.from("campaign_party_notes").delete().eq("id", n.id));
                   }}
                 >
-                  ✕
+                  <XIcon aria-hidden="true" className="j-ico" />
                 </button>
               )}
             </div>

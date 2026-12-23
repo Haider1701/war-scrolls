@@ -8,6 +8,7 @@ import { cleanPartyLabel, movedAgo, partySpot, PARTY_LABEL_MAX } from "@/lib/par
 import { friendlyError } from "@/lib/friendlyError";
 import { MapCanvas } from "./MapCanvas";
 import { PinEditor, type SessionOption } from "./PinEditor";
+import { CompassIcon, MapIcon, PencilIcon, Trash2Icon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -153,7 +154,7 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
           border: `2px dashed ${dragOver ? "rgba(255,106,0,0.7)" : "rgba(255,106,0,0.3)"}`,
         }}
       >
-        <div className="text-3xl">🗺️</div>
+        <div className="text-3xl"><MapIcon aria-hidden="true" className="j-ico" /></div>
         <div className="j-glow-text text-lg mt-1" style={{ fontFamily: "var(--font-uncial)" }}>Drop your map here</div>
         <div className="text-xs text-[var(--color-muted)] mt-0.5">or click to browse</div>
         <div className="text-[10px] text-[var(--color-muted)] mt-1">JPG, PNG or WEBP · max 10 MB</div>
@@ -187,7 +188,7 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
                   {urls[m.id] ? (
                     <img src={urls[m.id]} alt="" className="w-full h-24 object-cover" />
                   ) : (
-                    <div className="w-full h-24 flex items-center justify-center text-2xl">🗺️</div>
+                    <div className="w-full h-24 flex items-center justify-center text-2xl"><MapIcon aria-hidden="true" className="j-ico" /></div>
                   )}
                 </button>
                 <div className="p-2 space-y-1.5">
@@ -221,7 +222,7 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
                     )}
                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]"
                       onClick={() => { setRenaming(m.id); setRenameDraft(m.name); }}>
-                      ✏️ Rename
+                      <PencilIcon aria-hidden="true" className="j-ico" /> Rename
                     </button>
                     <button
                       className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]"
@@ -233,7 +234,7 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
                         loadMaps();
                       }}
                     >
-                      🗑️ Delete
+                      <Trash2Icon aria-hidden="true" className="j-ico" /> Delete
                     </button>
                   </div>
                 </div>
@@ -246,11 +247,11 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
       {active && (
         <div className="j-card !p-3 space-y-2" aria-label="Party marker">
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="j-h text-base">🧭 Party marker</div>
+            <div className="j-h text-base"><CompassIcon aria-hidden="true" className="j-ico" /> Party marker</div>
             <span className="text-xs text-[var(--color-muted)]">
               {party
                 ? <>On this map{party.movedAt ? ` · moved ${movedAgo(party.movedAt)}` : ""}</>
-                : "Not placed. Press 🧭 Move party, then click the map."}
+                : <>Not placed. Press <CompassIcon aria-hidden="true" className="j-ico" /> Move party, then click the map.</>}
             </span>
             <div className="flex-1" />
             {party && (

@@ -12,6 +12,8 @@ import {
 } from "@/lib/tableExtras";
 import { useParty } from "./RecapVotes";
 import { isMissingTable } from "./WhisperThread";
+import { CircleCheckIcon, CircleXIcon, DicesIcon } from "lucide-react";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -116,7 +118,7 @@ export function DmRollRequestCard({ campaignId }: { campaignId: string }) {
 
   return (
     <section className="j-card space-y-3" aria-label="Group roll">
-      <h3 className="j-h text-lg">🎲 Ask the party to roll</h3>
+      <h3 className="j-h text-lg"><DicesIcon aria-hidden="true" className="j-ico" /> Ask the party to roll</h3>
       {open ? (
         <div className="space-y-2">
           <div className="text-sm">
@@ -146,7 +148,7 @@ export function DmRollRequestCard({ campaignId }: { campaignId: string }) {
                 {a.total}
               </b>
               {a.pass !== null && (
-                <span aria-label={a.pass ? "passed" : "failed"}>{a.pass ? "✅" : "❌"}</span>
+                <span aria-label={a.pass ? "passed" : "failed"}>{a.pass ? <CircleCheckIcon aria-hidden="true" className="j-ico" /> : <CircleXIcon aria-hidden="true" className="j-ico" />}</span>
               )}
             </div>
           ))}
@@ -175,7 +177,7 @@ export function DmRollRequestCard({ campaignId }: { campaignId: string }) {
               <optgroup key={g.kind} label={g.label}>
                 {ROLL_TARGETS.filter((t) => t.kind === g.kind).map((t) => (
                   <option key={targetKey(t)} value={targetKey(t)}>
-                    {t.emoji} {g.kind === "skill" ? t.name : targetLabel(t.kind, t.name)}
+                    {stripEmoji(t.emoji)} {g.kind === "skill" ? t.name : targetLabel(t.kind, t.name)}
                   </option>
                 ))}
               </optgroup>
@@ -341,7 +343,7 @@ export function PlayerRollPrompt({
       aria-label="Roll request from your DM"
     >
       <div className="text-sm">
-        🎲 Your DM asks for a <b>{targetLabel(req.kind, req.name)}</b>
+        <DicesIcon aria-hidden="true" className="j-ico" /> Your DM asks for a <b>{targetLabel(req.kind, req.name)}</b>
         {req.dc != null && <span> (DC {req.dc})</span>}
         {req.mode !== "normal" && <span> with {MODES[req.mode].toLowerCase()}</span>}.
       </div>

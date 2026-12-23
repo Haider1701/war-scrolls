@@ -25,6 +25,8 @@ import {
   type LiveSession,
 } from "@/lib/liveSession";
 import type { Character } from "@/lib/types";
+import { BellOffIcon, MenuIcon, MessageSquareIcon, MicIcon, PanelRightCloseIcon, PauseIcon, PencilIcon, PlayIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -325,7 +327,7 @@ export function LiveTable({
               </h1>
             )}
             {isDm && running && !editingTitle && (
-              <button className="lt-icon-btn lt-rename" onClick={() => { setTitleDraft(session?.title ?? ""); setEditingTitle(true); }} aria-label="Rename the session" title="Rename the session">✎</button>
+              <button className="lt-icon-btn lt-rename" onClick={() => { setTitleDraft(session?.title ?? ""); setEditingTitle(true); }} aria-label="Rename the session" title="Rename the session"><PencilIcon aria-hidden="true" className="j-ico" /></button>
             )}
           </div>
         </div>
@@ -334,17 +336,17 @@ export function LiveTable({
           <div className="flex items-center gap-1 shrink-0">
             {!running && (
               <button className="j-btn lt-go !py-1 text-sm" disabled={busy || state === "off"} onClick={() => void act("start")}>
-                ▶ <span className="sm:hidden">Start</span><span className="hidden sm:inline">Start session</span>
+                <PlayIcon aria-hidden="true" className="j-ico" /> <span className="sm:hidden">Start</span><span className="hidden sm:inline">Start session</span>
               </button>
             )}
             {running && !session?.paused_at && (
               <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" disabled={busy} onClick={() => void act("pause")} aria-label="Take a break (pause the clock)" title="Take a break">
-                ⏸ <span className="hidden md:inline">Break</span>
+                <PauseIcon aria-hidden="true" className="j-ico" /> <span className="hidden md:inline">Break</span>
               </button>
             )}
             {running && session?.paused_at && (
               <button className="j-btn !py-1 !px-3 text-sm" disabled={busy} onClick={() => void act("resume")} aria-label="Back to the game (start the clock)">
-                ▶ <span className="hidden md:inline">Resume</span>
+                <PlayIcon aria-hidden="true" className="j-ico" /> <span className="hidden md:inline">Resume</span>
               </button>
             )}
             {running && (
@@ -365,13 +367,13 @@ export function LiveTable({
               aria-label={voice.muted ? "Unmute your microphone" : "Mute your microphone"}
               title={voice.muted ? "Unmute" : "Mute"}
             >
-              {voice.muted ? "🔕" : "🎙️"}
+              {voice.muted ? <BellOffIcon aria-hidden="true" className="j-ico" /> : <MicIcon aria-hidden="true" className="j-ico" />}
             </button>
             <span className="hidden sm:inline text-xs">
               {voice.peers.filter((p) => p.state === "connected").length + 1} in voice
             </span>
             <button type="button" className="lt-icon-btn lt-hangup" onClick={() => void voice.leave()} aria-label="Leave the voice call" title="Leave voice">
-              ✕
+              <XIcon aria-hidden="true" className="j-ico" />
             </button>
           </div>
         ) : (
@@ -385,7 +387,7 @@ export function LiveTable({
             aria-label="Open chat and voice"
             title="Chat and voice"
           >
-            💬
+            <MessageSquareIcon aria-hidden="true" className="j-ico" />
           </button>
         )}
         <button
@@ -396,7 +398,7 @@ export function LiveTable({
           aria-label={panelOpen ? "Hide the side panel" : "Show the side panel"}
           title={panelOpen ? "Hide the side panel" : "Show the side panel"}
         >
-          {panelOpen ? "⇥" : "☰"}
+          {panelOpen ? <PanelRightCloseIcon aria-hidden="true" className="j-ico" /> : <MenuIcon aria-hidden="true" className="j-ico" />}
         </button>
       </header>
 
@@ -430,9 +432,9 @@ export function LiveTable({
         {panelOpen && (
           <aside id="lt-side" className="lt-side" aria-labelledby="lt-side-title">
             <div className="lt-side-head">
-              <span className="lt-side-icon" aria-hidden>{current.icon}</span>
+              <span className="lt-side-icon" aria-hidden><Glyph g={current.icon} /></span>
               <div className="min-w-0 flex-1">
-                <h2 id="lt-side-title" className="lt-side-name">{current.label}</h2>
+                <h2 id="lt-side-title" className="lt-side-name"><GlyphLabel text={current.label} /></h2>
                 <p className="lt-side-hint">{current.hint}</p>
               </div>
               <button
@@ -452,7 +454,7 @@ export function LiveTable({
                 aria-label="Close the panel"
                 title="Close (the map gets the room)"
               >
-                ✕
+                <XIcon aria-hidden="true" className="j-ico" />
               </button>
             </div>
             <div className="lt-side-body @container" role="tabpanel" id="lt-side-panel" aria-labelledby="lt-side-title">
@@ -480,10 +482,10 @@ export function LiveTable({
                     title={`${p.label}: ${p.hint} (key ${i + 1})`}
                   >
                     <span className="lt-rail-icon" aria-hidden>
-                      {p.icon}
+                      <Glyph g={p.icon} />
                       {badge && <span className="lt-rail-badge" />}
                     </span>
-                    <span className="lt-rail-label">{p.label}</span>
+                    <span className="lt-rail-label"><GlyphLabel text={p.label} /></span>
                     {badge && <span className="sr-only">, {soundsPlaying} playing</span>}
                   </button>
                 </div>

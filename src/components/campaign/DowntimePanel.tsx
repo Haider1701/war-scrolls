@@ -3,6 +3,9 @@ import { supabase } from "@/lib/db";
 import { DOWNTIME_ACTIVITIES, DOWNTIME_STATUS, downtimeLabel } from "@/lib/sharedProgress";
 import { useParty } from "./RecapVotes";
 import { isMissingTable } from "./WhisperThread";
+import { Trash2Icon, WrenchIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -125,7 +128,7 @@ export function DowntimePanel({
     <div className="space-y-4">
       {!isDm && mine.length > 0 && (
         <form className="j-card space-y-2" onSubmit={propose} aria-label="Plan downtime">
-          <h3 className="j-h text-xl">🛠 Plan your downtime</h3>
+          <h3 className="j-h text-xl"><WrenchIcon aria-hidden="true" className="j-ico" /> Plan your downtime</h3>
           {mine.length > 1 && (
             <select
               className="j-input w-full min-h-[44px]"
@@ -149,7 +152,7 @@ export function DowntimePanel({
             >
               {DOWNTIME_ACTIVITIES.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.label}
+                  {stripEmoji(a.label)}
                 </option>
               ))}
             </select>
@@ -186,7 +189,7 @@ export function DowntimePanel({
         </p>
       )}
       <section className="j-card space-y-3" aria-label="Downtime plans">
-        <h3 className="j-h text-xl">{isDm ? "🛠 Downtime plans" : "Your plans"}</h3>
+        <h3 className="j-h text-xl">{isDm ? <><WrenchIcon aria-hidden="true" className="j-ico" /> Downtime plans</> : "Your plans"}</h3>
         {plans.length === 0 && (
           <p className="text-sm italic text-[var(--color-muted)]">
             {isDm ? "No plans from players yet." : "No plans yet."}
@@ -230,7 +233,7 @@ function PlanRow({
           {name}: {downtimeLabel(plan.activity)} · {plan.days} {plan.days === 1 ? "day" : "days"}
         </b>
         <span className="text-xs" style={{ color: status.tone }}>
-          {status.label}
+          <GlyphLabel text={status.label} />
         </span>
       </div>
       {plan.details && <p className="text-sm whitespace-pre-wrap">{plan.details}</p>}
@@ -278,11 +281,11 @@ function PlanRow({
             </button>
             <button
               type="button"
-              className="j-btn-ghost !py-1 text-sm min-h-[40px] px-3"
+              className="j-btn-ghost !py-1 text-sm min-h-[40px] px-3 j-icon-btn"
               aria-label="Delete plan"
               onClick={() => onDelete(plan)}
             >
-              🗑
+              <Trash2Icon aria-hidden="true" className="j-ico" />
             </button>
           </div>
         </div>

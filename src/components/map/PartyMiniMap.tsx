@@ -5,6 +5,7 @@ import { resolveMapUrl } from "@/lib/mapApi";
 import {
   minimapView, movedAgo, partySpot, readMinimapOpen, writeMinimapOpen, type MiniZoom,
 } from "@/lib/partyMap";
+import { CompassIcon, MapPinIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -77,7 +78,7 @@ export function MiniMapView({ map, url, zoom, onOpen }: {
       {spot && v.markerX !== null && v.markerY !== null && (
         <span className="j-party-token is-small" style={{ left: v.markerX, top: v.markerY, transform: "translate(-50%, -50%)" }} aria-hidden>
           <span className="j-party-ring" />
-          <span className="j-party-dot">🧭</span>
+          <span className="j-party-dot"><CompassIcon aria-hidden="true" className="j-ico" /></span>
         </span>
       )}
     </button>
@@ -117,7 +118,7 @@ export function PartyMiniMapDock({ campaignIds, hidden, onOpenMap }: {
           onClick={() => toggle(true)}
           aria-label="Show where the party is"
           title={spot?.label ? `Party: ${spot.label}` : "Party map"}
-        >🧭</button>
+        ><CompassIcon aria-hidden="true" className="j-ico" /></button>
       </div>
     );
   }
@@ -129,7 +130,7 @@ export function PartyMiniMapDock({ campaignIds, hidden, onOpenMap }: {
         <div className="j-minimap-bar">
           <span className="j-minimap-place" title={spot?.label || undefined}>
             {spot
-              ? <>📍 {spot.label || "The party"}{spot.movedAt && <span className="opacity-60"> · {movedAgo(spot.movedAt)}</span>}</>
+              ? <><MapPinIcon aria-hidden="true" className="j-ico" /> {spot.label || "The party"}{spot.movedAt && <span className="opacity-60"> · {movedAgo(spot.movedAt)}</span>}</>
               : <span className="italic opacity-75">Your DM hasn’t marked the party yet</span>}
           </span>
           {spot && (
@@ -141,7 +142,7 @@ export function PartyMiniMapDock({ campaignIds, hidden, onOpenMap }: {
               title={zoom === "region" ? "Show the whole map" : "Zoom in on the party"}
             >{zoom === "region" ? "World" : "Region"}</button>
           )}
-          <button type="button" className="j-minimap-btn" onClick={() => toggle(false)} aria-label="Hide the party map">✕</button>
+          <button type="button" className="j-minimap-btn" onClick={() => toggle(false)} aria-label="Hide the party map"><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>
       </section>
     </div>

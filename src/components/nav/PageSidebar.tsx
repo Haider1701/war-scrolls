@@ -7,6 +7,7 @@ import {
   type NavGroup,
   type NavItem,
 } from "@/lib/navLayout";
+import { Glyph } from "@/components/ui/Glyph";
 
 export type SidebarItem = NavItem & { badge?: ReactNode };
 
@@ -113,7 +114,7 @@ export function PageSidebar({
                   onClick={() => onSelect(item.id)}
                 >
                   <span className="j-side-icon" aria-hidden="true">
-                    {icon}
+                    <Glyph g={icon} />
                   </span>
                   {!collapsed && <span className="j-side-text">{text}</span>}
                   {item.badge && <span className="j-side-badge">{item.badge}</span>}

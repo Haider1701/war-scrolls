@@ -3,6 +3,7 @@ import { supabase } from "@/lib/db";
 import type { Character, Spell } from "@/lib/types";
 import { formatMulticlass } from "@/lib/types";
 import { pdfPalette } from "@/lib/pdf/palette";
+import { FileTextIcon, LayersIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 const APP_NAME = "Ember Codex";
@@ -57,8 +58,8 @@ export function SpellCardModal({ characterId, spells, onClose }: { characterId: 
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-3" onClick={onClose}>
       <div className="j-page w-full max-w-4xl max-h-[92vh] overflow-hidden rounded-2xl flex flex-col" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Print spell cards">
         <div className="flex items-center justify-between p-4 border-b border-[rgba(255,106,0,0.2)]">
-          <h2 className="j-h text-2xl">🃏 Print Spell Cards</h2>
-          <button onClick={onClose} aria-label="Close">✕</button>
+          <h2 className="j-h text-2xl"><LayersIcon aria-hidden="true" className="j-ico" /> Print Spell Cards</h2>
+          <button onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto grid md:grid-cols-2 gap-4 p-4">
@@ -97,7 +98,7 @@ export function SpellCardModal({ characterId, spells, onClose }: { characterId: 
 
         <div className="flex items-center justify-between gap-3 p-4 border-t border-[rgba(255,106,0,0.2)]">
           <span className="text-sm">{chosen.length} card{chosen.length === 1 ? "" : "s"} selected ({pages} A4 page{pages === 1 ? "" : "s"} + {pages} back{pages === 1 ? "" : "s"})</span>
-          <button className="j-btn" disabled={!chosen.length || busy || !character} onClick={exportPdf}>{busy ? "Binding cards…" : "📄 Export PDF"}</button>
+          <button className="j-btn" disabled={!chosen.length || busy || !character} onClick={exportPdf}>{busy ? "Binding cards…" : <><FileTextIcon aria-hidden="true" className="j-ico" /> Export PDF</>}</button>
         </div>
       </div>
     </div>

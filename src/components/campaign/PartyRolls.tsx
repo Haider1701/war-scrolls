@@ -5,6 +5,7 @@ import { useDiceRoller, useRollMode, useShareRollsTo } from "@/components/DiceRo
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { rollSummary, rollTitle, rollToast, type SharedRoll } from "@/lib/sharedRolls";
 import { RollShareToggle } from "./RollShareToggle";
+import { BellIcon, BellOffIcon, DicesIcon } from "lucide-react";
 
 const db = supabase as any;
 const TOAST_KEY = "ember:roll-toasts";
@@ -107,14 +108,14 @@ export function PartyRollsFeed({ campaignId, userId, isDm }: { campaignId: strin
     <section className="space-y-3">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h3 className="j-h text-xl">🎲 Party Rolls</h3>
+          <h3 className="j-h text-xl"><DicesIcon aria-hidden="true" className="j-ico" /> Party Rolls</h3>
           <p className="text-xs text-[var(--color-muted)]">
             {isDm ? "Every roll your players share, as it happens. DM-only rolls are marked." : "Rolls from your party, as they happen. Tap a skill, save or attack on your sheet to roll."}
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <button type="button" className="j-btn j-btn-ghost !py-1 text-xs" onClick={toggleToasts} aria-pressed={toastsOn}>
-            {toastsOn ? "🔔 Pop-ups on" : "🔕 Pop-ups off"}
+            {toastsOn ? <><BellIcon aria-hidden="true" className="j-ico" /> Pop-ups on</> : <><BellOffIcon aria-hidden="true" className="j-ico" /> Pop-ups off</>}
           </button>
           {isDm && <button type="button" className="j-btn j-btn-ghost !py-1 text-xs" disabled={busy || rows.length === 0} onClick={clearLog}>Clear log</button>}
         </div>

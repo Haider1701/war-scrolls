@@ -4,6 +4,8 @@ import type { Character, Traits } from "@/lib/types";
 import { formatMulticlass } from "@/lib/types";
 import { BackstoryGeneratorModal } from "@/components/BackstoryGeneratorModal";
 import { CharacterTimeline } from "@/components/CharacterTimeline";
+import { BookOpenIcon, CrownIcon, SparklesIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 
 const db = supabase as any;
@@ -50,15 +52,15 @@ export function BackstoryTab({ character, onChange, readOnly }: {
     <div className="j-fade space-y-6">
       <div>
         <div className="flex items-center gap-2 mb-3 flex-wrap">
-          <h3 className="j-h text-xl">📖 Backstory</h3>
+          <h3 className="j-h text-xl"><BookOpenIcon aria-hidden="true" className="j-ico" /> Backstory</h3>
           {character.ai_generated && (
             <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full border border-[var(--color-ember)] text-[var(--color-ember)]">
-              ✨ AI Generated
+              <SparklesIcon aria-hidden="true" className="j-ico" /> AI Generated
             </span>
           )}
           <div className="flex-1" />
           {!readOnly && (
-            <button className="j-btn" onClick={() => setGenOpen(true)}>✨ Generate Backstory</button>
+            <button className="j-btn" onClick={() => setGenOpen(true)}><SparklesIcon aria-hidden="true" className="j-ico" /> Generate Backstory</button>
           )}
         </div>
         {readOnly ? (
@@ -98,7 +100,7 @@ export function BackstoryTab({ character, onChange, readOnly }: {
           {TRAIT_META.map((t) => (
             <div key={t.key} className="j-card" style={{ borderColor: t.color, borderWidth: 1 }}>
               <div className="text-[10px] uppercase tracking-widest mb-1" style={{ color: t.color }}>
-                {t.emoji} {t.label}
+                <Glyph g={t.emoji} /> <GlyphLabel text={t.label} />
               </div>
               {readOnly ? (
                 <div>{(traits as any)?.[t.key] || <span className="italic text-[var(--color-muted)]">unspoken</span>}</div>
@@ -119,7 +121,7 @@ export function BackstoryTab({ character, onChange, readOnly }: {
 
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="j-h text-xl">⚜ Features & Feats</h3>
+          <h3 className="j-h text-xl"><CrownIcon aria-hidden="true" className="j-ico" /> Features & Feats</h3>
           {!readOnly && (
             <button className="j-btn" onClick={() => setFeatures([...features, { title: "New Feature", description: "" }])}>
               + Add

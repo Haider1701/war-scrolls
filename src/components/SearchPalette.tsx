@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KIND_LABELS, searchRecords, type SearchHit, type SearchRecord } from "@/lib/search";
+import { SearchIcon } from "lucide-react";
 
 /**
  * A search box over the journal. Arrow keys move through results, Enter
@@ -76,7 +77,7 @@ export function SearchPalette({
     >
       <div role="dialog" aria-modal="true" aria-label={label} className="j-page w-full max-w-xl p-0 overflow-hidden shadow-2xl" onKeyDown={onKeyDown}>
         <div className="flex items-center gap-2 border-b border-[rgba(255,106,0,0.25)] px-4 py-3">
-          <span aria-hidden="true">🔍</span>
+          <span aria-hidden="true"><SearchIcon aria-hidden="true" className="j-ico" /></span>
           <input
             ref={inputRef}
             value={query}

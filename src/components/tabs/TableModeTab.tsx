@@ -13,6 +13,7 @@ import { hpTier } from "@/lib/party";
 import {
   applyDamage, applyHealing, applyTempHp, concentrationDC, damageAtZero, rollDeathSave, toggleSlot,
 } from "@/lib/tableMath";
+import { CircleCheckIcon, DicesIcon, MenuIcon, PlusIcon, SkullIcon, SparkleIcon, SwordsIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -177,7 +178,7 @@ export function TableModeTab({ character, onChange, readOnly }: {
     <div className="j-fade space-y-4 max-w-xl mx-auto" aria-label="Table Mode">
       <TableCampaignBar character={character} readOnly={readOnly} />
       <div className="flex items-center justify-between gap-2">
-        <h2 className="j-h text-2xl">⚔ Table Mode</h2>
+        <h2 className="j-h text-2xl"><SwordsIcon aria-hidden="true" className="j-ico" /> Table Mode</h2>
         <div className="flex gap-3 text-center">
           <div><div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">AC</div><div className="j-h text-2xl">{live.armor_class}</div></div>
           <div><div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Speed</div><div className="j-h text-2xl">{live.speed}</div></div>
@@ -187,7 +188,7 @@ export function TableModeTab({ character, onChange, readOnly }: {
         </div>
       </div>
 
-      {readOnly && <p className="text-sm text-[var(--color-muted)] italic">Reading mode is on, so taps won't change anything. Turn it off in ☰ Settings to play.</p>}
+      {readOnly && <p className="text-sm text-[var(--color-muted)] italic">Reading mode is on, so taps won't change anything. Turn it off in <MenuIcon aria-hidden="true" className="j-ico" /> Settings to play.</p>}
       {error && <p role="alert" className="text-sm text-[var(--color-blood)]">{error}</p>}
       {notice && !error && <p role="status" className="text-sm j-glow-text">{notice}</p>}
 
@@ -219,8 +220,8 @@ export function TableModeTab({ character, onChange, readOnly }: {
         </label>
         <div className="grid grid-cols-3 gap-2">
           <button type="button" className="j-tap j-btn !bg-[#4a1010]" disabled={readOnly || !amt} onClick={() => damage()}>− Damage</button>
-          <button type="button" className="j-tap j-btn !bg-[#10331c]" disabled={readOnly || !amt} onClick={() => heal()}>+ Heal</button>
-          <button type="button" className="j-tap j-btn" disabled={readOnly || !amt} onClick={() => addTemp()}>+ Temp</button>
+          <button type="button" className="j-tap j-btn !bg-[#10331c]" disabled={readOnly || !amt} onClick={() => heal()}><PlusIcon aria-hidden="true" className="j-ico" /> Heal</button>
+          <button type="button" className="j-tap j-btn" disabled={readOnly || !amt} onClick={() => addTemp()}><PlusIcon aria-hidden="true" className="j-ico" /> Temp</button>
         </div>
         <div className="grid grid-cols-6 gap-2" aria-label="Quick amounts">
           {QUICK.map((q) => <button key={`d${q}`} type="button" className="j-tap j-btn-ghost" disabled={readOnly} onClick={() => damage(q)} aria-label={`Take ${q} damage`}>−{q}</button>)}
@@ -236,7 +237,7 @@ export function TableModeTab({ character, onChange, readOnly }: {
         <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Concentration</div>
         {live.concentration_spell ? (
           <div className="flex items-center gap-2">
-            <span className="flex-1 j-h text-lg">🔮 {live.concentration_spell}</span>
+            <span className="flex-1 j-h text-lg"><SparkleIcon aria-hidden="true" className="j-ico" /> {live.concentration_spell}</span>
             <button type="button" className="j-tap j-btn-ghost" disabled={readOnly} onClick={() => { setConcCheck(null); save({ concentration_spell: null }, "Concentration ended."); }}>End</button>
           </div>
         ) : (
@@ -249,7 +250,7 @@ export function TableModeTab({ character, onChange, readOnly }: {
           <div className="rounded border border-[var(--color-ember)] p-3 space-y-2" role="alert">
             <div><b>Concentration check:</b> make a Constitution save, DC {concCheck}. Your bonus is {fmtMod(conSave)}.</div>
             <div className="grid grid-cols-3 gap-2">
-              <button type="button" className="j-tap j-btn" onClick={() => openRoll({ kind: "save", label: `Concentration (DC ${concCheck})`, modifier: conSave })}>🎲 Roll</button>
+              <button type="button" className="j-tap j-btn" onClick={() => openRoll({ kind: "save", label: `Concentration (DC ${concCheck})`, modifier: conSave })}><DicesIcon aria-hidden="true" className="j-ico" /> Roll</button>
               <button type="button" className="j-tap j-btn-ghost" onClick={() => setConcCheck(null)}>Kept it</button>
               <button type="button" className="j-tap j-btn-ghost" onClick={() => { setConcCheck(null); save({ concentration_spell: null }, "Concentration lost."); }}>Lost it</button>
             </div>
@@ -262,11 +263,11 @@ export function TableModeTab({ character, onChange, readOnly }: {
         <section className="j-card space-y-2 border-[var(--color-blood)]">
           <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Death saves</div>
           <div className="flex items-center gap-4">
-            <div aria-label={`${live.death_save_successes} successes`}>✅ {[0, 1, 2].map((i) => <span key={i} className={`inline-block w-5 h-5 rounded-full border mx-0.5 align-middle ${i < live.death_save_successes ? "bg-[#4caf6e]" : ""}`} />)}</div>
-            <div aria-label={`${live.death_save_failures} failures`}>💀 {[0, 1, 2].map((i) => <span key={i} className={`inline-block w-5 h-5 rounded-full border mx-0.5 align-middle ${i < live.death_save_failures ? "bg-[var(--color-blood)]" : ""}`} />)}</div>
+            <div aria-label={`${live.death_save_successes} successes`}><CircleCheckIcon aria-hidden="true" className="j-ico" /> {[0, 1, 2].map((i) => <span key={i} className={`inline-block w-5 h-5 rounded-full border mx-0.5 align-middle ${i < live.death_save_successes ? "bg-[#4caf6e]" : ""}`} />)}</div>
+            <div aria-label={`${live.death_save_failures} failures`}><SkullIcon aria-hidden="true" className="j-ico" /> {[0, 1, 2].map((i) => <span key={i} className={`inline-block w-5 h-5 rounded-full border mx-0.5 align-middle ${i < live.death_save_failures ? "bg-[var(--color-blood)]" : ""}`} />)}</div>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className="j-tap j-btn" disabled={readOnly || live.death_save_failures >= 3 || live.death_save_successes >= 3} onClick={deathSave}>🎲 Roll death save</button>
+            <button type="button" className="j-tap j-btn" disabled={readOnly || live.death_save_failures >= 3 || live.death_save_successes >= 3} onClick={deathSave}><DicesIcon aria-hidden="true" className="j-ico" /> Roll death save</button>
             <button type="button" className="j-tap j-btn-ghost" disabled={readOnly} onClick={() => save({ death_save_successes: 0, death_save_failures: 0 }, "Death saves cleared.")}>Clear</button>
           </div>
           {lastDeathRoll && <div className="text-sm text-[var(--color-muted)]">{lastDeathRoll}</div>}

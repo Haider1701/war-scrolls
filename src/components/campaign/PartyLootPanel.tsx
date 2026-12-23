@@ -6,6 +6,8 @@ import { friendlyError } from "@/lib/friendlyError";
 import { distinctNames } from "@/lib/names";
 import { useCampaignNames } from "./SessionScheduler";
 import { LootRollerDialog } from "./LootRollerDialog";
+import { CoinsIcon, DicesIcon, ScrollTextIcon, Trash2Icon, XIcon } from "lucide-react";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -88,12 +90,12 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
   const value = useMemo(() => lootValue(items), [items]);
   const shown = items.filter((i) => filter === "all" || (filter === "stash" ? !i.holder_character_id : !!i.holder_character_id));
 
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl">💰 Party Loot</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><CoinsIcon aria-hidden="true" className="j-ico" /> Party Loot</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">💰 {campaignName ? `${campaignName}: ` : ""}Party Loot</h3><p className="text-xs text-[var(--color-muted)]">One stash for the whole party. Everyone can add, take and share. Every change is logged.</p></div>
-      {isDm && <button className="j-btn j-btn-ghost" onClick={() => setRolling(true)}>🎲 Roll loot</button>}
+      <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><CoinsIcon aria-hidden="true" className="j-ico" /> {campaignName ? `${campaignName}: ` : ""}Party Loot</h3><p className="text-xs text-[var(--color-muted)]">One stash for the whole party. Everyone can add, take and share. Every change is logged.</p></div>
+      {isDm && <button className="j-btn j-btn-ghost" onClick={() => setRolling(true)}><DicesIcon aria-hidden="true" className="j-ico" /> Roll loot</button>}
       <button className="j-btn" onClick={() => setAdding(true)}>＋ Add loot</button>
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
@@ -114,11 +116,11 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
         </div>
         <select className="j-input !w-auto !py-1 text-xs" aria-label={`Who has ${item.name}`} value={item.holder_character_id ?? ""} onChange={(e) => void giveTo(item, e.target.value)}>
           <option value="">Party stash</option>
-          {party.map((m) => <option key={m.character_id} value={m.character_id}>{m.label}</option>)}
+          {party.map((m) => <option key={m.character_id} value={m.character_id}>{stripEmoji(m.label)}</option>)}
         </select>
-        <button className="j-btn j-btn-ghost !py-1 !px-2" aria-label={`Remove ${item.name}`} onClick={() => void remove(item)}>🗑</button>
+        <button className="j-btn j-btn-ghost !py-1 !px-2 j-icon-btn" aria-label={`Remove ${item.name}`} onClick={() => void remove(item)}><Trash2Icon aria-hidden="true" className="j-ico" /></button>
       </li>)}</ul>}
-    {log.length > 0 && <details className="j-card"><summary className="cursor-pointer text-sm j-h">📜 Who took what ({log.length})</summary>
+    {log.length > 0 && <details className="j-card"><summary className="cursor-pointer text-sm j-h"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Who took what ({log.length})</summary>
       <ul className="mt-2 space-y-1 text-xs">{log.map((row) => <li key={row.id}><span className="text-[var(--color-muted)]">{new Date(row.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span> · <b>{row.actor_name}</b> {row.message}</li>)}</ul>
       {isDm && <button className="j-btn j-btn-ghost !py-1 text-xs mt-2" onClick={async () => { if (!window.confirm("Clear the whole loot log?")) return; await db.from("campaign_loot_log").delete().eq("campaign_id", campaignId); void load(); }}>Clear log</button>}
     </details>}
@@ -140,7 +142,7 @@ function PurseCard({ purse, partySize, onSave }: { purse: Coins; partySize: numb
   }
   const split = partySize > 0 ? splitPurse(purse, partySize) : null;
   return <div className="j-card space-y-2">
-    <div className="flex flex-wrap items-baseline gap-2"><span className="j-h text-lg">🪙 Party purse</span><span className="j-glow-text">{formatCoins(purse)}</span><span className="text-xs text-[var(--color-muted)]">({purseInGp(purse)} gp in all)</span></div>
+    <div className="flex flex-wrap items-baseline gap-2"><span className="j-h text-lg"><CoinsIcon aria-hidden="true" className="j-ico" /> Party purse</span><span className="j-glow-text">{formatCoins(purse)}</span><span className="text-xs text-[var(--color-muted)]">({purseInGp(purse)} gp in all)</span></div>
     <div className="flex flex-wrap items-end gap-2">
       {COIN_KEYS.map((k) => <label key={k} className="text-[10px] uppercase text-[var(--color-muted)]">{k}<input inputMode="numeric" className="j-input !w-16 !py-1 mt-0.5" value={delta[k]} onChange={(e) => setDelta((x) => ({ ...x, [k]: e.target.value.replace(/[^\d]/g, "").slice(0, 9) }))} /></label>)}
       <button className="j-btn !py-1 text-xs" disabled={!any} onClick={() => apply(1)}>＋ Add</button>
@@ -174,13 +176,13 @@ function AddLootDialog({ campaignId, userId, party, onClose, onAdded }: { campai
   }
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label="Add loot">
     <div className="j-page w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-3">
-      <div className="flex items-center"><h3 className="j-h text-xl flex-1">Add loot</h3><button className="j-btn j-btn-ghost" onClick={onClose} aria-label="Close">✕</button></div>
+      <div className="flex items-center"><h3 className="j-h text-xl flex-1">Add loot</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
       <label className="block text-xs text-[var(--color-muted)]">Item<input className="j-input mt-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Potion of Healing" autoFocus /></label>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs text-[var(--color-muted)]">How many<input inputMode="numeric" className="j-input mt-1" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^\d]/g, "").slice(0, 6))} /></label>
         <label className="text-xs text-[var(--color-muted)]">Value each (gp, optional)<input inputMode="decimal" className="j-input mt-1" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, "").slice(0, 12))} /></label>
       </div>
-      <label className="block text-xs text-[var(--color-muted)]">Who gets it<select className="j-input mt-1" value={holder} onChange={(e) => setHolder(e.target.value)}><option value="">Party stash</option>{party.map((m) => <option key={m.character_id} value={m.character_id}>{m.label}</option>)}</select></label>
+      <label className="block text-xs text-[var(--color-muted)]">Who gets it<select className="j-input mt-1" value={holder} onChange={(e) => setHolder(e.target.value)}><option value="">Party stash</option>{party.map((m) => <option key={m.character_id} value={m.character_id}>{stripEmoji(m.label)}</option>)}</select></label>
       <label className="block text-xs text-[var(--color-muted)]">Notes (optional)<textarea className="j-textarea mt-1" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Found in the goblin chief's chest" /></label>
       {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
       <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy || !name.trim()} onClick={() => void save()}>{busy ? "Adding…" : "Add"}</button></div>

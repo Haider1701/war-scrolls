@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Character } from "@/lib/types";
 import { PlayerRollPrompt, useCharacterCampaign } from "./RollRequests";
 import { SafetyAlert, SafetyButtons } from "./SafetyTools";
+import { OctagonXIcon } from "lucide-react";
 
 /** Table Mode, top: the DM's roll requests, safety alerts and the X-card, for a character in a campaign. */
 export function TableCampaignBar({
@@ -25,7 +26,7 @@ export function TableCampaignBar({
           aria-expanded={safetyOpen}
           onClick={() => setSafetyOpen((v) => !v)}
         >
-          🛑 Safety
+          <OctagonXIcon aria-hidden="true" className="j-ico" /> Safety
         </button>
       </div>
       {safetyOpen && (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
+import { CheckIcon, ScrollTextIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -67,12 +68,12 @@ export function NotesTab({ characterId, readOnly }: { characterId: string; readO
   return (
     <div className="j-fade">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="j-h text-xl">📜 Loose Pages</h3>
+        <h3 className="j-h text-xl"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Loose Pages</h3>
         {!readOnly && (
           <span className="text-xs italic text-[var(--color-muted)]" aria-live="polite">
             {status === "saving" && "Inscribing…"}
             {status === "dirty" && "Unsaved"}
-            {status === "saved" && "✓ Saved"}
+            {status === "saved" && <><CheckIcon aria-hidden="true" className="j-ico" /> Saved</>}
           </span>
         )}
       </div>

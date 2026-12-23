@@ -14,6 +14,7 @@ import {
   tickRound,
   type ConditionTimers,
 } from "@/lib/playerStory";
+import { MoonIcon, SkipForwardIcon, TimerIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -214,7 +215,7 @@ export function TablePlayExtras({
               disabled={readOnly || !Object.values(timers).some((t) => t.rounds !== null)}
               onClick={nextRound}
             >
-              ⏭ Next round
+              <SkipForwardIcon aria-hidden="true" className="j-ico" /> Next round
             </button>
           </div>
           {conditions.map((c) => (
@@ -265,7 +266,7 @@ export function TablePlayExtras({
                     setRounds(String(timers[c]?.rounds ?? 10));
                   }}
                 >
-                  ⏱ Set
+                  <TimerIcon aria-hidden="true" className="j-ico" /> Set
                 </button>
               )}
             </div>
@@ -346,7 +347,7 @@ export function TablePlayExtras({
           aria-expanded={restOpen}
         >
           <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">
-            🌙 Long rest
+            <MoonIcon aria-hidden="true" className="j-ico" /> Long rest
           </span>
           <span className="text-sm">{restOpen ? "▴" : "▾"}</span>
         </button>
@@ -378,14 +379,14 @@ export function TablePlayExtras({
                   {x.rest_reminders.length > 0 && (
                     <button
                       type="button"
-                      className="j-tap j-btn-ghost !py-1 text-xs"
+                      className="j-tap j-btn-ghost !py-1 text-xs j-icon-btn"
                       disabled={readOnly}
                       aria-label={`Remove reminder ${r}`}
                       onClick={() =>
                         save({ rest_reminders: x.rest_reminders.filter((y) => y !== r) })
                       }
                     >
-                      ✕
+                      <XIcon aria-hidden="true" className="j-ico" />
                     </button>
                   )}
                 </div>
@@ -428,7 +429,7 @@ export function TablePlayExtras({
               disabled={readOnly}
               onClick={() => void longRest()}
             >
-              🌙 Take long rest
+              <MoonIcon aria-hidden="true" className="j-ico" /> Take long rest
             </button>
           </div>
         )}

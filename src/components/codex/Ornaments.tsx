@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 /** Ornate corner-framed parchment panel. */
 export function Panel({
@@ -35,7 +36,7 @@ export function Chapter({ eyebrow, title }: { eyebrow: string; title: string }) 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
     <div className="cdx-stat">
-      <div className="cdx-stat-label">{label}</div>
+      <div className="cdx-stat-label"><GlyphLabel text={label} /></div>
       <div className="cdx-stat-value">{value ?? "—"}</div>
       {hint ? <div className="cdx-stat-hint">{hint}</div> : null}
     </div>
@@ -45,7 +46,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 export function Medallion({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
     <div className="cdx-medallion">
-      <span className="cdx-medallion-label">{label}</span>
+      <span className="cdx-medallion-label"><GlyphLabel text={label} /></span>
       <span className="cdx-medallion-value">{value}</span>
       {sub ? <span className="cdx-medallion-sub">{sub}</span> : null}
     </div>
@@ -77,7 +78,7 @@ export function Prose({ text, empty = "Not yet written." }: { text?: string | nu
 export function Emblem({ glyph }: { glyph: string }) {
   return (
     <div className="cdx-emblem" aria-hidden>
-      <span>{glyph}</span>
+      <span><Glyph g={glyph} /></span>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
 } from "@/lib/tableExtras";
 import { useParty } from "./RecapVotes";
 import * as accountStorage from "@/lib/accountStorage";
+import { FlashlightIcon } from "lucide-react";
 
 /** DM only, kept on this device: who has had the scene, and for how long, so nobody is left out. */
 export function SpotlightTracker({ campaignId }: { campaignId: string }) {
@@ -48,7 +49,7 @@ export function SpotlightTracker({ campaignId }: { campaignId: string }) {
   return (
     <section className="j-card space-y-2" aria-label="Spotlight tracker">
       <div className="flex items-center gap-2">
-        <h3 className="j-h text-lg flex-1">🔦 Spotlight</h3>
+        <h3 className="j-h text-lg flex-1"><FlashlightIcon aria-hidden="true" className="j-ico" /> Spotlight</h3>
         <button
           type="button"
           className="j-btn-ghost min-h-[40px] px-3 text-xs"
@@ -80,7 +81,7 @@ export function SpotlightTracker({ campaignId }: { campaignId: string }) {
           >
             <div className="flex items-baseline gap-2 text-sm">
               <span className="flex-1">
-                {on ? "🔦 " : ""}
+                {on ? <><FlashlightIcon aria-hidden="true" className="j-ico" /> </> : ""}
                 {m.character_name}
               </span>
               <span className="text-xs text-[var(--color-muted)]">

@@ -10,6 +10,7 @@ import {
 } from "@/lib/levelUpData";
 import { loadSpells, type ApiSpell } from "@/lib/spellSearch";
 import { logCharacterEvent } from "./CharacterTimeline";
+import { ArrowUpIcon, ChartColumnIcon, CircleCheckIcon, DicesIcon, SparklesIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 const ABILS: (keyof Abilities)[] = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
@@ -255,14 +256,14 @@ export function LevelUpModal({ character, onClose, onApplied }: {
               <span key={i} className="lvl-spark" style={{ ["--a" as any]: `${(i / 36) * 360}deg`, ["--d" as any]: `${120 + (i % 5) * 40}px` }} />
             ))}
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="j-h text-4xl j-glow-text">⬆️ Level {curTotal + 1}!</div>
+              <div className="j-h text-4xl j-glow-text"><ArrowUpIcon aria-hidden="true" className="j-ico" /> Level {curTotal + 1}!</div>
             </div>
           </div>
         )}
 
         <div className="flex items-center justify-between mb-4">
           <h2 className="j-h text-2xl j-glow-text">Level Up Assistant</h2>
-          <button className="text-[var(--color-muted)] text-xl" onClick={onClose} aria-label="Close">✕</button>
+          <button className="text-[var(--color-muted)] text-xl" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>
         <div className="flex gap-1 mb-5">
           {[1, 2, 3, 4, 5].map((n) => (
@@ -273,7 +274,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
         {step === 1 && (
           <div className="space-y-4">
             <div className="j-card text-center">
-              <div className="j-h text-3xl">⬆️ Leveling up from {curTotal} to {curTotal + 1}</div>
+              <div className="j-h text-3xl"><ArrowUpIcon aria-hidden="true" className="j-ico" /> Leveling up from {curTotal} to {curTotal + 1}</div>
               <div className="text-sm text-[var(--color-muted)] mt-1">{character.name}</div>
             </div>
             {hasSecond ? (
@@ -299,14 +300,14 @@ export function LevelUpModal({ character, onClose, onApplied }: {
           <div className="space-y-4">
             <div className="grid md:grid-cols-2 gap-3">
               <button className={`j-card text-left transition ${hpMode === "roll" ? "ring-2 ring-[var(--color-ember)]" : ""}`} onClick={rollHp}>
-                <div className="j-h text-lg">🎲 Roll for HP</div>
+                <div className="j-h text-lg"><DicesIcon aria-hidden="true" className="j-ico" /> Roll for HP</div>
                 <div className="text-xs text-[var(--color-muted)]">d{hd} + CON ({conMod >= 0 ? "+" : ""}{conMod})</div>
                 {hpMode === "roll" && rolled !== null && (
                   <div className={`j-h text-4xl mt-2 text-center ${rolling ? "lvl-dice-spin" : ""}`}>{rolled}</div>
                 )}
               </button>
               <button className={`j-card text-left transition ${hpMode === "avg" ? "ring-2 ring-[var(--color-ember)]" : ""}`} onClick={() => setHpMode("avg")}>
-                <div className="j-h text-lg">📊 Take Average</div>
+                <div className="j-h text-lg"><ChartColumnIcon aria-hidden="true" className="j-ico" /> Take Average</div>
                 <div className="text-xs text-[var(--color-muted)]">{cls || "Class"}: {avg} + CON mod ({conMod >= 0 ? "+" : ""}{conMod})</div>
                 {hpMode === "avg" && <div className="j-h text-4xl mt-2 text-center">{avg}</div>}
               </button>
@@ -362,7 +363,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
             {newSlotList.length > 0 && (
               <div className="j-card">
                 <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">New spell slots</div>
-                {newSlotList.map((s) => <div key={s.level}>✨ Level {s.level} slot ×{s.added} <span className="text-xs text-[var(--color-muted)]">(now {s.total})</span></div>)}
+                {newSlotList.map((s) => <div key={s.level}><SparklesIcon aria-hidden="true" className="j-ico" /> Level {s.level} slot ×{s.added} <span className="text-xs text-[var(--color-muted)]">(now {s.total})</span></div>)}
               </div>
             )}
             <div className="j-card">
@@ -391,16 +392,16 @@ export function LevelUpModal({ character, onClose, onApplied }: {
         {step === 5 && (
           <div className="j-card space-y-1.5" style={{ borderColor: "var(--color-flame)" }}>
             <div className="j-h text-xl mb-2">What Changed</div>
-            <div>✅ Level: {curTotal} → {curTotal + 1} <span className="text-xs text-[var(--color-muted)]">({cls} {newClassLvl})</span></div>
-            <div>✅ HP: {character.hp_max} → {character.hp_max + hpGain} (+{hpGain})</div>
-            {profBonusForLevel(curTotal + 1) !== profBonusForLevel(curTotal) && <div>✅ Proficiency: +{profBonusForLevel(curTotal)} → +{profBonusForLevel(curTotal + 1)}</div>}
+            <div><CircleCheckIcon aria-hidden="true" className="j-ico" /> Level: {curTotal} → {curTotal + 1} <span className="text-xs text-[var(--color-muted)]">({cls} {newClassLvl})</span></div>
+            <div><CircleCheckIcon aria-hidden="true" className="j-ico" /> HP: {character.hp_max} → {character.hp_max + hpGain} (+{hpGain})</div>
+            {profBonusForLevel(curTotal + 1) !== profBonusForLevel(curTotal) && <div><CircleCheckIcon aria-hidden="true" className="j-ico" /> Proficiency: +{profBonusForLevel(curTotal)} → +{profBonusForLevel(curTotal + 1)}</div>}
             {features.map((f, i) => (
-              <div key={i}>✅ New Feature: {f.choice?.kind === "asi"
+              <div key={i}><CircleCheckIcon aria-hidden="true" className="j-ico" /> New Feature: {f.choice?.kind === "asi"
                 ? `ASI — ${Object.entries(asiChanges).map(([k, v]) => `${SHORT[k]} +${v}`).join(", ")}`
                 : f.choice?.kind === "subclass" ? `${f.name} — ${subclass}` : f.name}</div>
             ))}
-            {newSlotList.map((s) => <div key={s.level}>✅ New Spell Slot: level {s.level} (×{s.added})</div>)}
-            {picked.map((s) => <div key={s.slug}>✅ New {s.level_int === 0 ? "Cantrip" : "Spell"}: {s.name}</div>)}
+            {newSlotList.map((s) => <div key={s.level}><CircleCheckIcon aria-hidden="true" className="j-ico" /> New Spell Slot: level {s.level} (×{s.added})</div>)}
+            {picked.map((s) => <div key={s.slug}><CircleCheckIcon aria-hidden="true" className="j-ico" /> New {s.level_int === 0 ? "Cantrip" : "Spell"}: {s.name}</div>)}
           </div>
         )}
 
@@ -411,7 +412,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
           {step < 5 ? (
             <button className="j-btn" disabled={!canNext} onClick={nextStep}>Continue →</button>
           ) : (
-            <button className="j-btn" disabled={saving || celebrate || levelSaved} onClick={confirm}>{saving ? "Inscribing…" : "✅ Confirm Level Up"}</button>
+            <button className="j-btn" disabled={saving || celebrate || levelSaved} onClick={confirm}>{saving ? "Inscribing…" : <><CircleCheckIcon aria-hidden="true" className="j-ico" /> Confirm Level Up</>}</button>
           )}
         </div>
       </div>
@@ -434,7 +435,7 @@ export function LevelUpButton({ character, onApplied, readOnly }: {
         className={`j-btn !py-1 !px-3 text-xs ${pending ? "lvl-glow" : "j-btn-ghost"}`}
         title={pending ? "Your DM granted a level up!" : "Level up manually"}
       >
-        ⬆️ Level Up!
+        <ArrowUpIcon aria-hidden="true" className="j-ico" /> Level Up!
       </button>
       {open && <LevelUpModal character={character} onClose={() => setOpen(false)} onApplied={onApplied} />}
     </>

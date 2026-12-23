@@ -5,6 +5,7 @@ import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";
 import { useToast } from "@/components/Toast";
 import { notifyDiscord } from "@/lib/discordClient";
+import { CalendarDaysIcon, CalendarIcon, CheckIcon, Trash2Icon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -59,7 +60,7 @@ export function SessionScheduler({ campaignId, userId, isDm, myName, campaignNam
   async function pick(poll: Poll, iso: string | null) {
     const { error: e } = await db.from("campaign_session_polls").update({ chosen_at: iso, closed: iso !== null }).eq("id", poll.id);
     if (e) setError(friendlyError(e, "pick that time")); else {
-      toast(iso ? `🗓️ Next session set: ${formatSessionTime(iso)}` : "Poll opened again");
+      toast(iso ? `Next session set: ${formatSessionTime(iso)}` : "Poll opened again");
       if (iso && isDm) notifyDiscord(campaignId, "picked", poll.id, toast);
       void load();
     }
@@ -75,18 +76,18 @@ export function SessionScheduler({ campaignId, userId, isDm, myName, campaignNam
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">🗓️ {campaignName ? `${campaignName}: ` : ""}Next Session</h3><p className="text-xs text-[var(--color-muted)]">{isDm ? "Suggest a few times. Everyone answers, then you pick one." : "Tell your group which times work for you. Times show in your own time zone."}</p></div>
+      <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><CalendarDaysIcon aria-hidden="true" className="j-ico" /> {campaignName ? `${campaignName}: ` : ""}Next Session</h3><p className="text-xs text-[var(--color-muted)]">{isDm ? "Suggest a few times. Everyone answers, then you pick one." : "Tell your group which times work for you. Times show in your own time zone."}</p></div>
       {isDm && !notReady && <button className="j-btn" onClick={() => setCreating(true)}>＋ Suggest times</button>}
     </div>
     {notReady && <div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div>}
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {nextSession?.chosen_at && <div className="j-card flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><div className="text-[10px] uppercase text-[var(--color-muted)]">Next session</div><div className="j-h text-lg j-glow-text">{formatSessionTime(nextSession.chosen_at)}</div><div className="text-xs text-[var(--color-muted)]">{nextSession.title}</div></div>
-      <a className="j-btn j-btn-ghost !py-1 text-xs" href={calendarLink(`${campaignName ?? "D&D"}: ${nextSession.title}`, nextSession.chosen_at)} target="_blank" rel="noreferrer">📅 Add to Google Calendar</a>
+      <a className="j-btn j-btn-ghost !py-1 text-xs" href={calendarLink(`${campaignName ?? "D&D"}: ${nextSession.title}`, nextSession.chosen_at)} target="_blank" rel="noreferrer"><CalendarIcon aria-hidden="true" className="j-ico" /> Add to Google Calendar</a>
     </div>}
     {loaded && !notReady && polls.length === 0 && <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">{isDm ? "No date polls yet. Suggest a few times to get started." : "No date poll yet. Your DM will suggest some times."}</div>}
     {polls.map((poll) => <PollCard key={poll.id} poll={poll} votes={votes.filter((v) => v.poll_id === poll.id)} userId={userId} isDm={isDm} onAnswer={answer} onPick={pick} onRemove={remove} />)}
-    {creating && <NewPollDialog campaignId={campaignId} onClose={() => setCreating(false)} onCreated={(pollId) => { setCreating(false); void load(); toast("🗓️ Times sent to your group"); if (pollId) notifyDiscord(campaignId, "poll", pollId, toast); }} />}
+    {creating && <NewPollDialog campaignId={campaignId} onClose={() => setCreating(false)} onCreated={(pollId) => { setCreating(false); void load(); toast("Times sent to your group"); if (pollId) notifyDiscord(campaignId, "poll", pollId, toast); }} />}
   </section>;
 }
 
@@ -102,7 +103,7 @@ function PollCard({ poll, votes, userId, isDm, onAnswer, onPick, onRemove }: {
     <div className="flex flex-wrap items-start gap-2">
       <div className="flex-1 min-w-0"><div className="text-[10px] uppercase text-[var(--color-muted)]">{poll.chosen_at ? "Time picked" : open ? `Open · ${votes.length} answered` : "Closed"}</div><h4 className="j-h text-lg break-words">{poll.title}</h4>{poll.note && <p className="text-sm whitespace-pre-wrap">{poll.note}</p>}</div>
       {isDm && poll.chosen_at && <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => onPick(poll, null)}>Reopen</button>}
-      {isDm && <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => onRemove(poll)} aria-label={`Delete poll ${poll.title}`}>🗑</button>}
+      {isDm && <button className="j-btn j-btn-ghost !py-1 text-xs j-icon-btn" onClick={() => onRemove(poll)} aria-label={`Delete poll ${poll.title}`}><Trash2Icon aria-hidden="true" className="j-ico" /></button>}
     </div>
     <ul className="space-y-2">
       {poll.options.map((iso, i) => {
@@ -114,7 +115,7 @@ function PollCard({ poll, votes, userId, isDm, onAnswer, onPick, onRemove }: {
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex-1 min-w-[10rem]">
               <div className="font-semibold">{formatSessionTime(iso)}{chosen && <span className="ml-2 text-xs j-glow-text">★ Picked</span>}{!poll.chosen_at && best === i && votes.length > 0 && <span className="ml-2 text-[10px] uppercase text-[var(--color-flame)]">Best so far</span>}</div>
-              <div className="text-xs text-[var(--color-muted)]" title={`Can: ${names(2).join(", ") || "nobody"} · Maybe: ${names(1).join(", ") || "nobody"} · Can't: ${names(0).join(", ") || "nobody"}`}>✓ {t.yes} · ~ {t.maybe} · ✗ {t.no}{names(0).length > 0 && <> · can't: {names(0).join(", ")}</>}</div>
+              <div className="text-xs text-[var(--color-muted)]" title={`Can: ${names(2).join(", ") || "nobody"} · Maybe: ${names(1).join(", ") || "nobody"} · Can't: ${names(0).join(", ") || "nobody"}`}><CheckIcon aria-hidden="true" className="j-ico" /> {t.yes} · ~ {t.maybe} · <XIcon aria-hidden="true" className="j-ico" /> {t.no}{names(0).length > 0 && <> · can't: {names(0).join(", ")}</>}</div>
             </div>
             {open && <div className="flex gap-1" role="group" aria-label={`Your answer for ${formatSessionTime(iso)}`}>
               {([2, 1, 0] as ScheduleAnswer[]).map((v) => <button key={v} className={`j-btn !py-1 !px-2 text-xs ${myAnswer === v ? "" : "j-btn-ghost"}`} aria-pressed={myAnswer === v} onClick={() => onAnswer(poll, i, v)}>{ANSWER_STYLE[v]} {ANSWER_LABELS[v]}</button>)}
@@ -143,7 +144,7 @@ function NewPollDialog({ campaignId, onClose, onCreated }: { campaignId: string;
   }
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label="Suggest session times">
     <div className="j-page w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-3">
-      <div className="flex items-center"><h3 className="j-h text-xl flex-1">Suggest times</h3><button className="j-btn j-btn-ghost" onClick={onClose} aria-label="Close">✕</button></div>
+      <div className="flex items-center"><h3 className="j-h text-xl flex-1">Suggest times</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
       <label className="block text-xs text-[var(--color-muted)]">Title<input className="j-input mt-1" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} /></label>
       <label className="block text-xs text-[var(--color-muted)]">Note (optional)<textarea className="j-textarea mt-1" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Session 5, about 3 hours, on Discord" /></label>
       <div className="space-y-2">
@@ -151,7 +152,7 @@ function NewPollDialog({ campaignId, onClose, onCreated }: { campaignId: string;
         {rows.map((r, i) => <div key={i} className="flex gap-2 items-center">
           <input type="date" className="j-input flex-1" aria-label={`Date ${i + 1}`} value={r.date} onChange={(e) => setRows((x) => x.map((y, j) => j === i ? { ...y, date: e.target.value } : y))} />
           <input type="time" className="j-input w-28" aria-label={`Time ${i + 1}`} value={r.time} onChange={(e) => setRows((x) => x.map((y, j) => j === i ? { ...y, time: e.target.value } : y))} />
-          <button className="j-btn j-btn-ghost !px-2" aria-label={`Remove time ${i + 1}`} onClick={() => setRows((x) => x.filter((_, j) => j !== i))} disabled={rows.length <= 1}>✕</button>
+          <button className="j-btn j-btn-ghost !px-2 j-icon-btn" aria-label={`Remove time ${i + 1}`} onClick={() => setRows((x) => x.filter((_, j) => j !== i))} disabled={rows.length <= 1}><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>)}
         {rows.length < MAX_OPTIONS && <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setRows((x) => [...x, { date: x[x.length - 1]?.date ?? "", time: x[x.length - 1]?.time ?? "19:00" }])}>＋ Add another time</button>}
       </div>

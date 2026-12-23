@@ -18,6 +18,21 @@
   /* Names kept for compatibility; each theme sets its own pair (src/lib/themes.ts). */
   --font-uncial: "Cinzel", serif;
   --font-fell: "Alegreya", serif;
+  /* One radius scale. Tailwind's rounded-* classes and the j- classes below
+     all read from it, so corners match across the app. */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius: 0.5rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+}
+
+:root {
+  --r-control: 0.625rem; /* buttons, inputs, selects */
+  --r-card: 0.875rem;    /* cards, choices, list rows */
+  --r-panel: 1.125rem;   /* pages, dialogs, big panels */
 }
 
 html, body, #root {
@@ -40,6 +55,13 @@ html, body, #root {
 @layer components {
   .j-page { position: relative; overflow: hidden; }
   .j-card { position: relative; }
+  /* Buttons lay out their icon and words in a row. In this layer, so a
+     Tailwind class on the same button (hidden, flex, w-full, justify-start)
+     still wins. */
+  .j-btn, .j-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; }
+  .j-btn { min-height: 2.5rem; }
+  .j-btn.text-left, .j-btn-ghost.text-left { justify-content: flex-start; }
+  .j-ico { display: inline-block; }
 }
 
 ::selection { background: rgba(255,106,0,0.35); color: #fff; }
@@ -50,7 +72,7 @@ input:focus, textarea:focus { outline: none; }
 .j-input {
   background: transparent;
   border: none;
-  border-bottom: 1px dashed rgba(255,106,0,0.35);
+  border-bottom: 1px solid rgba(255,106,0,0.3);
   color: var(--color-ink);
   padding: 2px 4px;
   width: 100%;
@@ -66,12 +88,12 @@ select option, select optgroup {
   background-color: var(--color-page);
   color: var(--color-ink);
 }
-select.j-input { background-color: rgba(0,0,0,0.25); border-radius: 4px; padding: 4px 6px; }
+select.j-input { background-color: rgba(0,0,0,0.25); border: 1px solid color-mix(in oklab, var(--color-ember) 28%, transparent); border-radius: var(--r-control); padding: 6px 10px; }
 
 .j-num {
   background: transparent;
   border: 1px solid rgba(255,106,0,0.25);
-  border-radius: 4px;
+  border-radius: calc(var(--r-control) - 2px);
   color: var(--color-flame);
   text-align: center;
   width: 3rem;
@@ -80,8 +102,8 @@ select.j-input { background-color: rgba(0,0,0,0.25); border-radius: 4px; padding
 
 .j-textarea {
   background: transparent;
-  border: 1px dashed rgba(255,106,0,0.25);
-  border-radius: 6px;
+  border: 1px solid rgba(255,106,0,0.25);
+  border-radius: var(--r-control);
   color: var(--color-ink);
   padding: 10px 12px;
   width: 100%;
@@ -96,7 +118,7 @@ select.j-input { background-color: rgba(0,0,0,0.25); border-radius: 4px; padding
     radial-gradient(ellipse at top, rgba(255,106,0,0.07), transparent 60%),
     linear-gradient(180deg, var(--color-page), var(--color-page-2));
   border: 1px solid rgba(255,106,0,0.18);
-  border-radius: 8px;
+  border-radius: var(--r-panel);
   box-shadow:
     0 0 0 1px rgba(0,0,0,0.5) inset,
     0 30px 80px -30px rgba(0,0,0,0.9),
@@ -167,22 +189,48 @@ select.j-input { background-color: rgba(0,0,0,0.25); border-radius: 4px; padding
   background: linear-gradient(180deg, #3a2008, #1a0d03);
   border: 1px solid rgba(255,106,0,0.45);
   color: var(--color-flame-2);
-  padding: 8px 18px;
-  border-radius: 4px;
-  font-family: var(--font-uncial);
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
+  padding: 0.5rem 1.1rem;
+  border-radius: var(--r-control);
+  font-family: var(--font-fell);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: 0.2s ease;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 1px 2px rgba(0,0,0,0.35);
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease;
 }
-.j-btn:hover { box-shadow: 0 0 18px -2px var(--color-ember), inset 0 0 12px rgba(255,106,0,0.25); color: #fff; }
-.j-btn-ghost { background: transparent; border: 1px dashed rgba(255,106,0,0.35); color: var(--color-muted); font-family: var(--font-fell); }
-.j-btn-ghost:hover { color: var(--color-flame); border-color: var(--color-ember); }
+.j-btn:hover { box-shadow: 0 0 0 1px rgba(255,106,0,0.35), 0 4px 14px -6px var(--color-ember); color: #fff; }
+.j-btn:active { transform: translateY(1px); }
+
+.j-btn-ghost {
+  border-radius: var(--r-control);
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  background: color-mix(in oklab, var(--color-ember) 5%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-ember) 28%, transparent);
+  color: var(--color-ink);
+  font-family: var(--font-fell);
+  font-weight: 500;
+  box-shadow: none;
+}
+.j-btn-ghost:hover {
+  color: var(--color-flame-2);
+  background: color-mix(in oklab, var(--color-ember) 12%, transparent);
+  border-color: color-mix(in oklab, var(--color-ember) 60%, transparent);
+  box-shadow: none;
+}
+
+/* Icons (Lucide) sit on the text line and take the text's colour. */
+.j-ico { width: 1.1em; height: 1.1em; flex-shrink: 0; vertical-align: -0.18em; stroke-width: 1.85; }
+.j-btn .j-ico { width: 1.05em; height: 1.05em; vertical-align: 0; }
+.j-h .j-ico, h1 .j-ico, h2 .j-ico, h3 .j-ico, h4 .j-ico { color: var(--color-ember); width: 0.9em; height: 0.9em; margin-right: 0.15em; vertical-align: -0.08em; }
 
 .j-card {
   background: linear-gradient(180deg, rgba(58,32,10,0.5), rgba(20,12,4,0.7));
   border: 1px solid rgba(255,106,0,0.22);
-  border-radius: 6px;
+  border-radius: var(--r-card);
   padding: 14px;
 }
 
@@ -241,8 +289,8 @@ select.j-input { background-color: rgba(0,0,0,0.25); border-radius: 4px; padding
   color: #f0a8a8;
   font-style: italic;
   padding: 12px 16px;
-  border-radius: 4px;
-  text-shadow: 0 0 6px rgba(196,48,48,0.5);
+  border-radius: var(--r-card);
+  text-shadow: none;
 }
 
 .j-lined {
@@ -1086,7 +1134,7 @@ html[data-theme="tome"] .dice-tray {
 
 /* "Skip to page" link: hidden until a keyboard user tabs to it. */
 .j-skip {
-  position: absolute; left: 8px; top: -60px; z-index: 100;
+  position: fixed; left: 8px; top: -60px; z-index: 100;
   padding: 8px 14px; border-radius: 8px;
   background: var(--color-page); color: var(--color-flame-2);
   border: 2px solid var(--color-ember); text-decoration: none;
@@ -1157,7 +1205,7 @@ html[data-theme="tome"] .dice-tray {
 }
 .j-choice {
   display: flex; align-items: center; gap: 0.75rem; width: 100%; text-align: left;
-  padding: 0.75rem 1rem; border-radius: 8px;
+  padding: 0.75rem 1rem; border-radius: var(--r-card);
   border: 1px solid color-mix(in oklab, var(--color-ember) 30%, transparent);
   background: color-mix(in oklab, var(--color-ember) 4%, transparent);
   transition: border-color .15s, box-shadow .15s, background .15s;
@@ -1744,7 +1792,7 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
 .j-side-switch {
   margin: 0 8px 10px; padding: 8px 10px; border-radius: 10px; text-align: left;
   font-size: 11px; color: var(--color-muted);
-  border: 1px dashed color-mix(in oklab, var(--color-ember) 28%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-ember) 28%, transparent);
 }
 .j-side-switch:hover { color: var(--color-flame); border-color: var(--color-ember); }
 @media (prefers-reduced-motion: reduce) { .j-side { transition: none; } }
@@ -1847,3 +1895,13 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
 @media (min-width: 641px) and (max-width: 1023px) {
   .lt-map .bt-frame { height: clamp(320px, calc((100vw - 1.5rem) * var(--bt-ratio, .75)), 72vh); }
 }
+
+/* ============ Icon-only buttons ============
+   A button that holds just an icon (close, edit, delete) is a square of the
+   same height as the other buttons, not a wide pill. */
+.j-btn.j-icon-btn, .j-btn-ghost.j-icon-btn {
+  padding: 0 !important;
+  width: 2.5rem; min-width: 2.5rem; height: 2.5rem; min-height: 2.5rem;
+  flex: none;
+}
+.j-icon-btn .j-ico { width: 1.15rem; height: 1.15rem; }

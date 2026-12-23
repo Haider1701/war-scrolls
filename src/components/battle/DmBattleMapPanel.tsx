@@ -83,6 +83,9 @@ import {
   type Move,
 } from "@/lib/battleStory";
 import { ReplayRolls } from "./ReplayRolls";
+import { CircleDashedIcon, CompassIcon, DoorOpenIcon, FlashlightIcon, FootprintsIcon, MapPinIcon, PauseIcon, PlayIcon, RewindIcon, SaveIcon, ScissorsIcon, SwordsIcon, Trash2Icon, TriangleAlertIcon, UserIcon, WrenchIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
+import { stripEmoji } from "@/lib/glyphs";
 
 type Props = {
   campaignId: string;
@@ -126,19 +129,19 @@ const TOOLS: {
 ];
 
 const LIGHTING_LABEL: Record<Lighting, string> = {
-  day: "☀️ Daylight",
-  dim: "🌗 Dim light",
-  dark: "🌑 Darkness",
+  day: "Daylight",
+  dim: "Dim light",
+  dark: "Darkness",
 };
 
 const WEATHER_LABEL: Record<Weather, string> = {
   none: "Clear",
-  rain: "🌧️ Rain",
-  storm: "⛈️ Storm",
-  snow: "❄️ Snow",
-  fog: "🌫️ Fog",
-  ash: "🌋 Falling ash",
-  leaves: "🍂 Falling leaves",
+  rain: "Rain",
+  storm: "Storm",
+  snow: "Snow",
+  fog: "Fog",
+  ash: "Falling ash",
+  leaves: "Falling leaves",
 };
 
 const FEATURE_LABEL: Record<BattleFeature["kind"], string> = {
@@ -1147,7 +1150,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="j-h text-xl mr-auto">🧭 Battle Map</h2>
+        <h2 className="j-h text-xl mr-auto"><CompassIcon aria-hidden="true" className="j-ico" /> Battle Map</h2>
         {maps.length > 0 && (
           <select
             className="j-input !w-auto !py-1"
@@ -1170,14 +1173,14 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
         )}
         {onOpenBuilder && (
           <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" onClick={onOpenBuilder}>
-            🛠️ Map Builder
+            <WrenchIcon aria-hidden="true" className="j-ico" /> Map Builder
           </button>
         )}
       </div>
 
       {live && maps.length === 0 && (
         <div className="j-card text-sm">
-          No maps yet. Make one in the 🛠️ Map Builder on your DM dashboard, and it shows up here.
+          No maps yet. Make one in the <WrenchIcon aria-hidden="true" className="j-ico" /> Map Builder on your DM dashboard, and it shows up here.
         </div>
       )}
 
@@ -1233,7 +1236,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                   aria-label={t.label}
                   aria-pressed={tool === t.id}
                 >
-                  {t.icon}
+                  <Glyph g={t.icon} />
                 </button>
               </span>
             ))}
@@ -1365,7 +1368,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                   role="status"
                 >
                   <span className="flex-1">
-                    ⏪ Replay: {replayLabel(moves, replayStep)}. Players don't see this.
+                    <RewindIcon aria-hidden="true" className="j-ico" /> Replay: {replayLabel(moves, replayStep)}. Players don't see this.
                   </span>
                   <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={stopReplay}>
                     Back to now
@@ -1375,7 +1378,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
               {route.length > 0 && (
                 <div className="j-card mt-2 space-y-2 text-sm" aria-label="Route">
                   <div>
-                    🧭 <b>{route.length < 2 ? "Tap the next stop." : routeText}</b>
+                    <CompassIcon aria-hidden="true" className="j-ico" /> <b>{route.length < 2 ? "Tap the next stop." : routeText}</b>
                   </div>
                   {unit === "mi" && route.length >= 2 && (
                     <div className="text-xs text-[var(--color-muted)]">
@@ -1420,7 +1423,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
               )}
               {cut && (
                 <div className="j-card mt-2 space-y-2 text-sm" aria-label="Cut out a handout">
-                  <b>✂️ Make a handout from this part of the map</b>
+                  <b><ScissorsIcon aria-hidden="true" className="j-ico" /> Make a handout from this part of the map</b>
                   <input
                     className="j-input !py-1"
                     aria-label="Handout title"
@@ -1499,7 +1502,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                       }
                     }}
                   >
-                    🗑 Remove
+                    <Trash2Icon aria-hidden="true" className="j-ico" /> Remove
                   </button>
                   <button className="j-btn j-btn-ghost !py-1" onClick={() => setSelMarkId(null)}>
                     Close
@@ -1528,7 +1531,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                     className={`j-map-tool !w-auto !px-2 text-xs ${side === id ? "is-active" : ""}`}
                     onClick={() => setSide(id)}
                   >
-                    {label}
+                    <GlyphLabel text={label} />
                   </button>
                 ))}
               </div>
@@ -1630,12 +1633,12 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                       className="j-btn j-btn-ghost !py-1 text-xs"
                       onClick={() => void removeMap()}
                     >
-                      🗑 Delete map
+                      <Trash2Icon aria-hidden="true" className="j-ico" /> Delete map
                     </button>
                   </div>
                   {activeId && (
                     <div className="text-xs text-[var(--color-muted)]">
-                      ⚔️ A fight is running. The token whose turn it is glows.
+                      <SwordsIcon aria-hidden="true" className="j-ico" /> A fight is running. The token whose turn it is glows.
                     </div>
                   )}
                 </div>
@@ -1683,7 +1686,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                     <ul className="space-y-1 max-h-[22rem] overflow-y-auto">
                       {tokens.length === 0 && (
                         <li className="text-xs italic text-[var(--color-muted)]">
-                          No tokens yet. Add the party, or pick 🧍 and tap the map.
+                          No tokens yet. Add the party, or pick <UserIcon aria-hidden="true" className="j-ico" /> and tap the map.
                         </li>
                       )}
                       {tokens.map((t) => (
@@ -1728,7 +1731,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                   ) : (
                     <>
                       <div className="text-xs text-[var(--color-muted)]">
-                        Pick 📍 and tap the map to add a pin. Pins can link to a Lore page.
+                        Pick <MapPinIcon aria-hidden="true" className="j-ico" /> and tap the map to add a pin. Pins can link to a Lore page.
                       </div>
                       <ul className="space-y-1 max-h-[22rem] overflow-y-auto">
                         {pins.map((p) => (
@@ -1737,7 +1740,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                               className="w-full text-left flex items-center gap-2 py-1 px-1 rounded hover:bg-[rgba(255,255,255,0.05)]"
                               onClick={() => setSelPinId(p.id)}
                             >
-                              <span>{p.icon || "📍"}</span>
+                              <span>{p.icon || <MapPinIcon aria-hidden="true" className="j-ico" />}</span>
                               <span className="flex-1 truncate">{p.title}</span>
                               {p.dm_only && (
                                 <span className="text-[10px] text-[var(--color-muted)]">
@@ -1809,7 +1812,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                   ) : (
                     <>
                       <div className="text-xs text-[var(--color-muted)]">
-                        Use 🚪 🕳️ ⚠️ 🪜 ▬ on the toolbar to add doors, secret doors, traps, stairs
+                        Use <DoorOpenIcon aria-hidden="true" className="j-ico" /> <CircleDashedIcon aria-hidden="true" className="j-ico" /> <TriangleAlertIcon aria-hidden="true" className="j-ico" /> <FootprintsIcon aria-hidden="true" className="j-ico" /> ▬ on the toolbar to add doors, secret doors, traps, stairs
                         and walls. Tap one on the map to change it.
                       </div>
                       <ul className="space-y-1 max-h-[16rem] overflow-y-auto">
@@ -1823,12 +1826,12 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                                 {f.kind === "wall"
                                   ? "▬"
                                   : f.kind === "trap"
-                                    ? "⚠️"
+                                    ? <TriangleAlertIcon aria-hidden="true" className="j-ico" />
                                     : f.kind === "link"
-                                      ? "🪜"
+                                      ? <FootprintsIcon aria-hidden="true" className="j-ico" />
                                       : f.kind === "secret_door"
-                                        ? "🕳️"
-                                        : "🚪"}
+                                        ? <CircleDashedIcon aria-hidden="true" className="j-ico" />
+                                        : <DoorOpenIcon aria-hidden="true" className="j-ico" />}
                               </span>
                               <span className="flex-1 truncate">
                                 {f.label || FEATURE_LABEL[f.kind]}
@@ -1871,7 +1874,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                     disabled={!map.fog_enabled}
                     onClick={() => revealSight()}
                   >
-                    🔦 Reveal what the party can see
+                    <FlashlightIcon aria-hidden="true" className="j-ico" /> Reveal what the party can see
                   </button>
                   <label className="flex items-center justify-between gap-2">
                     <span>
@@ -1906,7 +1909,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
               {side === "moments" && (
                 <div className="j-card space-y-3 text-sm">
                   <div>
-                    <b>⏪ Replay the fight</b>
+                    <b><RewindIcon aria-hidden="true" className="j-ico" /> Replay the fight</b>
                     <div className="text-xs text-[var(--color-muted)]">
                       Every token move is kept (the latest 3000), with the dice rolled along the way. Only you see the replay.
                     </div>
@@ -1941,7 +1944,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                             setPlaying(true);
                           }}
                         >
-                          {playing ? "⏸ Pause" : "▶ Play"}
+                          {playing ? <><PauseIcon aria-hidden="true" className="j-ico" /> Pause</> : <><PlayIcon aria-hidden="true" className="j-ico" /> Play</>}
                         </button>
                         {replayStep != null && (
                           <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={stopReplay}>
@@ -1969,7 +1972,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                   )}
 
                   <div className="border-t border-[rgba(255,255,255,0.08)] pt-3 space-y-2">
-                    <b>💾 Saved moments</b>
+                    <b><SaveIcon aria-hidden="true" className="j-ico" /> Saved moments</b>
                     <div className="text-xs text-[var(--color-muted)]">
                       Save the fog, token spots, doors, light and weather, and go back to them next
                       session.
@@ -2008,14 +2011,14 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                             Go back
                           </button>
                           <button
-                            className="j-btn j-btn-ghost !py-0 !px-2 text-xs"
+                            className="j-btn j-btn-ghost !py-0 !px-2 text-xs j-icon-btn"
                             aria-label={`Delete ${sn.name}`}
                             onClick={async () => {
                               await deleteSnapshot(sn.id);
                               setSnaps((ss) => ss.filter((x) => x.id !== sn.id));
                             }}
                           >
-                            🗑
+                            <Trash2Icon aria-hidden="true" className="j-ico" />
                           </button>
                         </li>
                       ))}
@@ -2142,11 +2145,11 @@ function TokenEditor({
         <span className="inline-block w-4 h-4 rounded-full" style={{ background: token.color }} />
         <b className="flex-1 truncate">{token.name}</b>
         <button
-          className="j-btn j-btn-ghost !py-0 !px-2 text-xs"
+          className="j-btn j-btn-ghost !py-0 !px-2 text-xs j-icon-btn"
           onClick={onClose}
           aria-label="Close"
         >
-          ✕
+          <XIcon aria-hidden="true" className="j-ico" />
         </button>
       </div>
       <label className="block text-xs text-[var(--color-muted)]">
@@ -2197,7 +2200,7 @@ function TokenEditor({
             className="j-input mt-1"
             value={icon}
             maxLength={8}
-            placeholder="e.g. 🐉"
+            placeholder="e.g. "
             onChange={(e) => setIcon(e.target.value)}
             onBlur={() => {
               if (icon !== (token.icon ?? "")) onSave({ icon });
@@ -2236,7 +2239,7 @@ function TokenEditor({
           <option value="">Only the DM</option>
           {party.map((p) => (
             <option key={p.user_id} value={p.user_id}>
-              {p.label}
+              {stripEmoji(p.label)}
             </option>
           ))}
         </select>
@@ -2351,7 +2354,7 @@ function TokenEditor({
                   onSave({ conditions: next });
                 }}
               >
-                {c.icon} {c.label}
+                <Glyph g={c.icon} /> <GlyphLabel text={c.label} />
               </button>
             );
           })}
@@ -2374,7 +2377,7 @@ function TokenEditor({
         Players see "?" instead of the name
       </label>
       <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={onDelete}>
-        🗑 Remove token
+        <Trash2Icon aria-hidden="true" className="j-ico" /> Remove token
       </button>
     </div>
   );
@@ -2400,14 +2403,14 @@ function PinEditor({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <span>{pin.icon || "📍"}</span>
+        <span>{pin.icon || <MapPinIcon aria-hidden="true" className="j-ico" />}</span>
         <b className="flex-1 truncate">{pin.title}</b>
         <button
-          className="j-btn j-btn-ghost !py-0 !px-2 text-xs"
+          className="j-btn j-btn-ghost !py-0 !px-2 text-xs j-icon-btn"
           onClick={onClose}
           aria-label="Close"
         >
-          ✕
+          <XIcon aria-hidden="true" className="j-ico" />
         </button>
       </div>
       <div className="grid grid-cols-[4rem_1fr] gap-2">
@@ -2483,7 +2486,7 @@ function PinEditor({
         Players also don't see pins in hidden squares.
       </div>
       <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={onDelete}>
-        🗑 Remove pin
+        <Trash2Icon aria-hidden="true" className="j-ico" /> Remove pin
       </button>
     </div>
   );
@@ -2515,11 +2518,11 @@ function FeatureEditor({
       <div className="flex items-center gap-2">
         <b className="flex-1 truncate">{FEATURE_LABEL[feature.kind]}</b>
         <button
-          className="j-btn j-btn-ghost !py-0 !px-2 text-xs"
+          className="j-btn j-btn-ghost !py-0 !px-2 text-xs j-icon-btn"
           onClick={onClose}
           aria-label="Close"
         >
-          ✕
+          <XIcon aria-hidden="true" className="j-ico" />
         </button>
       </div>
       {feature.kind === "wall" && (
@@ -2614,7 +2617,7 @@ function FeatureEditor({
         />
       </label>
       <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={onDelete}>
-        🗑 Remove
+        <Trash2Icon aria-hidden="true" className="j-ico" /> Remove
       </button>
     </div>
   );

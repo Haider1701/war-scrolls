@@ -5,6 +5,8 @@ import { MENU_PAGES, type MenuPageId } from "@/lib/menuPages";
 import { openSide } from "@/lib/side";
 import { replayTours } from "@/lib/tour";
 import { MenuDrawer } from "./MenuDrawer";
+import { CastleIcon, CircleHelpIcon, DoorOpenIcon } from "lucide-react";
+import { Glyph } from "@/components/ui/Glyph";
 
 /**
  * The ☰ menu: only a list of page titles. Each title opens its own full page
@@ -49,7 +51,7 @@ export function JournalMenu({
               className="j-menu-item"
               onClick={() => { close(); openSide("dm"); }}
             >
-              <span><span aria-hidden="true">🏰 </span>Dungeon Master Dashboard</span>
+              <span><span aria-hidden="true"><CastleIcon aria-hidden="true" className="j-ico" /> </span>Dungeon Master Dashboard</span>
               {isDm && !!dmBadge && <span className="j-menu-count">{dmBadge}</span>}
             </button>
             {MENU_PAGES.map((p) => (
@@ -59,18 +61,18 @@ export function JournalMenu({
                 aria-current={currentPage === p.id ? "page" : undefined}
                 onClick={() => go(p.id)}
               >
-                <span><span aria-hidden="true">{p.icon} </span>{p.title}</span>
+                <span><span aria-hidden="true"><Glyph g={p.icon} /> </span>{p.title}</span>
                 {p.id === "notifications" && pending > 0 && <span className="j-menu-count">{pending}</span>}
               </button>
             ))}
             <button className="j-menu-item" onClick={() => { close(); replayTours(); }}>
-              <span><span aria-hidden="true">❔ </span>Quick Tour</span>
+              <span><span aria-hidden="true"><CircleHelpIcon aria-hidden="true" className="j-ico" /> </span>Quick Tour</span>
             </button>
           </nav>
           <div className="border-t border-[rgba(255,106,0,0.2)] my-4" />
           <nav className="j-nav-group" aria-label="Account">
             <button className="j-menu-item" onClick={onSignOut}>
-              <span><span aria-hidden="true">🚪 </span>Sign Out</span>
+              <span><span aria-hidden="true"><DoorOpenIcon aria-hidden="true" className="j-ico" /> </span>Sign Out</span>
             </button>
           </nav>
           </>

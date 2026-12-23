@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { NPC } from "@/lib/types";
+import { XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -192,7 +193,7 @@ export function RelationshipWeb({ characterId, npcs, rels }: {
               <circle r="38" fill="rgba(255,106,0,0.15)" stroke="var(--color-flame)" strokeWidth={3} />
               {me?.image_url
                 ? <image href={me.image_url} x={-34} y={-34} width={68} height={68} clipPath="url(#me-clip)" preserveAspectRatio="xMidYMid slice" />
-                : <text textAnchor="middle" dominantBaseline="central" fontSize="30">⚔️</text>}
+                : <text textAnchor="middle" dominantBaseline="central" fontSize="30"></text>}
               <text y="56" textAnchor="middle" fontSize="14" fill="var(--color-flame)" style={{ fontFamily: "var(--font-uncial)" }}>{me?.name || "You"}</text>
             </g>
           )}
@@ -208,7 +209,7 @@ export function RelationshipWeb({ characterId, npcs, rels }: {
                 <div className="j-h text-xl">{selected.name}</div>
                 <div className="italic text-sm text-[var(--color-muted)]">{selected.role}</div>
               </div>
-              <button onClick={() => setSelected(null)} aria-label="Close">✕</button>
+              <button onClick={() => setSelected(null)} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button>
             </div>
             <div className="flex gap-2 mt-2">
               <span className={`text-[10px] uppercase tracking-widest px-2 py-0.5 rounded disposition-${selected.disposition}`}>{selected.disposition}</span>
