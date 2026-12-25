@@ -3,7 +3,7 @@ import { supabase } from "@/lib/db";
 import { friendlyError } from "@/lib/friendlyError";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { clampHp, COMPANION_PRESETS, KIND_LABEL, type CompanionKind } from "@/lib/companions";
-import { BackpackIcon, PawPrintIcon, SwordsIcon, Trash2Icon, XIcon } from "lucide-react";
+import { BackpackIcon, PawPrintIcon, PlusIcon, SwordsIcon, Trash2Icon, XIcon } from "lucide-react";
 import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
@@ -39,7 +39,7 @@ export function CompanionsTab({ characterId, readOnly }: { characterId: string; 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><PawPrintIcon aria-hidden="true" className="j-ico" /> Companions & Mounts</h3><p className="text-xs text-[var(--color-muted)]">Your horse, familiar, pet or hireling, with their own hit points. Your DM sees them when you share your sheet.</p></div>
-      {!readOnly && <button className="j-btn" onClick={() => setAdding(true)}>＋ Add</button>}
+      {!readOnly && <button className="j-btn" onClick={() => setAdding(true)}><PlusIcon aria-hidden="true" className="j-ico" /> Add</button>}
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {rows.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">No companions yet. Add a horse, a familiar or a loyal hound.</div> :

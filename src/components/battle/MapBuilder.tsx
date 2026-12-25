@@ -50,7 +50,7 @@ import {
   type ObjectCategory,
   type ObjectDef,
 } from "@/lib/mapObjects";
-import { ArrowDownIcon, ArrowUpIcon, EyeIcon, EyeOffIcon, ImageIcon, MapIcon, PencilIcon, PlayIcon, SaveIcon, SwordsIcon, Trash2Icon, WrenchIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, EyeIcon, EyeOffIcon, ImageIcon, MapIcon, PencilIcon, PlayIcon, PlusIcon, RotateCwIcon, SaveIcon, SwordsIcon, Trash2Icon, WrenchIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 type Props = {
@@ -181,7 +181,6 @@ export function MapBuilder({ campaignId, onUseInGame }: Props) {
   );
 }
 
-export default MapBuilder;
 
 // ---------------------------------------------------------------- saved maps
 
@@ -262,7 +261,7 @@ function MapList(props: {
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="j-h text-xl mr-auto"><WrenchIcon aria-hidden="true" className="j-ico" /> Map Builder</h2>
         <button className="j-btn !py-1 !px-3 text-sm" onClick={() => setShowNew((v) => !v)}>
-          ＋ Build a new map
+          <PlusIcon aria-hidden="true" className="j-ico" /> Build a new map
         </button>
         <button
           className="j-btn j-btn-ghost !py-1 !px-3 text-sm"
@@ -1032,7 +1031,7 @@ function Editor({
       <div className="j-card space-y-2 text-sm">
         <div>{map.name} is an uploaded picture, so it can't be edited square by square.</div>
         <button className="j-btn !py-1 text-sm" onClick={() => onClose(null)}>
-          ← All maps
+          <ArrowLeftIcon aria-hidden="true" className="j-ico" /> All maps
         </button>
       </div>
     );
@@ -1041,7 +1040,7 @@ function Editor({
     <div className="space-y-2 mb-builder">
       <div className="flex flex-wrap items-center gap-2">
         <button className="j-btn j-btn-ghost !py-1 !px-2 text-sm" onClick={close}>
-          ← All maps
+          <ArrowLeftIcon aria-hidden="true" className="j-ico" /> All maps
         </button>
         <h2 className="j-h text-lg mr-auto truncate min-w-0">
           {world ? <MapIcon aria-hidden="true" className="j-ico" /> : <SwordsIcon aria-hidden="true" className="j-ico" />} {map.name}
@@ -1120,7 +1119,7 @@ function Editor({
             aria-label="Zoom in"
             onClick={() => setZoom((z) => Math.min(3, +(z + 0.2).toFixed(1)))}
           >
-            ＋
+            <PlusIcon aria-hidden="true" className="j-ico" />
           </button>
         </span>
       </div>
@@ -1174,7 +1173,7 @@ function Editor({
                   className="j-chip !px-2 !py-1 text-xs"
                   onClick={() => change({ rot: sel.rot + 90 })}
                 >
-                  ⟳ Turn
+                  <RotateCwIcon aria-hidden="true" className="j-ico" /> Turn
                 </button>
                 <button className="j-chip !px-2 !py-1 text-xs" onClick={duplicate}>
                   ⧉ Copy
@@ -1450,7 +1449,7 @@ function Stepper({
           disabled={value >= MAX_OBJECT_SIDE}
           onClick={() => onChange(value + 1)}
         >
-          ＋
+          <PlusIcon aria-hidden="true" className="j-ico" />
         </button>
       </div>
     </div>

@@ -8,7 +8,7 @@ import { DmLockBadge, PlayerPuzzleBox, PuzzleFields, saveLock, useDmLocks, usePl
 import { EMPTY_PUZZLE, parseAnswers, puzzleProblem, type PuzzleDraft } from "@/lib/puzzle";
 import * as accountStorage from "@/lib/accountStorage";
 import { distinctNames } from "@/lib/names";
-import { CircleCheckIcon, LockIcon, MailIcon, SparklesIcon, XIcon } from "lucide-react";
+import { CircleCheckIcon, LockIcon, MailIcon, PlusIcon, SparklesIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 type Handout = { id: string; campaign_id: string; title: string; handout_type: "letter" | "riddle" | "image" | "map" | "note"; content: string | null; image_url: string | null; is_revealed: boolean; revealed_at: string | null; created_at: string; recipient_ids?: string[] | null; signed_url?: string };
@@ -101,7 +101,7 @@ export function DmHandoutPanel({ campaignId, members = [] }: { campaignId: strin
     if (deleteError) setError(deleteError.message); else void load();
   }
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-center gap-3"><div className="flex-1"><h3 className="j-h text-xl"><MailIcon aria-hidden="true" className="j-ico" /> Handouts</h3><p className="text-xs text-[var(--color-muted)]">Keep a clue hidden until the right moment.</p></div><button className="j-btn" onClick={() => setEditing("new")}>＋ New Handout</button></div>
+    <div className="flex flex-wrap items-center gap-3"><div className="flex-1"><h3 className="j-h text-xl"><MailIcon aria-hidden="true" className="j-ico" /> Handouts</h3><p className="text-xs text-[var(--color-muted)]">Keep a clue hidden until the right moment.</p></div><button className="j-btn" onClick={() => setEditing("new")}><PlusIcon aria-hidden="true" className="j-ico" /> New Handout</button></div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {items.length === 0 ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No handouts yet.</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <article key={item.id} className="j-card flex min-h-44 flex-col gap-2">
       {item.signed_url && <img src={item.signed_url} alt={item.title} className="w-full max-h-40 rounded-md object-cover"/>}

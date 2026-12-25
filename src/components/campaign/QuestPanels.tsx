@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 
 import { MyQuestTracker } from "./MyQuestTracker";
-import { EyeIcon, PencilIcon, ScrollTextIcon, SquareCheckIcon, SquareIcon, Trash2Icon, XIcon } from "lucide-react";
+import { EyeIcon, PencilIcon, PlusIcon, ScrollTextIcon, SquareCheckIcon, SquareIcon, Trash2Icon, XIcon } from "lucide-react";
 import { Glyph } from "@/components/ui/Glyph";
 const db = supabase as any;
 type QuestStatus = "active" | "completed" | "failed";
@@ -68,7 +68,7 @@ export function DmQuestPanel({ campaignId }: { campaignId: string }) {
   }
 
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-center gap-3"><div className="flex-1"><h3 className="j-h text-xl"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Quest Log</h3><p className="text-xs text-[var(--color-muted)]">Campaign objectives and rewards</p></div><button className="j-btn" onClick={() => setEditing("new")}>＋ New Quest</button></div>
+    <div className="flex flex-wrap items-center gap-3"><div className="flex-1"><h3 className="j-h text-xl"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Quest Log</h3><p className="text-xs text-[var(--color-muted)]">Campaign objectives and rewards</p></div><button className="j-btn" onClick={() => setEditing("new")}><PlusIcon aria-hidden="true" className="j-ico" /> New Quest</button></div>
     {loading ? <div className="py-10 text-center text-[var(--color-muted)]"><span className="j-spinner" /> Gathering the scrolls…</div> : groups.map((group) => {
       const list = quests.filter((q) => q.status === group.status);
       return <div key={group.status} className="space-y-2"><h4 className="j-h text-base"><Glyph g={group.icon} /> {group.title} <span className="text-xs text-[var(--color-muted)]">{list.length}</span></h4>
@@ -96,7 +96,7 @@ function QuestEditor({ quest, busy, onClose, onSave }: { quest: Quest | null; bu
     <label className="block text-xs text-[var(--color-muted)]">Title<input autoFocus className="j-input mt-1" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120}/></label>
     <label className="block text-xs text-[var(--color-muted)]">Description<textarea className="j-textarea mt-1" rows={4} value={description} onChange={(e) => setDescription(e.target.value)}/></label>
     <label className="block text-xs text-[var(--color-muted)]">Reward (optional)<input className="j-input mt-1" value={reward} onChange={(e) => setReward(e.target.value)} maxLength={240}/></label>
-    <div className="space-y-2"><div className="text-xs text-[var(--color-muted)]">Objectives</div>{objectives.map((value, i) => <div key={i} className="flex gap-2"><input className="j-input" placeholder={`Objective ${i + 1}`} value={value} onChange={(e) => setObjectives((items) => items.map((x, n) => n === i ? e.target.value : x))}/><button className="j-btn j-btn-ghost" onClick={() => setObjectives((items) => items.filter((_, n) => n !== i))} aria-label="Remove objective">−</button></div>)}<button className="j-btn j-btn-ghost !py-1" onClick={() => setObjectives((x) => [...x, ""])}>＋ Objective</button></div>
+    <div className="space-y-2"><div className="text-xs text-[var(--color-muted)]">Objectives</div>{objectives.map((value, i) => <div key={i} className="flex gap-2"><input className="j-input" placeholder={`Objective ${i + 1}`} value={value} onChange={(e) => setObjectives((items) => items.map((x, n) => n === i ? e.target.value : x))}/><button className="j-btn j-btn-ghost" onClick={() => setObjectives((items) => items.filter((_, n) => n !== i))} aria-label="Remove objective">−</button></div>)}<button className="j-btn j-btn-ghost !py-1" onClick={() => setObjectives((x) => [...x, ""])}><PlusIcon aria-hidden="true" className="j-ico" /> Objective</button></div>
     <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy || !title.trim()} onClick={() => onSave({ ...(quest ? { id: quest.id } : {}), title, description, reward, objectives })}>{busy ? "Saving…" : "Save Quest"}</button></div>
   </div></div>;
 }

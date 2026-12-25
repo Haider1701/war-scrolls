@@ -10,7 +10,7 @@ import {
   type CustomMonster,
 } from "@/lib/dmToolkit";
 import { isMissingTable } from "./WhisperThread";
-import { FlaskConicalIcon, Trash2Icon, XIcon } from "lucide-react";
+import { FlaskConicalIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -238,7 +238,7 @@ export function CustomMonsterManager({
               </div>
             ))}
             <button type="button" className="j-btn min-h-[44px]" onClick={() => open("new")}>
-              ＋ New monster
+              <PlusIcon aria-hidden="true" className="j-ico" /> New monster
             </button>
           </>
         )}
@@ -292,7 +292,7 @@ export function CustomMonsterManager({
               {num("hit_points", "Hit points", 2000)}
               {num("speed", "Speed (ft.)", 300)}
             </div>
-            <div className="grid grid-cols-6 gap-1">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {ABILITY_KEYS.map((k) => (
                 <label
                   key={k}

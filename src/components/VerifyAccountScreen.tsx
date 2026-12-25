@@ -120,12 +120,12 @@ export function VerifyAccountScreen({ email, onVerified, onSignOut }: {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative">
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative">
       <Embers />
-      <form onSubmit={verify} noValidate className="j-page p-10 w-full max-w-md relative">
+      <form onSubmit={verify} noValidate className="j-page p-6 pl-8 sm:p-10 w-full max-w-md relative">
         <div className="j-spine" />
-        <div className="pl-6">
-          <h1 className="j-h text-3xl text-center mb-1">Verify your email</h1>
+        <div className="sm:pl-6">
+          <h1 className="j-h text-2xl sm:text-3xl text-center mb-1">Verify your email</h1>
           <p className="text-center text-[var(--color-muted)] italic mb-6">One step before your journal opens</p>
           <div className="j-divider-ornate">✦ ✦ ✦</div>
           <p className="text-sm text-[var(--color-muted)] mb-3">

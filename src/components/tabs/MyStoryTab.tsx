@@ -10,7 +10,7 @@ import {
 } from "@/lib/playerStory";
 import { isMissingTable } from "@/components/campaign/WhisperThread";
 import { useParty } from "@/components/campaign/RecapVotes";
-import { LinkIcon, SquareCheckIcon, SquareIcon, StarIcon, TargetIcon, XIcon } from "lucide-react";
+import { LinkIcon, PlusIcon, SquareCheckIcon, SquareIcon, StarIcon, TargetIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 import { stripEmoji } from "@/lib/glyphs";
 
@@ -266,7 +266,7 @@ export function MyStoryTab({
                         );
                       }}
                     >
-                      ＋
+                      <PlusIcon aria-hidden="true" className="j-ico" />
                     </button>
                   </div>
                   <label className="flex items-center gap-2 text-xs text-[var(--color-muted)] min-h-[44px]">
@@ -312,7 +312,7 @@ export function MyStoryTab({
               ))}
             </select>
             <button type="submit" className="j-tap j-btn" disabled={!gText.trim()}>
-              ＋ Add
+              <PlusIcon aria-hidden="true" className="j-ico" /> Add
             </button>
           </form>
         )}
@@ -393,7 +393,7 @@ export function MyStoryTab({
                         )
                       }
                     >
-                      ＋
+                      <PlusIcon aria-hidden="true" className="j-ico" />
                     </button>
                     <label className="flex items-center gap-1 min-h-[44px] ml-2">
                       <input
@@ -484,7 +484,7 @@ export function MyStoryTab({
                   Let the party and DM see this bond
                 </label>
                 <button type="submit" className="j-tap j-btn" disabled={!bTarget && !bName.trim()}>
-                  ＋ Add bond
+                  <PlusIcon aria-hidden="true" className="j-ico" /> Add bond
                 </button>
               </form>
             )}

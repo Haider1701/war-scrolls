@@ -259,12 +259,12 @@ export function AuthScreen({ initialMode = "in", onBack, fromGuest = false }: {
     : source === "own" ? "Save New Password" : "Check Code";
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative">
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative">
       <Embers />
-      <form onSubmit={submit} noValidate className="j-page p-10 w-full max-w-md relative">
+      <form onSubmit={submit} noValidate className="j-page p-6 pl-8 sm:p-10 w-full max-w-md relative">
         <div className="j-spine" />
-        <div className="pl-6">
-          <h1 className={`j-h ${isCodeStep ? "text-3xl" : "text-4xl"} text-center mb-1`}>{title}</h1>
+        <div className="sm:pl-6">
+          <h1 className={`j-h ${isCodeStep ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"} text-center mb-1`}>{title}</h1>
           <p className="text-center text-[var(--color-muted)] italic mb-6">{subtitle}</p>
           <div className="j-divider-ornate">✦ ✦ ✦</div>
           {fromGuest && !isCodeStep && (
@@ -393,12 +393,12 @@ export function NewPasswordScreen({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative">
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative">
       <Embers />
-      <form onSubmit={submit} noValidate className="j-page p-10 w-full max-w-md relative">
+      <form onSubmit={submit} noValidate className="j-page p-6 pl-8 sm:p-10 w-full max-w-md relative">
         <div className="j-spine" />
-        <div className="pl-6">
-          <h1 className="j-h text-3xl text-center mb-1">Choose a new password</h1>
+        <div className="sm:pl-6">
+          <h1 className="j-h text-2xl sm:text-3xl text-center mb-1">Choose a new password</h1>
           <p className="text-center text-[var(--color-muted)] italic mb-6">Your email is confirmed. Pick a new password.</p>
           <label className="block mb-3">
             <span className="text-sm text-[var(--color-muted)] block mb-1">New password</span>

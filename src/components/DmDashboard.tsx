@@ -47,7 +47,7 @@ import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 import { lazyNamed } from "@/lib/lazyNamed";
 import { PageSidebar } from "@/components/nav/PageSidebar";
 import { groupTabs, navOrder, saveNavLayout, useNavLayout } from "@/lib/navLayout";
-import { ArrowLeftIcon, ArrowUpIcon, CastleIcon, CheckIcon, CircleCheckIcon, CircleHelpIcon, CircleXIcon, ClipboardIcon, DoorOpenIcon, DramaIcon, EyeIcon, HandshakeIcon, HourglassIcon, KeyIcon, LinkIcon, LockIcon, MailIcon, PencilIcon, SearchIcon, ShieldIcon, SparklesIcon, SwordIcon, SwordsIcon, UserIcon, UsersIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowUpIcon, CastleIcon, CheckIcon, CircleCheckIcon, CircleHelpIcon, CircleXIcon, ClipboardIcon, DoorOpenIcon, DramaIcon, EyeIcon, HandshakeIcon, HourglassIcon, KeyIcon, LinkIcon, LockIcon, MailIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, ShieldIcon, SparklesIcon, SwordIcon, SwordsIcon, UserIcon, UsersIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 /** How the sidebar groups a campaign's sections (tablets and laptops). */
@@ -465,7 +465,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
         <FirstRunTour kind="dm" />
         {/* Top nav */}
         <header
-          className="flex items-center justify-between px-4 md:px-6 py-3 border-b"
+          className="flex items-center justify-between gap-2 px-3 sm:px-4 md:px-6 py-3 border-b"
           style={{
             background: "linear-gradient(180deg, rgba(20,15,10,0.9), rgba(10,8,6,0.9))",
             borderColor: "rgba(255,106,0,0.25)",
@@ -475,7 +475,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
           <div className="flex items-center gap-3 min-w-0">
             <span className="text-2xl"><CastleIcon aria-hidden="true" className="j-ico" /></span>
             <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Dungeon Master Mode</div>
+              <div className="hidden sm:block text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Dungeon Master Mode</div>
               <h2 className="j-h text-lg md:text-xl truncate">DM Dashboard</h2>
             </div>
           </div>
@@ -507,7 +507,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                     <span><span aria-hidden="true"><DramaIcon aria-hidden="true" className="j-ico" /> </span>Player Journal</span>
                   </button>
                   <button className="j-menu-item" onClick={() => { close(); openNewCampaign(); }}>
-                    <span><span aria-hidden="true">＋ </span>New Campaign</span>
+                    <span><span aria-hidden="true"><PlusIcon aria-hidden="true" className="j-ico" /> </span>New Campaign</span>
                   </button>
                   <button className="j-menu-item" onClick={() => { close(); openCampaign(null); setNewCampaignOpen(false); setCodeOpen(true); }}>
                     <span><span aria-hidden="true"><KeyIcon aria-hidden="true" className="j-ico" /> </span>Co-DM or watch code</span>
@@ -528,7 +528,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                         </button>
                       ))}
                       <button className="j-menu-item" onClick={() => { close(); openCampaign(null); }}>
-                        <span><span aria-hidden="true">← </span>All campaigns</span>
+                        <span><span aria-hidden="true"><ArrowLeftIcon aria-hidden="true" className="j-ico" /> </span>All campaigns</span>
                       </button>
                     </nav>
                   </>
@@ -577,7 +577,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
           >
             <div className="p-3">
               <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] px-2 mb-2">Campaigns</div>
-              <button className="j-btn w-full mb-3" onClick={openNewCampaign}>＋ New Campaign</button>
+              <button className="j-btn w-full mb-3" onClick={openNewCampaign}><PlusIcon aria-hidden="true" className="j-ico" /> New Campaign</button>
               <div className="mb-3"><GmNotifications userId={userId} /></div>
               {loading && <div className="text-[var(--color-muted)] italic text-sm px-2">Gathering scrolls…</div>}
               {!loading && rows.length === 0 && (
@@ -659,7 +659,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
               header={
                 <div className="min-w-0">
                   <button type="button" className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] hover:text-[var(--color-flame)]" onClick={() => openCampaign(null)}>
-                    ← All campaigns
+                    <ArrowLeftIcon aria-hidden="true" className="j-ico" /> All campaigns
                   </button>
                   <div className="j-glow-text text-sm truncate" style={{ fontFamily: "var(--font-uncial)" }} title={selected.campaign.name}>{selected.campaign.name}</div>
                 </div>
@@ -737,14 +737,14 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                   className="md:hidden j-btn j-btn-ghost !py-1 !px-3 text-xs"
                   onClick={() => openCampaign(null)}
                 >
-                  ← Campaigns
+                  <ArrowLeftIcon aria-hidden="true" className="j-ico" /> Campaigns
                 </button>
 
                 {/* Campaign header */}
                  <div className="flex items-start gap-3 flex-wrap">
                    <div className="min-w-0 flex-1">
                    <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Campaign</div>
-                   <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1>{!selected.isOwner && <span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(120,170,255,.4)] text-[rgb(150,190,255)]" title="You help run this campaign"><HandshakeIcon aria-hidden="true" className="j-ico" /> Co-DM</span>}<span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]">● Active</span></div>
+                   <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1>{!selected.isOwner && <span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(120,170,255,.4)] text-[rgb(150,190,255)]" title="You help run this campaign"><HandshakeIcon aria-hidden="true" className="j-ico" /> Co-DM</span>}<span className="inline-flex items-center gap-1.5 text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />Active</span></div>
                   <div className="mt-2"><DmLiveButton campaignId={selected.campaign.id} onOpen={() => { if (allowForGuest("chat")) setLiveFor(selected.campaign.id); }} /></div>
                   {selected.campaign.description && (
                     <p className="text-sm text-[var(--color-muted)] italic mt-1">{selected.campaign.description}</p>
@@ -762,7 +762,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                     </button>
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => { if (allowForGuest("join")) copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`); }}><LinkIcon aria-hidden="true" className="j-ico" /> Invite Link</button>
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)"><SearchIcon aria-hidden="true" className="j-ico" /> Search</button>
-                     {selected.isOwner && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={regenerateCode}>⟳ Regenerate</button>}
+                     {selected.isOwner && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={regenerateCode}><RotateCwIcon aria-hidden="true" className="j-ico" /> Regenerate</button>}
                   </div>
                    </div>
                 </div>
@@ -1126,7 +1126,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
   return (
     <div className="fixed inset-0 z-[100] bg-black/70 flex items-start md:items-center justify-center p-2 md:p-6 overflow-y-auto j-fade" onClick={onClose}>
       <div
-        className="j-page w-full max-w-3xl p-5 md:p-8 pl-10 md:pl-14 relative my-4"
+        className="j-page w-full max-w-3xl p-5 md:p-8 pl-8 sm:pl-10 md:pl-14 relative my-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="j-spine" />
@@ -1168,7 +1168,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
         {abils && (
           <div className="mt-4">
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Abilities</div>
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {abilRow.map(({ key, label }) => {
                 const score = (abils as any)[key] as number;
                 return (

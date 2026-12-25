@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { isMissingTable } from "./WhisperThread";
-import { NotebookPenIcon, PinIcon, XIcon } from "lucide-react";
+import { NotebookPenIcon, PinIcon, PlusIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -132,7 +132,7 @@ export function PartyNotes({
           aria-label="Search notes"
         />
         <button type="button" className="j-tap j-btn" onClick={() => open("new")}>
-          ＋ New note
+          <PlusIcon aria-hidden="true" className="j-ico" /> New note
         </button>
       </div>
       <p className="text-xs text-[var(--color-muted)]">

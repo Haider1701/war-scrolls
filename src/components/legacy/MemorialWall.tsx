@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { friendlyError } from "@/lib/friendlyError";
 import { isNotSetUp } from "@/lib/dbReady";
-import { FlameKindlingIcon, HouseIcon, LandmarkIcon, Trash2Icon } from "lucide-react";
+import { FlameKindlingIcon, HouseIcon, LandmarkIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
 const db = supabase as any;
 type Memorial = { id: string; campaign_id: string; character_id: string | null; name: string; title: string | null; image_url: string | null; fate: "retired" | "fallen"; epitaph: string | null; player_name: string | null; created_at: string };
@@ -39,7 +39,7 @@ export function MemorialWall({ campaignId, isDm }: { campaignId: string; isDm?: 
   if (rows === null) return null;
   if (rows.length === 0 && !isDm) return null;
   return <section className="space-y-3 mt-6">
-    <div className="flex items-center gap-2"><h3 className="j-h text-xl flex-1"><LandmarkIcon aria-hidden="true" className="j-ico" /> Hall of Fame</h3>{isDm && <button className="j-btn j-btn-ghost" onClick={() => setAdding((v) => !v)}>{adding ? "Close" : "＋ Honor an NPC"}</button>}</div>
+    <div className="flex items-center gap-2"><h3 className="j-h text-xl flex-1"><LandmarkIcon aria-hidden="true" className="j-ico" /> Hall of Fame</h3>{isDm && <button className="j-btn j-btn-ghost" onClick={() => setAdding((v) => !v)}>{adding ? "Close" : <><PlusIcon aria-hidden="true" className="j-ico" /> Honor an NPC</>}</button>}</div>
     {rows.length === 0 && <p className="text-sm italic text-[var(--color-muted)]">No one here yet. When a player retires a hero or marks them fallen, they appear here for the whole party.</p>}
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {adding && <div className="j-card space-y-2">

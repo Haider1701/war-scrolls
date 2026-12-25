@@ -151,7 +151,3 @@ export const SKILL_HELP: Record<string, string> = {
   Stealth: "Moving quietly and hiding.",
   Survival: "Tracking, hunting, finding your way in the wild.",
 };
-
-export function helpFor(key: HelpKey): HelpEntry {
-  return FIELD_HELP[key];
-}

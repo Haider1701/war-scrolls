@@ -25,7 +25,7 @@ import {
   type DistanceRule,
   type Pt,
 } from "@/lib/battleMap";
-import { EyeIcon, FootprintsIcon, LockIcon, MapIcon, MapPinIcon, MaximizeIcon, TriangleAlertIcon } from "lucide-react";
+import { EyeIcon, FootprintsIcon, LockIcon, MapIcon, MapPinIcon, MaximizeIcon, PlusIcon, RotateCwIcon, TriangleAlertIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 export type BoardTool =
@@ -741,7 +741,7 @@ export function BattleBoard(props: Props) {
                   onRetry();
                 }}
               >
-                ⟳ Try again
+                <RotateCwIcon aria-hidden="true" className="j-ico" /> Try again
               </button>
             )}
           </div>
@@ -1490,7 +1490,7 @@ export function BattleBoard(props: Props) {
             }}
             aria-label="Zoom in"
           >
-            ＋
+            <PlusIcon aria-hidden="true" className="j-ico" />
           </button>
           <button
             className="j-map-tool"

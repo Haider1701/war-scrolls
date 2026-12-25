@@ -29,7 +29,7 @@ import {
 import { RollDetail } from "@/components/RollDetail";
 import { STANDARD_ARRAY } from "@/lib/characterRules";
 import { ScoreInput } from "./ScoreInput";
-import { BackpackIcon, CastleIcon, CheckIcon, CoinsIcon, CompassIcon, DoorOpenIcon, DramaIcon, FolderOpenIcon, ImageIcon, ScrollTextIcon, ShieldIcon, SparklesIcon, SwordsIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, BackpackIcon, CastleIcon, CheckIcon, CoinsIcon, CompassIcon, DoorOpenIcon, DramaIcon, FolderOpenIcon, ImageIcon, ScrollTextIcon, ShieldIcon, SparklesIcon, SwordsIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -297,28 +297,28 @@ export function CreateWizard({
   if (!type) {
     return (
       <PageTurn pageKey={pageKey} direction={pageDir} resetScroll>
-      <div className="min-h-screen flex items-center justify-center p-6 relative">
+      <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative">
         <Embers />
-        <div className="j-page p-8 md:p-10 w-full max-w-2xl relative">
+        <div className="j-page p-5 pl-8 sm:p-8 md:p-10 w-full max-w-2xl relative">
           <div className="j-spine" />
-          <div className="pl-6">
+          <div className="sm:pl-6">
             <div className="flex items-center mb-4">
-              {onCancel && <button className="j-btn j-btn-ghost" onClick={onCancel}>← Back</button>}
+              {onCancel && <button className="j-btn j-btn-ghost" onClick={onCancel}><ArrowLeftIcon aria-hidden="true" className="j-ico" /> Back</button>}
               <div className="flex-1" />
             </div>
-            <h1 className="j-h text-3xl text-center mb-2">What shall be forged?</h1>
+            <h1 className="j-h text-2xl sm:text-3xl text-center mb-2">What shall be forged?</h1>
             <p className="text-center text-[var(--color-muted)] italic mb-6">Choose the kind of soul you are binding into the codex.</p>
             <div className="grid sm:grid-cols-2 gap-4">
-              <button data-tour="pick-character" className="j-card text-left hover:shadow-[0_0_24px_-4px_var(--color-ember)] hover:border-[var(--color-ember)] transition group p-6"
+              <button data-tour="pick-character" className="j-card text-left hover:shadow-[0_0_24px_-4px_var(--color-ember)] hover:border-[var(--color-ember)] transition group p-5 sm:p-6"
                 onClick={() => setType("player")}>
-                <div className="text-5xl mb-3"><SwordsIcon aria-hidden="true" className="j-ico" /></div>
-                <div className="j-h text-2xl mb-1">Player Character</div>
+                <div className="text-4xl sm:text-5xl mb-3"><SwordsIcon aria-hidden="true" className="j-ico" /></div>
+                <div className="j-h text-xl sm:text-2xl mb-1">Player Character</div>
                 <p className="text-sm text-[var(--color-muted)]">Full journal — stats, spells, sessions, gear, and notes. Up to {MAX_PLAYERS}.</p>
               </button>
-              <button className="j-card text-left hover:shadow-[0_0_24px_-4px_var(--color-ember)] hover:border-[var(--color-ember)] transition group p-6"
+              <button className="j-card text-left hover:shadow-[0_0_24px_-4px_var(--color-ember)] hover:border-[var(--color-ember)] transition group p-5 sm:p-6"
                 onClick={() => setType("npc")}>
-                <div className="text-5xl mb-3"><DramaIcon aria-hidden="true" className="j-ico" /></div>
-                <div className="j-h text-2xl mb-1">NPC</div>
+                <div className="text-4xl sm:text-5xl mb-3"><DramaIcon aria-hidden="true" className="j-ico" /></div>
+                <div className="j-h text-xl sm:text-2xl mb-1">NPC</div>
                 <p className="text-sm text-[var(--color-muted)]">A single page — bio, disposition, key stats, and roleplay notes. Up to {MAX_NPCS}.</p>
               </button>
             </div>
@@ -370,19 +370,19 @@ export function CreateWizard({
 
   return (
     <PageTurn pageKey={pageKey} direction={pageDir} resetScroll>
-    <div className="min-h-screen flex items-center justify-center p-6 relative">
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative">
       <Embers />
-      <div className="j-page p-6 md:p-10 w-full max-w-2xl relative">
+      <div className="j-page p-5 pl-8 sm:p-6 md:p-10 w-full max-w-2xl relative">
         <div className="j-spine" />
-        <div className="pl-6">
+        <div className="sm:pl-6">
           <div className="flex items-center mb-2 gap-2">
-            <button className="j-btn j-btn-ghost" onClick={goBack}>← Back</button>
+            <button className="j-btn j-btn-ghost" onClick={goBack}><ArrowLeftIcon aria-hidden="true" className="j-ico" /> Back</button>
             <div className="flex-1" />
             <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--color-muted)] text-[var(--color-muted)]">
               {isNpc ? "NPC" : "Player"}
             </span>
           </div>
-          <h1 className="j-h text-3xl text-center">{heading}</h1>
+          <h1 className="j-h text-2xl sm:text-3xl text-center">{heading}</h1>
           {subheading && <p className="text-center text-[var(--color-muted)] italic mb-4">{subheading}</p>}
           <div className="j-divider-ornate">✦</div>
 
@@ -678,9 +678,9 @@ export function CreateWizard({
 
           {stepIdx >= 0 && (
             <div className="flex justify-between mt-8">
-              <button className="j-btn j-btn-ghost" onClick={goBack}>← Back</button>
+              <button className="j-btn j-btn-ghost" onClick={goBack}><ArrowLeftIcon aria-hidden="true" className="j-ico" /> Back</button>
               {stepIdx < lastStep - 1 ? (
-                <button className="j-btn" disabled={page === "basics" && !name.trim()} onClick={goNext}>Next →</button>
+                <button className="j-btn" disabled={page === "basics" && !name.trim()} onClick={goNext}>Next <ArrowRightIcon aria-hidden="true" className="j-ico" /></button>
               ) : (
                 <button className="j-btn" disabled={saving || !name.trim()} onClick={save}>
                   {saving ? <span className="inline-flex items-center gap-2"><span className="j-spinner" /> Forging…</span> : "Create Character"}

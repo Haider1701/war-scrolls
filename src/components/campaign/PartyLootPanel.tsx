@@ -6,7 +6,7 @@ import { friendlyError } from "@/lib/friendlyError";
 import { distinctNames } from "@/lib/names";
 import { useCampaignNames } from "./SessionScheduler";
 import { LootRollerDialog } from "./LootRollerDialog";
-import { CoinsIcon, DicesIcon, ScrollTextIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CoinsIcon, DicesIcon, PlusIcon, ScrollTextIcon, Trash2Icon, XIcon } from "lucide-react";
 import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
@@ -96,7 +96,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><CoinsIcon aria-hidden="true" className="j-ico" /> {campaignName ? `${campaignName}: ` : ""}Party Loot</h3><p className="text-xs text-[var(--color-muted)]">One stash for the whole party. Everyone can add, take and share. Every change is logged.</p></div>
       {isDm && <button className="j-btn j-btn-ghost" onClick={() => setRolling(true)}><DicesIcon aria-hidden="true" className="j-ico" /> Roll loot</button>}
-      <button className="j-btn" onClick={() => setAdding(true)}>＋ Add loot</button>
+      <button className="j-btn" onClick={() => setAdding(true)}><PlusIcon aria-hidden="true" className="j-ico" /> Add loot</button>
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {purse && <PurseCard purse={purse} partySize={party.length} onSave={savePurse} />}
@@ -112,7 +112,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
         </div>
         <div className="flex items-center gap-1">
           <button className="j-btn j-btn-ghost !py-1 !px-2" aria-label={`One fewer ${item.name}`} onClick={() => void changeQty(item, -1)} disabled={item.quantity <= 0}>−</button>
-          <button className="j-btn j-btn-ghost !py-1 !px-2" aria-label={`One more ${item.name}`} onClick={() => void changeQty(item, 1)}>＋</button>
+          <button className="j-btn j-btn-ghost !py-1 !px-2" aria-label={`One more ${item.name}`} onClick={() => void changeQty(item, 1)}><PlusIcon aria-hidden="true" className="j-ico" /></button>
         </div>
         <select className="j-input !w-auto !py-1 text-xs" aria-label={`Who has ${item.name}`} value={item.holder_character_id ?? ""} onChange={(e) => void giveTo(item, e.target.value)}>
           <option value="">Party stash</option>
@@ -145,7 +145,7 @@ function PurseCard({ purse, partySize, onSave }: { purse: Coins; partySize: numb
     <div className="flex flex-wrap items-baseline gap-2"><span className="j-h text-lg"><CoinsIcon aria-hidden="true" className="j-ico" /> Party purse</span><span className="j-glow-text">{formatCoins(purse)}</span><span className="text-xs text-[var(--color-muted)]">({purseInGp(purse)} gp in all)</span></div>
     <div className="flex flex-wrap items-end gap-2">
       {COIN_KEYS.map((k) => <label key={k} className="text-[10px] uppercase text-[var(--color-muted)]">{k}<input inputMode="numeric" className="j-input !w-16 !py-1 mt-0.5" value={delta[k]} onChange={(e) => setDelta((x) => ({ ...x, [k]: e.target.value.replace(/[^\d]/g, "").slice(0, 9) }))} /></label>)}
-      <button className="j-btn !py-1 text-xs" disabled={!any} onClick={() => apply(1)}>＋ Add</button>
+      <button className="j-btn !py-1 text-xs" disabled={!any} onClick={() => apply(1)}><PlusIcon aria-hidden="true" className="j-ico" /> Add</button>
       <button className="j-btn j-btn-ghost !py-1 text-xs" disabled={!any} onClick={() => apply(-1)}>− Spend</button>
     </div>
     {msg && <div className="text-xs text-[var(--color-blood)]" role="alert">{msg}</div>}

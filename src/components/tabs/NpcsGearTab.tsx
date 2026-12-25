@@ -3,7 +3,7 @@ import { supabase } from "@/lib/db";
 import type { Currency, Equipment, NPC, Session } from "@/lib/types";
 import { MAX_ATTUNED, RARITIES, attunedCount, canAttune, carryingCapacity, loadLevel, totalWeight } from "@/lib/inventory";
 import { RelationshipWeb, REL_TYPES, REL_COLOR, type RelType } from "../RelationshipWeb";
-import { BackpackIcon, BugIcon, ClipboardIcon, CoinsIcon, PlusIcon, ScaleIcon, SparklesIcon, UsersIcon, XIcon } from "lucide-react";
+import { BackpackIcon, BugIcon, ChevronDownIcon, ChevronRightIcon, ClipboardIcon, CoinsIcon, PlusIcon, ScaleIcon, SparklesIcon, UsersIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -212,7 +212,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
                     onClick={() => setOpenGroups({ ...openGroups, [key]: !open })}
                   >
                     <span className="j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>
-                      {open ? "▾" : "▸"} <GlyphLabel text={g.label} />
+                      {open ? <ChevronDownIcon aria-hidden="true" className="j-ico" /> : <ChevronRightIcon aria-hidden="true" className="j-ico" />} <GlyphLabel text={g.label} />
                     </span>
                     <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">
                       {g.items.length} {g.items.length === 1 ? "soul" : "souls"}

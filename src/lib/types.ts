@@ -169,8 +169,6 @@ export type Traits = {
 
 export type FreeNotes = { id?: string; character_id: string; content: string };
 
-export type UserProfile = { user_id: string; display_name: string };
-
 export type Campaign = {
   id: string;
   dm_user_id: string;

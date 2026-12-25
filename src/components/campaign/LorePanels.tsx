@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { supabase } from "@/lib/db";
 import { backlinks, buildLoreGraph, layoutCircle } from "@/lib/loreGraph";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
-import { BookOpenIcon, BugIcon, EyeIcon, LibraryIcon, LockIcon, XIcon } from "lucide-react";
+import { BookOpenIcon, BugIcon, EyeIcon, LibraryIcon, LockIcon, PlusIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -58,7 +58,7 @@ export function DmLorePanel({ campaignId }: { campaignId: string }) {
   const titles = useMemo(() => pages.map((p) => p.title), [pages]);
   const [showMap, setShowMap] = useState(false);
   return <section className="space-y-3">
-    <div className="flex flex-wrap items-center gap-3"><div className="flex-1"><h3 className="j-h text-xl"><LibraryIcon aria-hidden="true" className="j-ico" /> Lore</h3><p className="text-xs text-[var(--color-muted)]">A wiki for your world: places, people, factions. Link pages with [[Page Title]].</p></div><button className={`j-btn ${showMap ? "" : "j-btn-ghost"}`} aria-pressed={showMap} onClick={() => setShowMap((v) => !v)}><BugIcon aria-hidden="true" className="j-ico" /> Who's connected</button><button className="j-btn" onClick={() => setEditing("new")}>＋ New Page</button></div>
+    <div className="flex flex-wrap items-center gap-3"><div className="flex-1"><h3 className="j-h text-xl"><LibraryIcon aria-hidden="true" className="j-ico" /> Lore</h3><p className="text-xs text-[var(--color-muted)]">A wiki for your world: places, people, factions. Link pages with [[Page Title]].</p></div><button className={`j-btn ${showMap ? "" : "j-btn-ghost"}`} aria-pressed={showMap} onClick={() => setShowMap((v) => !v)}><BugIcon aria-hidden="true" className="j-ico" /> Who's connected</button><button className="j-btn" onClick={() => setEditing("new")}><PlusIcon aria-hidden="true" className="j-ico" /> New Page</button></div>
     {showMap && <LoreMap pages={pages} selectedId={selectedId} onOpen={(id) => { setSelectedId(id); setShowMap(false); }} showHidden/>}
     {error && <div role="alert" className="j-affliction text-sm">{error}</div>}
     <div className="grid min-h-[28rem] gap-3 lg:grid-cols-[minmax(210px,.72fr)_minmax(0,2fr)]">

@@ -14,7 +14,7 @@ import {
   tickRound,
   type ConditionTimers,
 } from "@/lib/playerStory";
-import { MoonIcon, SkipForwardIcon, TimerIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, MoonIcon, SkipForwardIcon, TimerIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -349,7 +349,7 @@ export function TablePlayExtras({
           <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">
             <MoonIcon aria-hidden="true" className="j-ico" /> Long rest
           </span>
-          <span className="text-sm">{restOpen ? "▴" : "▾"}</span>
+          <span className="text-sm">{restOpen ? <ChevronUpIcon aria-hidden="true" className="j-ico" /> : <ChevronDownIcon aria-hidden="true" className="j-ico" />}</span>
         </button>
         {restOpen && (
           <div className="space-y-3">

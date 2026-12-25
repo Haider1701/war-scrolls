@@ -150,14 +150,14 @@ export function PartyDashboard({ campaignId, userId, isDm, onGrantLevelUp, onVie
       {shortRest && <ShortRestModal rows={rows} onClose={() => setShortRest(false)} onApply={patch} />}
       {passives && (
         <Modal onClose={() => setPassives(false)} title="Passive Checks">
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead><tr className="text-[10px] uppercase text-[var(--color-muted)] text-left"><th className="py-1">Name</th><th>Perception</th><th>Investigation</th><th>Insight</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.membership_id} className="border-t border-[rgba(255,106,0,.15)]">
                 <td className="py-1.5">{r.name}</td><td>{r.passive_perception}</td><td>{r.passive_investigation}</td><td>{r.passive_insight}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         </Modal>
       )}
     </section>

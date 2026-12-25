@@ -3,7 +3,7 @@ import { supabase } from "@/lib/db";
 import { formatCoins, purseInGp, type Coins } from "@/lib/loot";
 import { rollLoot, TIER_LABELS, type LootKind, type RolledLoot } from "@/lib/lootRoller";
 import { friendlyError } from "@/lib/friendlyError";
-import { CoinsIcon, DicesIcon, XIcon } from "lucide-react";
+import { CoinsIcon, DicesIcon, RotateCwIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -52,7 +52,7 @@ export function LootRollerDialog({ campaignId, userId, onAddCoins, onClose, onAd
         <label className="text-xs text-[var(--color-muted)]">Kind<select className="j-input mt-1" value={kind} onChange={(e) => setKind(e.target.value as LootKind)}><option value="individual">Pockets</option><option value="hoard">Hoard</option></select></label>
         {kind === "individual" && <label className="text-xs text-[var(--color-muted)]">Creatures<input inputMode="numeric" className="j-input mt-1" value={count} onChange={(e) => setCount(e.target.value.replace(/[^\d]/g, "").slice(0, 2))} /></label>}
       </div>
-      <button className="j-btn w-full" onClick={roll}>{result ? "↻ Roll again" : <><DicesIcon aria-hidden="true" className="j-ico" /> Roll</>}</button>
+      <button className="j-btn w-full" onClick={roll}>{result ? <><RotateCwIcon aria-hidden="true" className="j-ico" /> Roll again</> : <><DicesIcon aria-hidden="true" className="j-ico" /> Roll</>}</button>
       {result && <div className="j-card space-y-2" aria-live="polite">
         <div className="text-xs text-[var(--color-muted)]">{TIER_LABELS[result.tier]} · {kind === "hoard" ? "hoard" : `${Number(count) || 1} creature(s)`}</div>
         <div><span className="j-h"><CoinsIcon aria-hidden="true" className="j-ico" /> Coins:</span> <span className="j-glow-text">{formatCoins(result.coins)}</span> <span className="text-xs text-[var(--color-muted)]">({purseInGp(result.coins)} gp)</span></div>

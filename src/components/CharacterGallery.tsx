@@ -4,7 +4,7 @@ import { type CharacterImage, MAX_IMAGES } from "@/lib/types";
 import { useToast } from "./Toast";
 import { friendlyError } from "@/lib/friendlyError";
 import { AiPortraitModal } from "./AiPortraitModal";
-import { SparklesIcon, XIcon } from "lucide-react";
+import { PlusIcon, SparklesIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -136,7 +136,7 @@ export function CharacterGallery({
         ))}
         {canAdd && (
           <label className="aspect-square rounded border border-dashed border-[rgba(255,106,0,0.35)] flex items-center justify-center cursor-pointer text-3xl text-[var(--color-muted)] hover:text-[var(--color-flame)] hover:border-[var(--color-ember)] transition">
-            {busy ? <span className="j-spinner" /> : "＋"}
+            {busy ? <span className="j-spinner" /> : <PlusIcon aria-hidden="true" className="j-ico" />}
             <input type="file" accept="image/*" multiple className="hidden"
               onChange={(e) => e.target.files && uploadFiles(e.target.files)} />
           </label>

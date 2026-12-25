@@ -5,7 +5,7 @@ import type { Campaign, CampaignMember, Character, MembershipView } from "@/lib/
 import { clearPendingJoin, peekPendingJoin } from "@/lib/pendingJoin";
 import { createCampaign as createCampaignRow, makeJoinCode, notifyDmChanged } from "@/lib/dmAccess";
 import { cleanPlayerName, PLAYER_NAME_MAX } from "@/lib/playerName";
-import { BookOpenIcon, CastleIcon, CheckIcon, ClipboardIcon, EyeIcon, LockIcon, XIcon } from "lucide-react";
+import { BookOpenIcon, CastleIcon, CheckIcon, ClipboardIcon, EyeIcon, LockIcon, PlusIcon, RotateCwIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -287,7 +287,7 @@ export function CampaignsPanel({
           <input aria-label="Campaign name" className="j-input w-full" placeholder="Campaign name" value={newName} onChange={(e) => setNewName(e.target.value)} />
           <input aria-label="Short description (optional)" className="j-input w-full" placeholder="Short description (optional)" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
           <button className="j-btn w-full" disabled={creating || !newName.trim()} onClick={createCampaign}>
-            {creating ? "Creating…" : "＋ Create Campaign"}
+            {creating ? "Creating…" : <><PlusIcon aria-hidden="true" className="j-ico" /> Create Campaign</>}
           </button>
           {createMsg && (
             <p className={`text-xs ${createMsg.ok ? "text-[var(--color-ally)]" : "text-[var(--color-blood)]"}`} role={createMsg.ok ? "status" : "alert"}>
@@ -315,7 +315,7 @@ export function CampaignsPanel({
                     title="Copy join code"
                     aria-label={`Copy join code ${c.join_code}`}
                   >{copied === c.join_code ? <CheckIcon aria-hidden="true" className="j-ico" /> : <ClipboardIcon aria-hidden="true" className="j-ico" />}</button>
-                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => regenCode(c.id)} title="Make a new join code" aria-label="Make a new join code">↻</button>
+                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => regenCode(c.id)} title="Make a new join code" aria-label="Make a new join code"><RotateCwIcon aria-hidden="true" className="j-ico" /></button>
                 </div>
               </div>
             ))}
@@ -325,7 +325,7 @@ export function CampaignsPanel({
 
       {sharePrompt && (
         <div className="fixed inset-0 z-[110] bg-black/70 flex items-center justify-center p-4 j-fade" onClick={() => resolveSharePrompt(false)}>
-          <div className="j-page p-6 pl-10 max-w-md w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
+          <div className="j-page p-5 pl-8 sm:p-6 sm:pl-10 max-w-md w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
             <div className="j-spine" />
             <h3 className="j-h text-xl">Share your character sheet?</h3>
             <p className="text-sm text-[var(--color-muted)] mt-2">

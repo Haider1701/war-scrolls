@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { PlusIcon } from "lucide-react";
 
 const MIN = 1;
 const MAX = 5;
@@ -53,7 +54,7 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
     <div className="flex items-center justify-center gap-2 text-xs">
       <button className="j-btn j-btn-ghost !py-1 !px-3" onClick={() => zoomTo(scale / 1.4)} disabled={scale <= MIN} aria-label="Zoom out">−</button>
       <span className="w-12 text-center text-[var(--color-muted)]" aria-live="polite">{Math.round(scale * 100)}%</span>
-      <button className="j-btn j-btn-ghost !py-1 !px-3" onClick={() => zoomTo(scale * 1.4)} disabled={scale >= MAX} aria-label="Zoom in">＋</button>
+      <button className="j-btn j-btn-ghost !py-1 !px-3" onClick={() => zoomTo(scale * 1.4)} disabled={scale >= MAX} aria-label="Zoom in"><PlusIcon aria-hidden="true" className="j-ico" /></button>
       <button className="j-btn j-btn-ghost !py-1 !px-3" onClick={() => zoomTo(1)} disabled={scale === 1}>Fit</button>
       <span className="hidden sm:inline text-[var(--color-muted)]">Scroll or pinch to zoom, drag to move</span>
     </div>

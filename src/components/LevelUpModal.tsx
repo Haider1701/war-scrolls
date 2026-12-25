@@ -10,7 +10,7 @@ import {
 } from "@/lib/levelUpData";
 import { loadSpells, type ApiSpell } from "@/lib/spellSearch";
 import { logCharacterEvent } from "./CharacterTimeline";
-import { ArrowUpIcon, ChartColumnIcon, CircleCheckIcon, DicesIcon, SparklesIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, ChartColumnIcon, CircleCheckIcon, DicesIcon, SparklesIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 const ABILS: (keyof Abilities)[] = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
@@ -408,9 +408,9 @@ export function LevelUpModal({ character, onClose, onApplied }: {
         {saveError && <div className="j-card mt-4 text-sm text-[var(--color-blood)]" role="alert">{saveError}</div>}
 
         <div className="flex justify-between mt-6">
-          <button className="j-btn j-btn-ghost" onClick={step === 1 ? onClose : prevStep} disabled={saving}>{step === 1 ? "Cancel" : "← Go Back"}</button>
+          <button className="j-btn j-btn-ghost" onClick={step === 1 ? onClose : prevStep} disabled={saving}>{step === 1 ? "Cancel" : <><ArrowLeftIcon aria-hidden="true" className="j-ico" /> Go Back</>}</button>
           {step < 5 ? (
-            <button className="j-btn" disabled={!canNext} onClick={nextStep}>Continue →</button>
+            <button className="j-btn" disabled={!canNext} onClick={nextStep}>Continue <ArrowRightIcon aria-hidden="true" className="j-ico" /></button>
           ) : (
             <button className="j-btn" disabled={saving || celebrate || levelSaved} onClick={confirm}>{saving ? "Inscribing…" : <><CircleCheckIcon aria-hidden="true" className="j-ico" /> Confirm Level Up</>}</button>
           )}

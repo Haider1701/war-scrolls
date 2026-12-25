@@ -5,7 +5,7 @@ import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";
 import { useToast } from "@/components/Toast";
 import { notifyDiscord } from "@/lib/discordClient";
-import { CalendarDaysIcon, CalendarIcon, CheckIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CalendarDaysIcon, CalendarIcon, CheckIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -77,7 +77,7 @@ export function SessionScheduler({ campaignId, userId, isDm, myName, campaignNam
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><CalendarDaysIcon aria-hidden="true" className="j-ico" /> {campaignName ? `${campaignName}: ` : ""}Next Session</h3><p className="text-xs text-[var(--color-muted)]">{isDm ? "Suggest a few times. Everyone answers, then you pick one." : "Tell your group which times work for you. Times show in your own time zone."}</p></div>
-      {isDm && !notReady && <button className="j-btn" onClick={() => setCreating(true)}>＋ Suggest times</button>}
+      {isDm && !notReady && <button className="j-btn" onClick={() => setCreating(true)}><PlusIcon aria-hidden="true" className="j-ico" /> Suggest times</button>}
     </div>
     {notReady && <div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div>}
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
@@ -154,7 +154,7 @@ function NewPollDialog({ campaignId, onClose, onCreated }: { campaignId: string;
           <input type="time" className="j-input w-28" aria-label={`Time ${i + 1}`} value={r.time} onChange={(e) => setRows((x) => x.map((y, j) => j === i ? { ...y, time: e.target.value } : y))} />
           <button className="j-btn j-btn-ghost !px-2 j-icon-btn" aria-label={`Remove time ${i + 1}`} onClick={() => setRows((x) => x.filter((_, j) => j !== i))} disabled={rows.length <= 1}><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>)}
-        {rows.length < MAX_OPTIONS && <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setRows((x) => [...x, { date: x[x.length - 1]?.date ?? "", time: x[x.length - 1]?.time ?? "19:00" }])}>＋ Add another time</button>}
+        {rows.length < MAX_OPTIONS && <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setRows((x) => [...x, { date: x[x.length - 1]?.date ?? "", time: x[x.length - 1]?.time ?? "19:00" }])}><PlusIcon aria-hidden="true" className="j-ico" /> Add another time</button>}
       </div>
       {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
       <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy || !title.trim() || options.length === 0} onClick={() => void create()}>{busy ? "Sending…" : `Send ${options.length || ""} time${options.length === 1 ? "" : "s"}`}</button></div>

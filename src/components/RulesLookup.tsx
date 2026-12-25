@@ -8,7 +8,7 @@ import {
   type LookupEntry,
   type LookupKind,
 } from "@/lib/rulesSearch";
-import { BookOpenIcon } from "lucide-react";
+import { BookOpenIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 const KINDS: { id: LookupKind | "all"; label: string }[] = [
@@ -189,7 +189,7 @@ export function RulesLookup({ initialQuery = "" }: { initialQuery?: string }) {
                     <b className="j-glow-text">{h.title}</b>
                     {h.sub && <span className="text-xs text-[var(--color-muted)]"> · {h.sub}</span>}
                   </span>
-                  <span aria-hidden>{isOpen ? "▴" : "▾"}</span>
+                  <span aria-hidden>{isOpen ? <ChevronUpIcon aria-hidden="true" className="j-ico" /> : <ChevronDownIcon aria-hidden="true" className="j-ico" />}</span>
                 </button>
                 {isOpen ? (
                   <div className="px-3 pb-3 text-sm whitespace-pre-line">
