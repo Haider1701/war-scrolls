@@ -18,6 +18,8 @@ import {
   type PlayerBattleView,
 } from "@/lib/battleApi";
 import { fogFromHex, snapToken, toStoredPoints, type DistanceRule, type Pt } from "@/lib/battleMap";
+import { CompassIcon, LibraryIcon, MapPinIcon, SwordsIcon, XIcon } from "lucide-react";
+import { Glyph } from "@/components/ui/Glyph";
 
 type Props = { userId: string; campaignIds: string[] };
 
@@ -205,8 +207,8 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
       void refresh();
       return;
     }
-    if (f.kind === "trap") say(`⚠️ A trap${f.label ? `: ${f.label}` : ""}. Watch your step.`);
-    else say(`🪜 ${f.label || "A way out"}. Ask your DM if you want to go there.`);
+    if (f.kind === "trap") say(`A trap${f.label ? `: ${f.label}` : ""}. Watch your step.`);
+    else say(`${f.label || "A way out"}. Ask your DM if you want to go there.`);
   }
 
   async function onPing(p: Pt) {
@@ -233,10 +235,10 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="j-h text-xl mr-auto">🧭 {m.name}</h2>
+        <h2 className="j-h text-xl mr-auto"><CompassIcon aria-hidden="true" className="j-ico" /> {m.name}</h2>
         {activeToken && (
           <span className="text-xs rounded-full px-2 py-1 bg-[rgba(255,106,0,0.15)]">
-            ⚔️ {activeToken.mine ? "Your turn" : `${activeToken.name}'s turn`}
+            <SwordsIcon aria-hidden="true" className="j-ico" /> {activeToken.mine ? "Your turn" : `${activeToken.name}'s turn`}
           </span>
         )}
       </div>
@@ -250,7 +252,7 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
             aria-label={t.label}
             aria-pressed={tool === t.id}
           >
-            {t.icon}
+            <Glyph g={t.icon} />
           </button>
         ))}
         {["free", "line", "circle", "cone", "square", "ray", "ping"].includes(tool) && (
@@ -323,14 +325,14 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
       {pin && (
         <div className="j-card space-y-1" role="dialog" aria-label={pin.title}>
           <div className="flex items-center gap-2">
-            <span>{pin.icon || "📍"}</span>
+            <span>{pin.icon || <MapPinIcon aria-hidden="true" className="j-ico" />}</span>
             <b className="flex-1">{pin.title}</b>
             <button
-              className="j-btn j-btn-ghost !py-0 !px-2 text-xs"
+              className="j-btn j-btn-ghost !py-0 !px-2 text-xs j-icon-btn"
               onClick={() => setPin(null)}
               aria-label="Close"
             >
-              ✕
+              <XIcon aria-hidden="true" className="j-ico" />
             </button>
           </div>
           {pin.note && <div className="whitespace-pre-wrap text-sm">{pin.note}</div>}
@@ -343,7 +345,7 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
                 )
               }
             >
-              📚 Read "{pin.lore_title}" in Lore
+              <LibraryIcon aria-hidden="true" className="j-ico" /> Read "{pin.lore_title}" in Lore
             </button>
           )}
         </div>

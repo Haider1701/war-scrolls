@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TOURS, TOUR_REPLAY_EVENT, hasSeenTour, markTourSeen, placeTip, type Box, type TourKind } from "@/lib/tour";
 
-const LABEL: Record<TourKind, string> = { player: "Quick tour", dm: "DM tour", guest: "Guest tips" };
+const LABEL: Record<TourKind, string> = { player: "Tip", dm: "DM tip", guest: "Tip" };
 
 function findTarget(selector?: string): Box | null {
   if (!selector || typeof document === "undefined") return null;
@@ -86,6 +86,9 @@ export function FirstRunTour({ kind }: { kind: TourKind }) {
         style={box ? { top: pos?.top ?? 8, left: pos?.left ?? 8, width, visibility: pos ? "visible" : "hidden" } : undefined}
         onKeyDown={(e) => {
           if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+          // Arrow keys page through the tips, like turning pages.
+          if (e.key === "ArrowRight" && !last) { e.preventDefault(); setStep(step + 1); }
+          if (e.key === "ArrowLeft" && step > 0) { e.preventDefault(); setStep(step - 1); }
           if (e.key === "Tab") {
             // Keep focus on the tour's own buttons.
             const btns = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
@@ -95,8 +98,8 @@ export function FirstRunTour({ kind }: { kind: TourKind }) {
           }
         }}
       >
-        <div className="text-xs uppercase tracking-widest text-[var(--color-muted)]">
-          {LABEL[kind]} · {step + 1} of {steps.length}
+        <div className="text-sm text-[var(--color-muted)]">
+          {LABEL[kind]} {step + 1} of {steps.length}
         </div>
         <h2 id="tour-title" className="j-h text-xl mt-1 j-glow-text">{s.title}</h2>
         <p id="tour-body" className="mt-2 text-[var(--color-ink)]">{s.body}</p>
@@ -106,10 +109,10 @@ export function FirstRunTour({ kind }: { kind: TourKind }) {
           ))}
         </div>
         <div className="mt-4 flex items-center gap-2">
-          <button className="j-btn j-btn-ghost !py-1 text-sm" onClick={close}>Skip tips</button>
+          <button className="wl-link text-sm px-1 py-1" onClick={close}>Skip tips</button>
           <div className="flex-1" />
-          {step > 0 && <button className="j-btn j-btn-ghost !py-1 text-sm" onClick={() => setStep(step - 1)}>Back</button>}
-          <button ref={nextRef} className="j-btn !py-1 text-sm" onClick={() => (last ? close() : setStep(step + 1))}>
+          {step > 0 && <button className="j-btn j-btn-ghost !py-1.5 text-sm" onClick={() => setStep(step - 1)}>Back</button>}
+          <button ref={nextRef} className="j-btn j-btn-primary !py-1.5 !px-5 text-sm" onClick={() => (last ? close() : setStep(step + 1))}>
             {last ? (kind === "guest" ? "Start exploring" : "Start playing") : "Next"}
           </button>
         </div>

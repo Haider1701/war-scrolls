@@ -4,6 +4,7 @@ import { type CharacterImage, MAX_IMAGES } from "@/lib/types";
 import { useToast } from "./Toast";
 import { friendlyError } from "@/lib/friendlyError";
 import { AiPortraitModal } from "./AiPortraitModal";
+import { SparklesIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -105,7 +106,7 @@ export function CharacterGallery({
         {!readOnly && allowAiPortrait && (
           <button type="button" className="j-btn j-btn-ghost text-xs ml-auto mr-2" disabled={!canAdd}
             title={canAdd ? undefined : `The gallery is full (${MAX_IMAGES}). Remove a picture to make an AI portrait.`}
-            onClick={() => setAiOpen(true)}>✨ AI Portrait</button>
+            onClick={() => setAiOpen(true)}><SparklesIcon aria-hidden="true" className="j-ico" /> AI Portrait</button>
         )}
         {canAdd && (
           <label className="j-btn j-btn-ghost text-xs cursor-pointer">
@@ -128,7 +129,7 @@ export function CharacterGallery({
                 {!img.is_primary && (
                   <button className="text-[10px] j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimary(img)}>Make Cover</button>
                 )}
-                <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => remove(img)} aria-label="Remove picture" title="Remove picture">✕</button>
+                <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => remove(img)} aria-label="Remove picture" title="Remove picture"><XIcon aria-hidden="true" className="j-ico" /></button>
               </div>
             )}
           </div>
@@ -148,7 +149,7 @@ export function CharacterGallery({
       {lightbox && (
         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 j-fade" onClick={() => setLightbox(null)}>
           <img src={lightbox} alt="" className="max-w-full max-h-full rounded shadow-2xl" />
-          <button className="absolute top-4 right-4 j-btn j-btn-ghost" onClick={() => setLightbox(null)}>Close ✕</button>
+          <button className="absolute top-4 right-4 j-btn j-btn-ghost" onClick={() => setLightbox(null)}>Close <XIcon aria-hidden="true" className="j-ico" /></button>
         </div>
       )}
     </div>

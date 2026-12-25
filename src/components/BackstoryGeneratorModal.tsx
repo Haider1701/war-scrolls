@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { isGuest, requireAccount } from "@/lib/guest";
 import { supabase } from "@/lib/db";
+import { CircleCheckIcon, PencilIcon, RefreshCwIcon, SparklesIcon, XIcon, ZapIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const TONES = [
   { id: "dark and tragic", label: "☠️ Dark & Tragic" },
@@ -135,13 +137,13 @@ export function BackstoryGeneratorModal({ race, klass, alignment, hasExisting, o
       role="dialog" aria-modal="true" aria-label="Generate backstory">
       <div className="j-page w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 md:p-7 relative">
         <div className="flex items-start gap-3 mb-2">
-          <h2 className="j-h text-2xl flex-1">✨ Generate Backstory</h2>
-          <button className="j-btn j-btn-ghost" onClick={onClose} aria-label="Close">✕</button>
+          <h2 className="j-h text-2xl flex-1"><SparklesIcon aria-hidden="true" className="j-ico" /> Generate Backstory</h2>
+          <button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>
 
         {used !== null && (
           <p className={`text-xs mb-3 ${limitReached ? "text-[var(--color-blood)]" : "text-[var(--color-muted)]"}`}>
-            ✨ {Math.min(used, FREE_GENERATIONS)}/{FREE_GENERATIONS} free generations used
+            <SparklesIcon aria-hidden="true" className="j-ico" /> {Math.min(used, FREE_GENERATIONS)}/{FREE_GENERATIONS} free generations used
           </p>
         )}
 
@@ -165,13 +167,13 @@ export function BackstoryGeneratorModal({ race, klass, alignment, hasExisting, o
 
             <Group label="Tone">
               {TONES.map((t) => (
-                <Chip key={t.id} active={tone === t.id} onClick={() => setTone(t.id)}>{t.label}</Chip>
+                <Chip key={t.id} active={tone === t.id} onClick={() => setTone(t.id)}><GlyphLabel text={t.label} /></Chip>
               ))}
             </Group>
 
             <Group label="Writing style">
               {STYLES.map((s) => (
-                <Chip key={s.id} active={style === s.id} onClick={() => setStyle(s.id)}>{s.label}</Chip>
+                <Chip key={s.id} active={style === s.id} onClick={() => setStyle(s.id)}><GlyphLabel text={s.label} /></Chip>
               ))}
             </Group>
 
@@ -195,7 +197,7 @@ export function BackstoryGeneratorModal({ race, klass, alignment, hasExisting, o
               <button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button>
               <button className="j-btn" disabled={limitReached} onClick={generate}
                 title={limitReached ? "Free generation limit reached" : ""}>
-                {phase === "error" ? "🔄 Retry" : "⚡ Generate"}
+                {phase === "error" ? <><RefreshCwIcon aria-hidden="true" className="j-ico" /> Retry</> : <><ZapIcon aria-hidden="true" className="j-ico" /> Generate</>}
               </button>
             </div>
           </div>
@@ -222,10 +224,10 @@ export function BackstoryGeneratorModal({ race, klass, alignment, hasExisting, o
             ) : (
               <div className="flex flex-wrap gap-2 justify-end">
                 {!editable && (
-                  <button className="j-btn j-btn-ghost" onClick={() => setEditable(true)}>✏️ Edit First</button>
+                  <button className="j-btn j-btn-ghost" onClick={() => setEditable(true)}><PencilIcon aria-hidden="true" className="j-ico" /> Edit First</button>
                 )}
-                <button className="j-btn j-btn-ghost" disabled={limitReached} onClick={generate}>🔄 Regenerate</button>
-                <button className="j-btn" onClick={() => onKeep(text)}>✅ Keep This</button>
+                <button className="j-btn j-btn-ghost" disabled={limitReached} onClick={generate}><RefreshCwIcon aria-hidden="true" className="j-ico" /> Regenerate</button>
+                <button className="j-btn" onClick={() => onKeep(text)}><CircleCheckIcon aria-hidden="true" className="j-ico" /> Keep This</button>
               </div>
             )}
           </div>
@@ -238,7 +240,7 @@ export function BackstoryGeneratorModal({ race, klass, alignment, hasExisting, o
 function Info({ label, v }: { label: string; v: string }) {
   return (
     <div className="j-card py-2">
-      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{label}</div>
+      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]"><GlyphLabel text={label} /></div>
       <div className="j-glow-text truncate">{v || "—"}</div>
     </div>
   );
@@ -247,7 +249,7 @@ function Info({ label, v }: { label: string; v: string }) {
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-widest text-[var(--color-muted)] mb-2">{label}</div>
+      <div className="text-xs uppercase tracking-widest text-[var(--color-muted)] mb-2"><GlyphLabel text={label} /></div>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );

@@ -9,6 +9,8 @@ import { DowntimePanel } from "./DowntimePanel";
 import { Achievements } from "./Achievements";
 import { CalendarEvents } from "./CalendarEvents";
 import { SafetyTools } from "./SafetyTools";
+import { CastleIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -112,7 +114,7 @@ export function CampaignHub(props: HubProps) {
   return (
     <div className="j-fade space-y-4">
       <div>
-        <h2 className="j-h text-2xl">🏰 Campaign Hub</h2>
+        <h2 className="j-h text-2xl"><CastleIcon aria-hidden="true" className="j-ico" /> Campaign Hub</h2>
         <p className="text-xs text-[var(--color-muted)]">
           Everything the party shares in one place.
         </p>
@@ -127,7 +129,7 @@ export function CampaignHub(props: HubProps) {
             className={`j-tab j-tap whitespace-nowrap ${s.id === current.id ? "j-glow-text border-b-2 border-[var(--color-ember)]" : "text-[var(--color-muted)]"}`}
             onClick={() => setSection(s.id)}
           >
-            {s.label}
+            <GlyphLabel text={s.label} />
           </button>
         ))}
       </div>

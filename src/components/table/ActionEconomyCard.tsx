@@ -13,6 +13,8 @@ import {
   type TurnPart,
   type TurnUse,
 } from "@/lib/actionEconomy";
+import { FootprintsIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const PARTS: { id: TurnPart; label: string; icon: string; hint: string }[] = [
   {
@@ -108,7 +110,7 @@ export function ActionEconomyCard({
               onClick={() => update(toggleUse(use, p.id))}
               className={`j-tap rounded border text-sm px-1 ${used ? "border-[var(--color-muted)] opacity-50 line-through" : "border-[var(--color-ember)] bg-[rgba(255,106,0,0.18)] j-glow-text"}`}
             >
-              <span aria-hidden>{p.icon}</span> {p.label}
+              <span aria-hidden><Glyph g={p.icon} /></span> <GlyphLabel text={p.label} />
               <span className="sr-only">{used ? ", used" : ", ready"}</span>
             </button>
           );
@@ -116,7 +118,7 @@ export function ActionEconomyCard({
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-sm">
-          🥾 Movement: <b>{left}</b> of {budget} ft left
+          <FootprintsIcon aria-hidden="true" className="j-ico" /> Movement: <b>{left}</b> of {budget} ft left
         </span>
         <div className="flex-1" />
         {[5, 10, 30].map((f) => (
@@ -148,7 +150,7 @@ export function ActionEconomyCard({
           onClick={() => update(toggleDash(use, speed))}
           title="Dash uses your action and doubles your movement"
         >
-          🏃 Dash
+          <FootprintsIcon aria-hidden="true" className="j-ico" /> Dash
         </button>
       </div>
       <div className="h-2 bg-black/60 rounded overflow-hidden" aria-hidden>

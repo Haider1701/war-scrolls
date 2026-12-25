@@ -18,6 +18,8 @@ import { TURN_STYLES, currentTurnStyle, readTurnStyle, saveTurnStyle, type TurnS
 import { MENU_PAGES, type MenuPageId } from "@/lib/menuPages";
 import { saveNavLayout, useNavLayout } from "@/lib/navLayout";
 import { LearnToPlay } from "../learn/LearnToPlay";
+import { CircleHelpIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -48,7 +50,7 @@ export function MenuPage({
       <div className="flex items-center gap-3 mb-6 flex-wrap">
         <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" onClick={onBack}>← Back to journal</button>
         <h1 className="j-h text-2xl md:text-3xl j-glow-text flex-1 min-w-0">
-          <span aria-hidden="true">{info.icon} </span>{info.title}
+          <span aria-hidden="true"><Glyph g={info.icon} /> </span>{info.title}
         </h1>
       </div>
       {page === "campaigns" && <CampaignsPage {...common} />}
@@ -133,7 +135,7 @@ function ThemesPage({ userId, characters, activeCharacterId }: Common) {
                 </div>
                 <div className="j-glow-text text-sm" style={{ fontFamily: `"${pair.heading}", serif` }}>{t.name}</div>
                 <div className="text-xs text-[var(--color-muted)] italic" style={{ fontFamily: `"${pair.body}", serif` }}>{t.description}</div>
-                <div className="text-[10px] text-[var(--color-muted)] mt-1">{pair.label}</div>
+                <div className="text-[10px] text-[var(--color-muted)] mt-1"><GlyphLabel text={pair.label} /></div>
               </button>
             );
           })}
@@ -166,10 +168,10 @@ function ThemesPage({ userId, characters, activeCharacterId }: Common) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm truncate" style={{ fontFamily: `"${pair.heading}", serif` }}>{t.name}</div>
-                    <div className="text-[10px] text-[var(--color-muted)] truncate">{pair.label}</div>
+                    <div className="text-[10px] text-[var(--color-muted)] truncate"><GlyphLabel text={pair.label} /></div>
                   </div>
                   <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => saveTheme({ theme: "custom", custom_theme: t.theme })}>Apply</button>
-                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => deleteFromLibrary(t.id)} aria-label={`Delete theme ${t.name}`} title="Delete theme">✕</button>
+                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs j-icon-btn" onClick={() => deleteFromLibrary(t.id)} aria-label={`Delete theme ${t.name}`} title="Delete theme"><XIcon aria-hidden="true" className="j-ico" /></button>
                 </div>
               );
             })}
@@ -257,7 +259,7 @@ function SettingsPage({
               style={{ fontSize: `${t.scale}rem` }}
               onClick={() => { setTextSize(t.id); applyTextSize(t.id); }}
             >
-              {t.label}
+              <GlyphLabel text={t.label} />
             </button>
           ))}
         </div>
@@ -275,7 +277,7 @@ function SettingsPage({
               className={`j-btn ${turnStyle === t.id ? "" : "j-btn-ghost"}`}
               onClick={() => { setTurnStyle(t.id); saveTurnStyle(t.id); }}
             >
-              {t.label}
+              <GlyphLabel text={t.label} />
             </button>
           ))}
         </div>
@@ -296,7 +298,7 @@ function SettingsPage({
               className={`j-btn ${navLayout === id ? "" : "j-btn-ghost"}`}
               onClick={() => saveNavLayout(id)}
             >
-              {label}
+              <GlyphLabel text={label} />
             </button>
           ))}
         </div>
@@ -318,7 +320,7 @@ function SettingsPage({
 
       <section>
         <Label>Help</Label>
-        <button className="j-btn j-btn-ghost" onClick={replayTours}>❔ Show the quick tour again</button>
+        <button className="j-btn j-btn-ghost" onClick={replayTours}><CircleHelpIcon aria-hidden="true" className="j-ico" /> Show the quick tour again</button>
       </section>
     </div>
   );

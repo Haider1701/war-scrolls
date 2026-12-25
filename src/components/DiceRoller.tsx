@@ -7,6 +7,7 @@ import {
   SHARE_KEY, popupLines, readShareSetting, rollTitle, shareErrorText, toShareArgs,
   type SharedRoll, type ShareSetting,
 } from "@/lib/sharedRolls";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 export type RollRequest =
   | { kind: "skill"; label: string; modifier: number }
@@ -197,7 +198,7 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{active.title}</div>
             {active.lines.map((l, i) => (
               <div key={i} className={l.big ? "j-h text-4xl md:text-5xl my-2" : "text-lg my-1"} style={l.big ? { color: look.skin.text, textShadow: `0 0 14px ${look.skin.glow}` } : undefined}>
-                {l.label && <span className="text-[var(--color-muted)] text-sm mr-2">{l.label}</span>}
+                {l.label && <span className="text-[var(--color-muted)] text-sm mr-2"><GlyphLabel text={l.label} /></span>}
                 {l.pair ? (
                   <span className="inline-flex items-center gap-3 tabular-nums">
                     <span className={l.pair.mode === "adv" ? "text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.6)]" : "text-[var(--color-blood)] drop-shadow-[0_0_10px_rgba(190,40,40,0.6)]"}>
@@ -322,8 +323,8 @@ function compute(req: RollRequest, mode: RollMode): Displayed {
     lines: [
       ...(pair ? [{ label: "attack", value: "", pair }] : []),
       { label: pair ? "total" : "attack", value: `[${atk.picked}]${fmt(req.attackBonus)} = ${atk.total}`, crit },
-      ...(crit === "hit" ? [{ label: "", value: "CRITICAL HIT! 💥", crit: "hit" as const }] : []),
-      ...(crit === "miss" ? [{ label: "", value: "Critical Miss! 💀", crit: "miss" as const }] : []),
+      ...(crit === "hit" ? [{ label: "", value: "CRITICAL HIT!", crit: "hit" as const }] : []),
+      ...(crit === "miss" ? [{ label: "", value: "Critical miss!", crit: "miss" as const }] : []),
       ...(dmg ? [{ label: "damage", value: dmgLine, big: true }] : []),
     ],
     summary: `${modeTag(mode)}atk ${atk.display}${fmt(req.attackBonus)}=${atk.total}${dmg ? ` · dmg ${dmgTotal}` : ""}${crit === "hit" ? " CRIT" : ""}`,

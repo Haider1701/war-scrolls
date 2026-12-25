@@ -4,6 +4,7 @@ import type { Spell, SpellMeta } from "@/lib/types";
 import { fmtMod } from "@/lib/types";
 import { useDiceRoller } from "@/components/DiceRoller";
 import { groupSpellsForTable, needsConcentration, slotsAfterCast, slotsLeft, spellQuickFacts } from "@/lib/tableSpells";
+import { DicesIcon, SparkleIcon, SparklesIcon } from "lucide-react";
 
 const db = supabase as any;
 const OPEN_KEY = "ember.table.spellsOpen";
@@ -100,7 +101,7 @@ export function TableSpellsPanel({ characterId, meta, onMetaChange, concentratio
             <div className="flex items-center gap-3 flex-wrap">
               <div className="text-sm"><span className="text-[var(--color-muted)]">Save DC</span> <b className="j-h text-xl">{meta.spell_save_dc}</b></div>
               <button type="button" className="j-tap j-btn-ghost" onClick={() => openRoll({ kind: "die", label: "Spell attack", sides: 20, modifier: meta.spell_attack_bonus })}>
-                🎲 Spell attack {fmtMod(meta.spell_attack_bonus)}
+                <DicesIcon aria-hidden="true" className="j-ico" /> Spell attack {fmtMod(meta.spell_attack_bonus)}
               </button>
             </div>
           )}
@@ -140,7 +141,7 @@ export function TableSpellsPanel({ characterId, meta, onMetaChange, concentratio
                       <button type="button" className="w-full text-left j-tap py-2" onClick={() => setOpenId(open ? null : s.id)} aria-expanded={open}>
                         <div className="flex items-center gap-2">
                           <span className="flex-1 j-glow-text" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.05rem" }}>{s.name}</span>
-                          {conc && <span className="text-[10px] uppercase tracking-widest rounded border border-[var(--color-ember)] px-1" title="Needs concentration">{active ? "🔮 On" : "Conc."}</span>}
+                          {conc && <span className="text-[10px] uppercase tracking-widest rounded border border-[var(--color-ember)] px-1" title="Needs concentration">{active ? <><SparkleIcon aria-hidden="true" className="j-ico" /> On</> : "Conc."}</span>}
                           {s.is_homebrew && s.gm_denied && <span className="text-[10px] text-[var(--color-blood)]">DM said no</span>}
                           <span className="text-xs text-[var(--color-muted)]">{open ? "▴" : "▾"}</span>
                         </div>
@@ -159,11 +160,11 @@ export function TableSpellsPanel({ characterId, meta, onMetaChange, concentratio
                             <div className="flex gap-2 flex-wrap">
                               {s.spell_level > 0 && (
                                 <button type="button" className="j-tap j-btn" disabled={readOnly || !meta} onClick={() => cast(s)}>
-                                  ✨ Cast (level {s.spell_level} slot)
+                                  <SparklesIcon aria-hidden="true" className="j-ico" /> Cast (level {s.spell_level} slot)
                                 </button>
                               )}
                               {conc && !active && (
-                                <button type="button" className="j-tap j-btn-ghost" disabled={readOnly} onClick={() => concentrate(s)}>🔮 Concentrate</button>
+                                <button type="button" className="j-tap j-btn-ghost" disabled={readOnly} onClick={() => concentrate(s)}><SparkleIcon aria-hidden="true" className="j-ico" /> Concentrate</button>
                               )}
                             </div>
                           )}

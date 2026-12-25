@@ -8,6 +8,8 @@ import { useToast } from "./Toast";
 import { ScoreInput } from "./ScoreInput";
 import { SCORE_CEILING, SCORE_FLOOR, clampInt } from "@/lib/abilityScores";
 import { SideSwitch } from "./SideSwitch";
+import { DramaIcon, MegaphoneIcon, SwordsIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 const DISPS = ["ally", "neutral", "hostile", "missing", "deceased"] as const;
@@ -69,7 +71,7 @@ export function NpcPage({
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3 flex-wrap">
           <button className="j-btn j-btn-ghost" onClick={onBackToSelect}>← All</button>
-          <div className="j-h text-xl truncate">🎭 NPC Codex</div>
+          <div className="j-h text-xl truncate"><DramaIcon aria-hidden="true" className="j-ico" /> NPC Codex</div>
           <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--color-muted)] text-[var(--color-muted)]">NPC</span>
           <div className="flex-1" />
           <SideSwitch current="player" compact />
@@ -90,7 +92,7 @@ export function NpcPage({
                 {n.image_url ? (
                   <img src={n.image_url} alt={n.name} className="absolute inset-0 w-full h-full object-cover" />
                 ) : (
-                  <div className="absolute inset-0 flex items-center justify-center text-5xl opacity-30">🎭</div>
+                  <div className="absolute inset-0 flex items-center justify-center text-5xl opacity-30"><DramaIcon aria-hidden="true" className="j-ico" /></div>
                 )}
               </div>
               <CharacterGallery
@@ -179,7 +181,7 @@ export function NpcPage({
               </div>
 
               <div className="j-card">
-                <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2">🗣️ Notable Quotes / Roleplay Notes</div>
+                <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2"><MegaphoneIcon aria-hidden="true" className="j-ico" /> Notable Quotes / Roleplay Notes</div>
                 {readOnly ? (
                   <p className="italic whitespace-pre-wrap leading-relaxed">{n.npc_quotes || <span className="text-[var(--color-muted)] not-italic">—</span>}</p>
                 ) : (
@@ -190,7 +192,7 @@ export function NpcPage({
               </div>
 
               <div className="j-card">
-                <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2">⚔️ Abilities / Actions</div>
+                <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-2"><SwordsIcon aria-hidden="true" className="j-ico" /> Abilities / Actions</div>
                 {readOnly ? (
                   <p className="whitespace-pre-wrap leading-relaxed">{n.npc_actions || <span className="text-[var(--color-muted)] italic">—</span>}</p>
                 ) : (
@@ -217,7 +219,7 @@ function Stat({ label, value, max, suffix, readOnly, onChange, onMax }: {
 }) {
   return (
     <div className="j-card text-center p-2">
-      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{label}</div>
+      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]"><GlyphLabel text={label} /></div>
       {readOnly ? (
         <div className="j-glow-text text-lg">{value}{max !== undefined && <span className="text-[var(--color-muted)]"> / {max}</span>}{suffix && <span className="text-xs text-[var(--color-muted)]"> {suffix}</span>}</div>
       ) : (

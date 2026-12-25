@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { isMissingTable } from "./WhisperThread";
+import { MapIcon, SquareCheckIcon, SquareIcon, StarIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -102,7 +103,7 @@ export function MyQuestTracker({
   return (
     <section className="space-y-3" aria-label="My quest log">
       <div className="j-card space-y-2">
-        <h4 className="j-h">⭐ Tracked quests</h4>
+        <h4 className="j-h"><StarIcon aria-hidden="true" className="j-ico" /> Tracked quests</h4>
         {error && (
           <p role="alert" className="text-sm text-[var(--color-blood)]">
             {error}
@@ -142,7 +143,7 @@ export function MyQuestTracker({
 
       <div className="j-card space-y-2">
         <div className="flex items-center justify-between">
-          <h4 className="j-h">🗺️ My personal quests</h4>
+          <h4 className="j-h"><MapIcon aria-hidden="true" className="j-ico" /> My personal quests</h4>
           <label className="text-xs flex items-center gap-1 min-h-[44px]">
             <input
               type="checkbox"
@@ -173,7 +174,7 @@ export function MyQuestTracker({
                 )
               }
             >
-              {q.status === "done" ? "☑" : "☐"}
+              {q.status === "done" ? <SquareCheckIcon aria-hidden="true" className="j-ico" /> : <SquareIcon aria-hidden="true" className="j-ico" />}
             </button>
             <div className={`flex-1 ${q.status !== "active" ? "line-through opacity-60" : ""}`}>
               <div className="text-sm">{q.title}</div>
@@ -185,12 +186,12 @@ export function MyQuestTracker({
             </div>
             <button
               type="button"
-              className="j-tap j-btn-ghost !py-1 text-xs"
+              className="j-tap j-btn-ghost !py-1 text-xs j-icon-btn"
               disabled={readOnly}
               aria-label={`Delete ${q.title}`}
               onClick={() => void run(db.from("character_quests").delete().eq("id", q.id))}
             >
-              ✕
+              <XIcon aria-hidden="true" className="j-ico" />
             </button>
           </div>
         ))}

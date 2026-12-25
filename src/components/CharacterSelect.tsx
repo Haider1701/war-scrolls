@@ -1,4 +1,5 @@
 import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
+import { isGuest } from "@/lib/guest";
 import { useState } from "react";
 import { supabase } from "@/lib/db";
 import { type Character, MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
@@ -6,6 +7,7 @@ import { Embers } from "./Embers";
 import { SideSwitch } from "./SideSwitch";
 import { useIsDm } from "@/lib/dmAccess";
 import { useDmBadge } from "@/hooks/use-dm-badge";
+import { DramaIcon, FlameIcon, FlameKindlingIcon, HouseIcon, KeyIcon, LandmarkIcon, PlusIcon, SwordsIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -50,10 +52,10 @@ export function CharacterSelect({
     <div className="min-h-screen relative p-4 md:p-6">
       <Embers />
       <header className="max-w-6xl mx-auto flex items-center mb-6 gap-3">
-        <div className="j-h text-2xl">🔥 Ember Codex</div>
+        <div className="j-h text-2xl"><FlameIcon aria-hidden="true" className="j-ico" /> Ember Codex</div>
         <div className="flex-1" />
         <SideSwitch current="player" compact badge={dmBadge} />
-        <button className="j-btn j-btn-ghost" onClick={onSignOut}>Sign Out</button>
+        <button className="j-btn j-btn-ghost" onClick={onSignOut}>{isGuest() ? "Leave guest mode" : "Sign Out"}</button>
       </header>
       <div className="max-w-6xl mx-auto">
         <h1 className="j-h text-4xl text-center mb-2">Choose Your Character</h1>
@@ -63,7 +65,7 @@ export function CharacterSelect({
         <div className="j-divider-ornate mb-6">✦ ✦ ✦</div>
 
         <Section
-          title="⚔️ Your Player Characters"
+          title="Your Player Characters"
           accent="player"
           empty="No heroes yet. Forge one to begin your saga."
           items={activePlayers}
@@ -78,7 +80,7 @@ export function CharacterSelect({
         {hallOfFame.length > 0 && <>
           <div className="h-8" />
           <Section
-            title="🏛️ Hall of Fame"
+            title="Hall of Fame"
             accent="player"
             empty=""
             items={hallOfFame}
@@ -95,7 +97,7 @@ export function CharacterSelect({
         <div className="h-8" />
 
         <Section
-          title="🎭 Your NPCs"
+          title="Your NPCs"
           accent="npc"
           empty="No NPCs recorded. Add allies, rivals, and shopkeepers."
           items={npcs}
@@ -109,7 +111,7 @@ export function CharacterSelect({
 
         {!allAtLimit && (
           <div className="text-center mt-6">
-            <button className="j-btn" onClick={onCreate}>+ New Character</button>
+            <button className="j-btn" onClick={onCreate}><PlusIcon aria-hidden="true" className="j-ico" /> New Character</button>
             <p className="text-xs text-[var(--color-muted)] italic mt-2">You will choose Player or NPC next.</p>
           </div>
         )}
@@ -121,7 +123,7 @@ export function CharacterSelect({
         <div className="max-w-md mx-auto mt-8">
           {codeOpen
             ? <div className="j-card"><JoinWithCodeCard userId={userId} /></div>
-            : <div className="text-center"><button className="j-btn j-btn-ghost text-xs" onClick={() => setCodeOpen(true)}>🔑 Have a co-DM or watch code?</button></div>}
+            : <div className="text-center"><button className="j-btn j-btn-ghost text-xs" onClick={() => setCodeOpen(true)}><KeyIcon aria-hidden="true" className="j-ico" /> Have a co-DM or watch code?</button></div>}
         </div>
       </div>
 
@@ -184,7 +186,7 @@ function Section({
                   {c.image_url ? (
                     <img src={c.image_url} alt={c.name} className="w-full h-full object-cover" />
                   ) : (
-                    <div className="text-5xl opacity-40">{accent === "npc" ? "🎭" : "⚔️"}</div>
+                    <div className="text-5xl opacity-40">{accent === "npc" ? <DramaIcon aria-hidden="true" className="j-ico" /> : <SwordsIcon aria-hidden="true" className="j-ico" />}</div>
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -195,8 +197,8 @@ function Section({
                 </div>
                 <p className="text-sm text-[var(--color-flame)] italic truncate">{c.class_level || c.subtitle || "—"}</p>
                 <p className="text-xs text-[var(--color-muted)] truncate">{c.race || "—"}</p>
-                {(c.fate === "fallen" || c.fate === "retired") && <p className="text-xs mt-1"><span className="font-semibold">{c.fate === "fallen" ? "🕯️ Fallen" : "🏡 Retired"}</span>{c.fate_at ? ` · ${new Date(c.fate_at).toLocaleDateString()}` : ""}{c.epitaph ? <span className="block italic text-[var(--color-muted)] line-clamp-2">“{c.epitaph}”</span> : null}</p>}
-                {c.legacy_gift && (c.fate ?? "active") === "active" && <p className="text-xs mt-1 truncate" title={c.legacy_gift}>🏛️ {c.legacy_gift}</p>}
+                {(c.fate === "fallen" || c.fate === "retired") && <p className="text-xs mt-1"><span className="font-semibold">{c.fate === "fallen" ? <><FlameKindlingIcon aria-hidden="true" className="j-ico" /> Fallen</> : <><HouseIcon aria-hidden="true" className="j-ico" /> Retired</>}</span>{c.fate_at ? ` · ${new Date(c.fate_at).toLocaleDateString()}` : ""}{c.epitaph ? <span className="block italic text-[var(--color-muted)] line-clamp-2">“{c.epitaph}”</span> : null}</p>}
+                {c.legacy_gift && (c.fate ?? "active") === "active" && <p className="text-xs mt-1 truncate" title={c.legacy_gift}><LandmarkIcon aria-hidden="true" className="j-ico" /> {c.legacy_gift}</p>}
                 <div className="flex gap-2 mt-4">
                   <button className="j-btn flex-1" onClick={() => onPlay(c.id)}>Open</button>
                   <button className="j-btn j-btn-ghost" onClick={() => onAsk(c)}>Delete</button>

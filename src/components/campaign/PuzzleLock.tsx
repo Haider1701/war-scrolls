@@ -3,6 +3,7 @@ import { supabase } from "@/lib/db";
 import { cleanCode, type PuzzleDraft, type PuzzleKind } from "@/lib/puzzle";
 import { friendlyError } from "@/lib/friendlyError";
 import { isNotSetUp } from "@/lib/dbReady";
+import { CircleCheckIcon, LightbulbIcon, LockIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -62,7 +63,7 @@ export function PuzzleFields({ value, onChange, others, ready }: { value: Puzzle
   const set = (patch: Partial<PuzzleDraft>) => onChange({ ...value, ...patch });
   return <fieldset className="space-y-2 text-xs text-[var(--color-muted)]">
     <legend>Puzzle lock</legend>
-    <label className="flex items-center gap-2"><input type="checkbox" checked={value.enabled} onChange={(e) => set({ enabled: e.target.checked })} disabled={!ready} /> 🔒 Players must solve this to open the next clue{!ready && " (needs a database update)"}</label>
+    <label className="flex items-center gap-2"><input type="checkbox" checked={value.enabled} onChange={(e) => set({ enabled: e.target.checked })} disabled={!ready} /> <LockIcon aria-hidden="true" className="j-ico" /> Players must solve this to open the next clue{!ready && " (needs a database update)"}</label>
     {value.enabled && <>
       <div className="flex flex-wrap gap-3">
         <label className="flex items-center gap-1"><input type="radio" checked={value.kind === "answer"} onChange={() => set({ kind: "answer" })} /> Riddle (typed answer)</label>
@@ -84,7 +85,7 @@ export function PuzzleFields({ value, onChange, others, ready }: { value: Puzzle
 /** The DM's view of a lock on a handout card. */
 export function DmLockBadge({ lock, tries, unlockTitle, onReset }: { lock: DmLock; tries: number; unlockTitle?: string; onReset: () => void }) {
   return <div className="text-xs rounded border border-[var(--color-gold-dim,#6b5a2e)] p-2 space-y-1">
-    <div>{lock.solved_at ? <>✅ Solved by <b>{lock.solved_by_name ?? "a player"}</b></> : <>🔒 {lock.kind === "code" ? "Code lock" : "Riddle"} · not solved yet</>} · {tries} guess{tries === 1 ? "" : "es"}</div>
+    <div>{lock.solved_at ? <><CircleCheckIcon aria-hidden="true" className="j-ico" /> Solved by <b>{lock.solved_by_name ?? "a player"}</b></> : <><LockIcon aria-hidden="true" className="j-ico" /> {lock.kind === "code" ? "Code lock" : "Riddle"} · not solved yet</>} · {tries} guess{tries === 1 ? "" : "es"}</div>
     <div className="text-[var(--color-muted)]">Answer: {lock.answers.join(" / ")}{unlockTitle ? ` · opens “${unlockTitle}”` : ""}</div>
     {lock.solved_at && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={onReset}>Lock it again</button>}
   </div>;
@@ -114,7 +115,7 @@ export function PlayerPuzzleBox({ puzzle, onSolved }: { puzzle: PlayerPuzzle; on
   const [msg, setMsg] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [shake, setShake] = useState(0);
-  if (puzzle.solved) return <div className="j-card text-sm">✅ Solved{puzzle.solved_by_name ? ` by ${puzzle.solved_by_name}` : ""}.</div>;
+  if (puzzle.solved) return <div className="j-card text-sm"><CircleCheckIcon aria-hidden="true" className="j-ico" /> Solved{puzzle.solved_by_name ? ` by ${puzzle.solved_by_name}` : ""}.</div>;
   async function tryIt() {
     if (!guess.trim() || busy) return;
     setBusy(true); setMsg(null);
@@ -131,7 +132,7 @@ export function PlayerPuzzleBox({ puzzle, onSolved }: { puzzle: PlayerPuzzle; on
   }
   const isCode = puzzle.kind === "code";
   return <div className="j-card space-y-2" aria-label="Solve the puzzle">
-    <div className="j-h">🔒 {isCode ? "Enter the code" : "Your answer"}</div>
+    <div className="j-h"><LockIcon aria-hidden="true" className="j-ico" /> {isCode ? "Enter the code" : "Your answer"}</div>
     <div key={shake} className={shake ? "j-shake flex gap-2" : "flex gap-2"}>
       <input className="j-input flex-1" value={guess} inputMode={isCode ? "numeric" : "text"} maxLength={isCode ? (puzzle.answer_length ?? 12) : 200}
         placeholder={isCode && puzzle.answer_length ? "•".repeat(puzzle.answer_length) : "Type your answer"}
@@ -141,7 +142,7 @@ export function PlayerPuzzleBox({ puzzle, onSolved }: { puzzle: PlayerPuzzle; on
     </div>
     {msg && <div className={`text-sm ${msg.tone === "good" ? "j-glow-text" : "text-[var(--color-blood)]"}`} role="status">{msg.text}</div>}
     <div className="flex items-center gap-3 text-xs text-[var(--color-muted)]">
-      {puzzle.hint && (showHint ? <span>💡 {puzzle.hint}</span> : <button className="underline" onClick={() => setShowHint(true)}>Show hint</button>)}
+      {puzzle.hint && (showHint ? <span><LightbulbIcon aria-hidden="true" className="j-ico" /> {puzzle.hint}</span> : <button className="underline" onClick={() => setShowHint(true)}>Show hint</button>)}
       {puzzle.my_tries > 0 && <span className="ml-auto">Your guesses so far: {puzzle.my_tries}</span>}
     </div>
   </div>;

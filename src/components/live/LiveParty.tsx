@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import { hpTier } from "@/lib/party";
+import { DicesIcon, HeartIcon, MenuIcon, ShieldIcon, TriangleAlertIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -91,7 +92,7 @@ export function LiveParty({ campaignId, userId, isDm, online }: {
     <div className="space-y-2" aria-label="Party at the table">
       {dm && (
         <div className="lt-person">
-          <div className="lt-avatar lt-avatar-dm" aria-hidden>🎲</div>
+          <div className="lt-avatar lt-avatar-dm" aria-hidden><DicesIcon aria-hidden="true" className="j-ico" /></div>
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold">{dm.display_name}</div>
             <div className="text-xs text-[var(--color-muted)]">Dungeon Master</div>
@@ -99,7 +100,21 @@ export function LiveParty({ campaignId, userId, isDm, online }: {
           {online && <span className={`lt-dot ${online.has(dm.user_id) ? "is-on" : ""}`} aria-label={online.has(dm.user_id) ? "Online" : "Away"} />}
         </div>
       )}
-      {!rows.length && <div className="lt-empty">No players have joined with a character yet.</div>}
+      {!rows.length && (
+        <div className="lt-empty">
+          {isDm ? (
+            <>
+              <p className="not-italic font-semibold text-[var(--color-ink)]">No players at the table yet</p>
+              <p className="mt-1">
+                Share your campaign's join code from the DM dashboard. Players enter it under Campaigns in their
+                journal's <MenuIcon aria-hidden="true" className="j-ico" /> menu, pick a character, then open the live table.
+              </p>
+            </>
+          ) : (
+            "No other players have joined with a character yet."
+          )}
+        </div>
+      )}
       {rows.map((r) => {
         const img = safeImage(r.image_url);
         const pct = r.hp_max > 0 ? Math.max(0, Math.min(100, Math.round((r.hp_current / r.hp_max) * 100))) : 0;
@@ -121,9 +136,9 @@ export function LiveParty({ campaignId, userId, isDm, online }: {
                 <div className="lt-hp-fill" style={{ width: `${tier === "down" ? 0 : Math.max(4, pct)}%`, background: TIER_COLOR[tier] ?? "#4caf6e" }} />
               </div>
               <div className="flex flex-wrap gap-x-3 text-[11px] text-[var(--color-muted)] mt-0.5">
-                {(exact || mine) ? <span>❤️ {r.hp_current}/{r.hp_max}{r.temp_hp ? ` +${r.temp_hp}` : ""}</span> : <span>❤️ {tier === "down" ? "Down" : tier[0].toUpperCase() + tier.slice(1)}</span>}
-                {isDm && <span>🛡️ {r.armor_class}</span>}
-                {conds.length > 0 && <span title={conds.join(", ")}>⚠️ {conds.slice(0, 2).join(", ")}{conds.length > 2 ? ` +${conds.length - 2}` : ""}</span>}
+                {(exact || mine) ? <span><HeartIcon aria-hidden="true" className="j-ico" /> {r.hp_current}/{r.hp_max}{r.temp_hp ? ` +${r.temp_hp}` : ""}</span> : <span><HeartIcon aria-hidden="true" className="j-ico" /> {tier === "down" ? "Down" : tier[0].toUpperCase() + tier.slice(1)}</span>}
+                {isDm && <span><ShieldIcon aria-hidden="true" className="j-ico" /> {r.armor_class}</span>}
+                {conds.length > 0 && <span title={conds.join(", ")}><TriangleAlertIcon aria-hidden="true" className="j-ico" /> {conds.slice(0, 2).join(", ")}{conds.length > 2 ? ` +${conds.length - 2}` : ""}</span>}
               </div>
             </div>
             {online && <span className={`lt-dot ${online.has(r.player_user_id) ? "is-on" : ""}`} aria-label={online.has(r.player_user_id) ? "Online" : "Away"} />}

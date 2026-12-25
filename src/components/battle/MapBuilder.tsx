@@ -50,6 +50,8 @@ import {
   type ObjectCategory,
   type ObjectDef,
 } from "@/lib/mapObjects";
+import { ArrowDownIcon, ArrowUpIcon, EyeIcon, EyeOffIcon, ImageIcon, MapIcon, PencilIcon, PlayIcon, SaveIcon, SwordsIcon, Trash2Icon, WrenchIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 type Props = {
   campaignId: string;
@@ -258,7 +260,7 @@ function MapList(props: {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="j-h text-xl mr-auto">🛠️ Map Builder</h2>
+        <h2 className="j-h text-xl mr-auto"><WrenchIcon aria-hidden="true" className="j-ico" /> Map Builder</h2>
         <button className="j-btn !py-1 !px-3 text-sm" onClick={() => setShowNew((v) => !v)}>
           ＋ Build a new map
         </button>
@@ -266,7 +268,7 @@ function MapList(props: {
           className="j-btn j-btn-ghost !py-1 !px-3 text-sm"
           onClick={() => setShowUpload((v) => !v)}
         >
-          🖼️ Upload a picture
+          <ImageIcon aria-hidden="true" className="j-ico" /> Upload a picture
         </button>
       </div>
       <p className="text-sm text-[var(--color-muted)]">
@@ -308,7 +310,7 @@ function MapList(props: {
                   }))
                 }
               >
-                <div className="text-sm">{label}</div>
+                <div className="text-sm"><GlyphLabel text={label} /></div>
                 <div className="text-xs text-[var(--color-muted)]">{help}</div>
               </button>
             ))}
@@ -482,20 +484,20 @@ function MapCard({
         <div className="mr-auto min-w-0">
           <div className="truncate font-semibold">{map.name}</div>
           <div className="text-xs text-[var(--color-muted)]">
-            {world ? "🗺️ World map" : "⚔️ Battle map"} · {map.cols} × {map.rows}
+            {world ? <><MapIcon aria-hidden="true" className="j-ico" /> World map</> : <><SwordsIcon aria-hidden="true" className="j-ico" /> Battle map</>} · {map.cols} × {map.rows}
             {isBuilt ? "" : " · picture"}
-            {map.shared ? " · 👁️ players see it" : ""}
+            {map.shared ? <> · <EyeIcon aria-hidden="true" className="j-ico" /> players see it</> : ""}
           </div>
         </div>
       </div>
       <div className="flex flex-wrap gap-1">
         {isBuilt && (
           <button className="j-btn !py-1 !px-2 text-xs" disabled={busy} onClick={onEdit}>
-            ✏️ Edit
+            <PencilIcon aria-hidden="true" className="j-ico" /> Edit
           </button>
         )}
         <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" disabled={busy} onClick={onShow}>
-          {map.shared ? "🙈 Hide from players" : "👁️ Show to players"}
+          {map.shared ? <><EyeOffIcon aria-hidden="true" className="j-ico" /> Hide from players</> : <><EyeIcon aria-hidden="true" className="j-ico" /> Show to players</>}
         </button>
         {isBuilt && (
           <button
@@ -528,7 +530,7 @@ function MapCard({
               onDelete();
           }}
         >
-          🗑 Delete
+          <Trash2Icon aria-hidden="true" className="j-ico" /> Delete
         </button>
       </div>
     </li>
@@ -1042,7 +1044,7 @@ function Editor({
           ← All maps
         </button>
         <h2 className="j-h text-lg mr-auto truncate min-w-0">
-          {world ? "🗺️" : "⚔️"} {map.name}
+          {world ? <MapIcon aria-hidden="true" className="j-ico" /> : <SwordsIcon aria-hidden="true" className="j-ico" />} {map.name}
           {dirty && <span className="text-xs text-[var(--color-muted)]"> · not saved</span>}
         </h2>
         <button
@@ -1066,7 +1068,7 @@ function Editor({
           disabled={busy || !dirty}
           onClick={() => void save()}
         >
-          {busy ? "Saving…" : dirty ? "💾 Save" : "Saved"}
+          {busy ? "Saving…" : dirty ? <><SaveIcon aria-hidden="true" className="j-ico" /> Save</> : "Saved"}
         </button>
         {onUseInGame && (
           <button
@@ -1074,7 +1076,7 @@ function Editor({
             disabled={busy}
             onClick={() => void sendToGame()}
           >
-            ▶ Use in game
+            <PlayIcon aria-hidden="true" className="j-ico" /> Use in game
           </button>
         )}
       </div>
@@ -1101,7 +1103,7 @@ function Editor({
               if (t.id === "place") setPanel("objects");
             }}
           >
-            {t.icon} {t.label}
+            <Glyph g={t.icon} /> <GlyphLabel text={t.label} />
           </button>
         ))}
         <span className="ml-auto flex items-center gap-1">
@@ -1164,7 +1166,7 @@ function Editor({
                   onClick={() => setSelected(null)}
                   aria-label="Done with this object"
                 >
-                  ✕
+                  <XIcon aria-hidden="true" className="j-ico" />
                 </button>
               </div>
               <div className="flex flex-wrap gap-1">
@@ -1178,13 +1180,13 @@ function Editor({
                   ⧉ Copy
                 </button>
                 <button className="j-chip !px-2 !py-1 text-xs" onClick={() => layer(1)}>
-                  ⬆ To front
+                  <ArrowUpIcon aria-hidden="true" className="j-ico" /> To front
                 </button>
                 <button className="j-chip !px-2 !py-1 text-xs" onClick={() => layer(-1)}>
-                  ⬇ To back
+                  <ArrowDownIcon aria-hidden="true" className="j-ico" /> To back
                 </button>
                 <button className="j-chip !px-2 !py-1 text-xs" onClick={removeSel}>
-                  🗑 Remove
+                  <Trash2Icon aria-hidden="true" className="j-ico" /> Remove
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1235,7 +1237,7 @@ function Editor({
                 className={`j-tab !text-sm ${panel === id ? "active" : ""}`}
                 onClick={() => setPanel(id)}
               >
-                {label}
+                <GlyphLabel text={label} />
               </button>
             ))}
           </div>
@@ -1265,7 +1267,7 @@ function Editor({
                     aria-pressed={category === c.id}
                     onClick={() => setCategory(c.id)}
                   >
-                    {c.icon} {c.label}
+                    <Glyph g={c.icon} /> <GlyphLabel text={c.label} />
                   </button>
                 ))}
               </div>
@@ -1317,7 +1319,7 @@ function Editor({
                 if (!list.length) return null;
                 return (
                   <div key={g.id}>
-                    <div className="text-xs text-[var(--color-muted)] mb-1">{g.label}</div>
+                    <div className="text-xs text-[var(--color-muted)] mb-1"><GlyphLabel text={g.label} /></div>
                     <div
                       className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1"
                       role="radiogroup"
@@ -1384,7 +1386,7 @@ function Editor({
                   disabled={busy}
                   onClick={() => world && void setWorld(false)}
                 >
-                  ⚔️ Battle map
+                  <SwordsIcon aria-hidden="true" className="j-ico" /> Battle map
                 </button>
                 <button
                   className="j-chip !px-2 !py-1 text-xs"
@@ -1392,7 +1394,7 @@ function Editor({
                   disabled={busy}
                   onClick={() => !world && void setWorld(true)}
                 >
-                  🗺️ World map
+                  <MapIcon aria-hidden="true" className="j-ico" /> World map
                 </button>
               </div>
               <div className="text-xs text-[var(--color-muted)]">
@@ -1431,7 +1433,7 @@ function Stepper({
 }) {
   return (
     <div className="text-xs text-[var(--color-muted)]">
-      {label}
+      <GlyphLabel text={label} />
       <div className="mt-1 flex items-center gap-1">
         <button
           className="j-chip !px-2 !py-0.5"

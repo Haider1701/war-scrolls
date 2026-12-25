@@ -12,6 +12,7 @@ import {
   assignFromPool, parseSavedRolls, quickRollsKey, rollSixAbilities, spreadPool, withBonuses,
   type AbilityRoll, type Scores,
 } from "@/lib/abilityScores";
+import { CheckIcon, ClipboardIcon, DicesIcon, ZapIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -155,15 +156,15 @@ export function QuickStatsPanel({ character, abilities, onSaved }: {
   return (
     <section className="j-card space-y-3" aria-label="Quick stats">
       <div className="flex items-center gap-2 flex-wrap">
-        <h3 className="j-h text-lg flex items-center gap-2">⚡ Quick stats <HelpTip k="quick_stats" /></h3>
+        <h3 className="j-h text-lg flex items-center gap-2"><ZapIcon aria-hidden="true" className="j-ico" /> Quick stats <HelpTip k="quick_stats" /></h3>
       </div>
       <p className="text-sm text-[var(--color-muted)]">Fill all six scores at once instead of rolling for each one.</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="How to fill your scores">
         <button type="button" className="j-chip j-tap" aria-pressed={method === "rolled"} disabled={rolling} aria-busy={rolling} onClick={() => void chooseRolled()}>
-          🎲 {rolling ? "Rolling…" : "Roll all 6 for me"}
+          <DicesIcon aria-hidden="true" className="j-ico" /> {rolling ? "Rolling…" : "Roll all 6 for me"}
         </button>
         <button type="button" className="j-chip j-tap" aria-pressed={method === "standard"} onClick={chooseStandard}>
-          📋 Standard set
+          <ClipboardIcon aria-hidden="true" className="j-ico" /> Standard set
         </button>
         {undo && !method && (
           <button type="button" className="j-btn j-btn-ghost j-tap" disabled={saving} onClick={() => void undoSave()}>
@@ -209,7 +210,7 @@ export function QuickStatsPanel({ character, abilities, onSaved }: {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="j-btn j-tap" disabled={saving || !changed} onClick={() => void save()}>
-              {saving ? "Saving…" : changed ? "✓ Use these scores" : "These are already your scores"}
+              {saving ? "Saving…" : changed ? <><CheckIcon aria-hidden="true" className="j-ico" /> Use these scores</> : "These are already your scores"}
             </button>
             <button type="button" className="j-btn j-btn-ghost j-tap" disabled={saving} onClick={close}>Cancel</button>
           </div>

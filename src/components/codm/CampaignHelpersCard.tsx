@@ -9,6 +9,7 @@ import {
   type CodeKind,
   type Helper,
 } from "@/lib/coDm";
+import { CheckIcon, ClipboardIcon, HandshakeIcon, UserIcon } from "lucide-react";
 
 /**
  * Main DM only: invite a co-DM (a one-use code that works for 7 days) or let people
@@ -61,7 +62,7 @@ export function CampaignHelpersCard({ campaignId }: { campaignId: string }) {
 
   return (
     <section className="j-card space-y-4" aria-label="Co-DMs and spectators">
-      <h3 className="j-h text-lg">🤝 Co-DMs and spectators</h3>
+      <h3 className="j-h text-lg"><HandshakeIcon aria-hidden="true" className="j-ico" /> Co-DMs and spectators</h3>
       {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
 
       <div className="space-y-2">
@@ -108,7 +109,7 @@ function CodeRow({ code, note, copied, busy, onMake, onOff, onCopy }: {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {code && <code className="tracking-widest text-base px-2 py-1 rounded" style={{ background: "rgba(255,106,0,0.1)" }}>{code}</code>}
-      {code && <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => onCopy(code)}>{copied === code ? "✓ Copied" : "📋 Copy"}</button>}
+      {code && <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => onCopy(code)}>{copied === code ? <><CheckIcon aria-hidden="true" className="j-ico" /> Copied</> : <><ClipboardIcon aria-hidden="true" className="j-ico" /> Copy</>}</button>}
       <button className="j-btn !py-1 !px-2 text-xs" disabled={busy} onClick={onMake}>{code ? "⟳ New code" : "＋ Make a code"}</button>
       {code && <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" disabled={busy} onClick={onOff}>Turn off</button>}
       <span className="text-xs text-[var(--color-muted)] w-full">{note}</span>
@@ -122,7 +123,7 @@ function HelperList({ people, empty, onRemove }: { people: Helper[]; empty: stri
     <ul className="space-y-1">
       {people.map((h) => (
         <li key={h.user_id} className="flex items-center gap-2 text-sm">
-          <span className="flex-1 truncate">👤 {h.display_name}</span>
+          <span className="flex-1 truncate"><UserIcon aria-hidden="true" className="j-ico" /> {h.display_name}</span>
           <span className="text-[10px] text-[var(--color-muted)]">since {new Date(h.added_at).toLocaleDateString()}</span>
           <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" aria-label={`Remove ${h.display_name}`} onClick={() => onRemove(h)}>Remove</button>
         </li>

@@ -47,6 +47,8 @@ import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 import { lazyNamed } from "@/lib/lazyNamed";
 import { PageSidebar } from "@/components/nav/PageSidebar";
 import { groupTabs, navOrder, saveNavLayout, useNavLayout } from "@/lib/navLayout";
+import { ArrowLeftIcon, ArrowUpIcon, CastleIcon, CheckIcon, CircleCheckIcon, CircleHelpIcon, CircleXIcon, ClipboardIcon, DoorOpenIcon, DramaIcon, EyeIcon, HandshakeIcon, HourglassIcon, KeyIcon, LinkIcon, LockIcon, MailIcon, PencilIcon, SearchIcon, ShieldIcon, SparklesIcon, SwordIcon, SwordsIcon, UserIcon, UsersIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 /** How the sidebar groups a campaign's sections (tablets and laptops). */
 const DM_SIDEBAR_GROUPS = [
@@ -246,7 +248,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
       membership_id: m.membership_id,
       character_id: m.character_id,
       kind: "sheet_access_request",
-      message: `📖 ${dmName} from campaign ${campaign.name} is requesting access to view your character sheet.`,
+      message: `${dmName} from campaign ${campaign.name} is requesting access to view your character sheet.`,
     });
     setRequested((r) => ({ ...r, [m.membership_id]: true }));
     setRequesting(null);
@@ -471,7 +473,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
           }}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="text-2xl">🏰</span>
+            <span className="text-2xl"><CastleIcon aria-hidden="true" className="j-ico" /></span>
             <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Dungeon Master Mode</div>
               <h2 className="j-h text-lg md:text-xl truncate">DM Dashboard</h2>
@@ -502,13 +504,13 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
               <>
                 <nav className="j-nav-group" aria-label="Sides">
                   <button className="j-menu-item" onClick={() => { close(); openSide("player"); }}>
-                    <span><span aria-hidden="true">🎭 </span>Player Journal</span>
+                    <span><span aria-hidden="true"><DramaIcon aria-hidden="true" className="j-ico" /> </span>Player Journal</span>
                   </button>
                   <button className="j-menu-item" onClick={() => { close(); openNewCampaign(); }}>
                     <span><span aria-hidden="true">＋ </span>New Campaign</span>
                   </button>
                   <button className="j-menu-item" onClick={() => { close(); openCampaign(null); setNewCampaignOpen(false); setCodeOpen(true); }}>
-                    <span><span aria-hidden="true">🔑 </span>Co-DM or watch code</span>
+                    <span><span aria-hidden="true"><KeyIcon aria-hidden="true" className="j-ico" /> </span>Co-DM or watch code</span>
                   </button>
                 </nav>
                 {selected ? (
@@ -522,7 +524,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                           aria-current={view === id ? "page" : undefined}
                           onClick={() => { close(); setView(id); }}
                         >
-                          <span>{label}</span>
+                          <span><GlyphLabel text={label} /></span>
                         </button>
                       ))}
                       <button className="j-menu-item" onClick={() => { close(); openCampaign(null); }}>
@@ -536,7 +538,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                     <nav className="j-nav-group" aria-label="Campaigns">
                       {rows.map(({ campaign }) => (
                         <button key={campaign.id} className="j-menu-item" onClick={() => { close(); setNewCampaignOpen(false); openCampaign(campaign.id); }}>
-                          <span className="truncate"><span aria-hidden="true">🛡️ </span>{campaign.name}</span>
+                          <span className="truncate"><span aria-hidden="true"><ShieldIcon aria-hidden="true" className="j-ico" /> </span>{campaign.name}</span>
                         </button>
                       ))}
                     </nav>
@@ -544,18 +546,18 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                 )}
                 <nav className="j-nav-group mt-4" aria-label="Help">
                   <button className="j-menu-item" onClick={() => { close(); replayTours(); }}>
-                    <span><span aria-hidden="true">❔ </span>Quick Tour</span>
+                    <span><span aria-hidden="true"><CircleHelpIcon aria-hidden="true" className="j-ico" /> </span>Quick Tour</span>
                   </button>
                   <div className="hidden md:block">
                     <button className="j-menu-item" onClick={() => { close(); saveNavLayout(sideNav ? "top" : "side"); }}>
-                      <span><span aria-hidden="true">{sideNav ? "⬆️ " : "⬅️ "}</span>{sideNav ? "Show sections as tabs on top" : "Show sections in a sidebar"}</span>
+                      <span><span aria-hidden="true">{sideNav ? <><ArrowUpIcon aria-hidden="true" className="j-ico" /> </> : <><ArrowLeftIcon aria-hidden="true" className="j-ico" /> </>}</span>{sideNav ? "Show sections as tabs on top" : "Show sections in a sidebar"}</span>
                     </button>
                   </div>
                 </nav>
                 <div className="border-t border-[rgba(255,106,0,0.2)] my-4" />
                 <nav className="j-nav-group" aria-label="Account">
                   <button className="j-menu-item" onClick={onSignOut}>
-                    <span><span aria-hidden="true">🚪 </span>Sign Out</span>
+                    <span><span aria-hidden="true"><DoorOpenIcon aria-hidden="true" className="j-ico" /> </span>Sign Out</span>
                   </button>
                 </nav>
               </>
@@ -623,7 +625,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                               {playerCount > 0 ? "● Active" : "○ Empty"}
                             </span>
                             <span className="text-[10px] text-[var(--color-muted)]">
-                              👥 {playerCount}
+                              <UsersIcon aria-hidden="true" className="j-ico" /> {playerCount}
                             </span>
                           </div>
                         </div>
@@ -636,7 +638,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                       >
                         <code className="tracking-widest">{campaign.join_code}</code>
                         <span className="ml-1 opacity-70 hover:opacity-100" aria-live="polite">
-                          {copiedCode === campaign.join_code ? "✓ copied" : "📋 copy"}
+                          {copiedCode === campaign.join_code ? <><CheckIcon aria-hidden="true" className="j-ico" /> copied</> : <><ClipboardIcon aria-hidden="true" className="j-ico" /> copy</>}
                         </span>
                       </button>
                     </div>
@@ -669,7 +671,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
           <main className="flex-1 min-w-0 overflow-y-auto">
             {codeOpen && !selected && (
               <section className="p-6 max-w-md mx-auto mt-10 j-card space-y-3" aria-label="Use a co-DM or watch code">
-                <div className="flex items-center gap-2"><h2 className="j-h text-xl flex-1">🔑 Co-DM or watch a game</h2><button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => setCodeOpen(false)}>Close</button></div>
+                <div className="flex items-center gap-2"><h2 className="j-h text-xl flex-1"><KeyIcon aria-hidden="true" className="j-ico" /> Co-DM or watch a game</h2><button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => setCodeOpen(false)}>Close</button></div>
                 <p className="text-xs text-[var(--color-muted)]">A DM can give you a code from their campaign's Settings page. A co-DM code lets you help run their game. A watch code lets you follow it without playing.</p>
                 <JoinWithCodeCard userId={userId} onJoinedCoDm={(id) => { setCodeOpen(false); void load().then(() => openCampaign(id)); }} />
               </section>
@@ -698,7 +700,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                 <p className="text-xs text-[var(--color-muted)]">You'll get a join code to share with your players.</p>
                 <div className="border-t border-[rgba(255,106,0,0.2)] pt-3">
                   <button type="button" className="j-btn j-btn-ghost w-full" onClick={startSampleCampaign} disabled={newCampaignBusy}>
-                    ✨ Or start with a sample adventure
+                    <SparklesIcon aria-hidden="true" className="j-ico" /> Or start with a sample adventure
                   </button>
                   <p className="text-xs text-[var(--color-muted)] mt-1">A small ready-to-run adventure with quests, lore and handouts you can change.</p>
                 </div>
@@ -711,12 +713,12 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
             )}
             {!selected && !loading && !newCampaignOpen && !codeOpen && (
               <div className="p-6 text-center mt-20">
-                <div className="text-6xl mb-4">⚔️</div>
+                <div className="text-6xl mb-4"><SwordsIcon aria-hidden="true" className="j-ico" /></div>
                 <h2 className="j-h text-2xl">Select a campaign or create your first one</h2>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   <button className="j-btn" onClick={openNewCampaign}>Create Campaign</button>
                   <button className="j-btn j-btn-ghost" onClick={startSampleCampaign} disabled={newCampaignBusy}>
-                    {newCampaignBusy ? "Setting the table…" : "✨ Try a sample adventure"}
+                    {newCampaignBusy ? "Setting the table…" : <><SparklesIcon aria-hidden="true" className="j-ico" /> Try a sample adventure</>}
                   </button>
                 </div>
                 <p className="text-sm text-[var(--color-muted)] mt-3 max-w-sm mx-auto">The sample is a short level 1 adventure with quests, lore and handouts ready to reveal to your players.</p>
@@ -742,7 +744,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                  <div className="flex items-start gap-3 flex-wrap">
                    <div className="min-w-0 flex-1">
                    <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Campaign</div>
-                   <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1>{!selected.isOwner && <span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(120,170,255,.4)] text-[rgb(150,190,255)]" title="You help run this campaign">🤝 Co-DM</span>}<span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]">● Active</span></div>
+                   <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1>{!selected.isOwner && <span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(120,170,255,.4)] text-[rgb(150,190,255)]" title="You help run this campaign"><HandshakeIcon aria-hidden="true" className="j-ico" /> Co-DM</span>}<span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]">● Active</span></div>
                   <div className="mt-2"><DmLiveButton campaignId={selected.campaign.id} onOpen={() => { if (allowForGuest("chat")) setLiveFor(selected.campaign.id); }} /></div>
                   {selected.campaign.description && (
                     <p className="text-sm text-[var(--color-muted)] italic mt-1">{selected.campaign.description}</p>
@@ -756,10 +758,10 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                       className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]"
                       onClick={() => { if (allowForGuest("join")) copyCode(selected.campaign.join_code); }}
                     >
-                      {copiedCode === selected.campaign.join_code ? "✓ Copied" : "📋 Copy"}
+                      {copiedCode === selected.campaign.join_code ? <><CheckIcon aria-hidden="true" className="j-ico" /> Copied</> : <><ClipboardIcon aria-hidden="true" className="j-ico" /> Copy</>}
                     </button>
-                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => { if (allowForGuest("join")) copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`); }}>🔗 Invite Link</button>
-                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)">🔍 Search</button>
+                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => { if (allowForGuest("join")) copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`); }}><LinkIcon aria-hidden="true" className="j-ico" /> Invite Link</button>
+                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)"><SearchIcon aria-hidden="true" className="j-ico" /> Search</button>
                      {selected.isOwner && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={regenerateCode}>⟳ Regenerate</button>}
                   </div>
                    </div>
@@ -776,7 +778,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                       tabIndex={view === id ? 0 : -1}
                        className={`j-tab ${view === id ? "active" : ""}`}
                     >
-                      {label}
+                      <GlyphLabel text={label} />
                     </button>
                   ))}
                 </div>
@@ -948,9 +950,9 @@ function StatBubble({ label, value, icon, accent }: { label: string; value: numb
         boxShadow: "inset 0 1px 0 rgba(255,255,255,0.04)",
       }}
     >
-      <div className="text-lg">{icon}</div>
+      <div className="text-lg"><Glyph g={icon} /></div>
       <div className="j-glow-text text-xl leading-tight">{value}</div>
-      <div className="text-[9px] uppercase tracking-wider text-[var(--color-muted)] mt-0.5">{label}</div>
+      <div className="text-[9px] uppercase tracking-wider text-[var(--color-muted)] mt-0.5"><GlyphLabel text={label} /></div>
     </div>
   );
 }
@@ -989,14 +991,14 @@ function RosterCard({ member, onView, onRequest, requesting, requested, onToggle
             className="w-20 h-20 rounded-xl flex items-center justify-center text-3xl"
             style={{ background: "rgba(8,6,4,0.6)", border: "1px solid rgba(255,106,0,0.2)" }}
           >
-            {c ? "⚔️" : "👤"}
+            {c ? <SwordsIcon aria-hidden="true" className="j-ico" /> : <UserIcon aria-hidden="true" className="j-ico" />}
           </div>
         )}
       </div>
 
       {/* Info */}
       <div className="min-w-0 flex-1">
-        <div className="j-glow-text text-base truncate">👤 {member.player_name}</div>
+        <div className="j-glow-text text-base truncate"><UserIcon aria-hidden="true" className="j-ico" /> {member.player_name}</div>
         {c ? (
           <>
             <div className="text-[12px] truncate">as <b>{c.name || "Unnamed"}</b></div>
@@ -1017,11 +1019,11 @@ function RosterCard({ member, onView, onRequest, requesting, requested, onToggle
             <div className="mt-2">
               {c.pending_level_up ? (
                 <button onClick={() => onToggleLevelUp(false)} className="j-btn j-btn-ghost lvl-glow !py-1 !px-3 text-xs w-full">
-                  ⏳ Level Up Pending · Revoke
+                  <HourglassIcon aria-hidden="true" className="j-ico" /> Level Up Pending · Revoke
                 </button>
               ) : (
                 <button onClick={() => onToggleLevelUp(true)} className="j-btn !py-1 !px-3 text-xs w-full">
-                  ⬆️ Grant Level Up
+                  <ArrowUpIcon aria-hidden="true" className="j-ico" /> Grant Level Up
                 </button>
               )}
             </div>
@@ -1032,7 +1034,7 @@ function RosterCard({ member, onView, onRequest, requesting, requested, onToggle
                   className="j-btn !py-1 !px-3 text-xs w-full"
                   style={{ borderColor: "rgba(255,106,0,0.55)" }}
                 >
-                  👁 View Full Sheet
+                  <EyeIcon aria-hidden="true" className="j-ico" /> View Full Sheet
                 </button>
               ) : (
                 <div className="space-y-1.5">
@@ -1044,14 +1046,14 @@ function RosterCard({ member, onView, onRequest, requesting, requested, onToggle
                       color: "var(--color-muted)",
                     }}
                   >
-                    🔒 Access Not Granted
+                    <LockIcon aria-hidden="true" className="j-ico" /> Access Not Granted
                   </div>
                   <button
                     onClick={onRequest}
                     disabled={requesting || requested}
                     className="j-btn j-btn-ghost !py-1 !px-3 text-xs w-full"
                   >
-                    {requested ? "📨 Request Sent" : requesting ? "Sending…" : "📨 Request Access"}
+                    {requested ? <><MailIcon aria-hidden="true" className="j-ico" /> Request Sent</> : requesting ? "Sending…" : <><MailIcon aria-hidden="true" className="j-ico" /> Request Access</>}
                   </button>
                 </div>
               )}
@@ -1074,7 +1076,7 @@ function MiniStat({ label, value }: { label: string; value: string | number }) {
         border: "1px solid rgba(255,106,0,0.15)",
       }}
     >
-      <div className="text-[9px] uppercase text-[var(--color-muted)] tracking-wider">{label}</div>
+      <div className="text-[9px] uppercase text-[var(--color-muted)] tracking-wider"><GlyphLabel text={label} /></div>
       <div className="j-glow-text text-xs leading-tight">{value}</div>
     </div>
   );
@@ -1128,16 +1130,16 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
         onClick={(e) => e.stopPropagation()}
       >
         <div className="j-spine" />
-        <button onClick={onClose} className="absolute top-3 right-3 j-btn j-btn-ghost !py-1 !px-3" aria-label="Close">✕</button>
+        <button onClick={onClose} className="absolute top-3 right-3 j-btn j-btn-ghost !py-1 !px-3 j-icon-btn" aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button>
 
         <div className="flex items-start gap-4">
           {c.image_url ? (
             <img src={c.image_url} alt="" className="w-24 h-24 rounded-lg object-cover border border-[rgba(255,106,0,0.3)]" />
           ) : (
-            <div className="w-24 h-24 rounded-lg border border-[rgba(255,106,0,0.3)] flex items-center justify-center text-3xl">⚔️</div>
+            <div className="w-24 h-24 rounded-lg border border-[rgba(255,106,0,0.3)] flex items-center justify-center text-3xl"><SwordsIcon aria-hidden="true" className="j-ico" /></div>
           )}
           <div className="min-w-0">
-            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">👁️ Read-only · shared by player</div>
+            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]"><EyeIcon aria-hidden="true" className="j-ico" /> Read-only · shared by player</div>
             <h3 className="j-h text-2xl truncate">{c.name || "Unnamed"}</h3>
             {c.subtitle && <div className="italic text-sm text-[var(--color-muted)] truncate">{c.subtitle}</div>}
             <div className="text-sm mt-1 truncate">
@@ -1171,7 +1173,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
                 const score = (abils as any)[key] as number;
                 return (
                   <div key={key} className="j-card text-center !p-2">
-                    <div className="text-[10px] text-[var(--color-muted)]">{label}</div>
+                    <div className="text-[10px] text-[var(--color-muted)]"><GlyphLabel text={label} /></div>
                     <div className="j-glow-text">{fmtMod(abilityMod(score))}</div>
                     <div className="text-[10px] text-[var(--color-muted)]">{score}</div>
                   </div>
@@ -1214,7 +1216,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
             <div className="j-card text-sm space-y-1">
               {bundle.attacks.map((a) => (
                 <div key={a.id} className="flex justify-between gap-2">
-                  <span className="truncate">🗡️ {a.weapon_name}</span>
+                  <span className="truncate"><SwordIcon aria-hidden="true" className="j-ico" /> {a.weapon_name}</span>
                   <span className="text-[var(--color-muted)]">{a.attack_bonus} · {a.damage_dice} {a.damage_type}</span>
                 </div>
               ))}
@@ -1233,9 +1235,9 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
                   <div className="flex justify-between gap-2">
                     <span className="j-glow-text truncate">
                       {s.name}
-                      {s.is_homebrew && !s.gm_approved && !s.gm_denied && " ⏳"}
-                      {s.is_homebrew && s.gm_approved && " ✅"}
-                      {s.is_homebrew && s.gm_denied && " ❌"}
+                      {s.is_homebrew && !s.gm_approved && !s.gm_denied && <> <HourglassIcon aria-hidden="true" className="j-ico" /></>}
+                      {s.is_homebrew && s.gm_approved && <> <CircleCheckIcon aria-hidden="true" className="j-ico" /></>}
+                      {s.is_homebrew && s.gm_denied && <> <CircleXIcon aria-hidden="true" className="j-ico" /></>}
                     </span>
                     <span className="text-xs text-[var(--color-muted)] shrink-0">Lv {s.spell_level} {s.school}</span>
                   </div>
@@ -1253,7 +1255,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
                 <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Equipment</div>
                 <div className="j-card text-sm space-y-1 max-h-48 overflow-y-auto">
                   {bundle.equipment.map((e) => (
-                    <div key={e.id}>{e.emoji_icon} {e.name} × {e.quantity}</div>
+                    <div key={e.id}><Glyph g={e.emoji_icon} /> {e.name} × {e.quantity}</div>
                   ))}
                 </div>
               </div>
@@ -1296,7 +1298,7 @@ function ReviewBadgeChip({ review }: { review: CampaignReview | null }) {
   return (
     <div className="mt-1">
       <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ border: `1px solid ${color}`, color }} title="Sheet review">
-        {b.tone === "good" ? "✅ " : b.tone === "warn" ? "✏️ " : ""}{b.label}
+        {b.tone === "good" ? <><CircleCheckIcon aria-hidden="true" className="j-ico" /> </> : b.tone === "warn" ? <><PencilIcon aria-hidden="true" className="j-ico" /> </> : ""}<GlyphLabel text={b.label} />
       </span>
     </div>
   );
@@ -1313,7 +1315,7 @@ function CoDmSettings({ campaignId, userId, onLeft }: { campaignId: string; user
   }
   return (
     <section className="j-card space-y-2">
-      <h3 className="j-h text-lg">🤝 You're a co-DM here</h3>
+      <h3 className="j-h text-lg"><HandshakeIcon aria-hidden="true" className="j-ico" /> You're a co-DM here</h3>
       <p className="text-sm text-[var(--color-muted)]">You can run maps, combat, quests, handouts, lore, loot, shops, sounds and chat. The main DM keeps the campaign settings, invites, Discord, AI tools and players' private sheets.</p>
       {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
       <button className="j-btn j-btn-ghost" onClick={() => void leave()}>Stop being co-DM</button>

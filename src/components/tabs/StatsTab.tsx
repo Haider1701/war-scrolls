@@ -15,6 +15,8 @@ import { useToast } from "@/components/Toast";
 import { friendlyError } from "@/lib/friendlyError";
 import { SCORE_CEILING, SCORE_FLOOR, canUseQuickStats, sheetScoreCap } from "@/lib/abilityScores";
 import { QuickStatsPanel } from "@/components/QuickStatsPanel";
+import { DicesIcon, PlusIcon, ScrollTextIcon, ShieldIcon, SparklesIcon, SwordsIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -118,12 +120,12 @@ export function StatsTab({ character, onChange, readOnly }: {
       >
         <span className={`j-prof-dot ${prof ? "on" : ""}`} onClick={(e) => { e.stopPropagation(); toggleProf(kind, name); }} role={readOnly ? undefined : "button"} />
         <span className="text-[var(--color-flame)] w-10 font-mono">{fmtMod(mod)}</span>
-        <span>{emoji}</span>
+        <span><Glyph g={emoji} /></span>
         <span className="flex-1" title={kind === "skill" ? SKILL_HELP[name] : undefined}>{name}</span>
         <span className="text-[var(--color-muted)] text-xs uppercase">{ability.slice(0,3)}</span>
-        {readOnly ? <span className="text-[var(--color-muted)] text-xs">🎲</span> : (
+        {readOnly ? <span className="text-[var(--color-muted)] text-xs"><DicesIcon aria-hidden="true" className="j-ico" /></span> : (
           <button type="button" className="text-xs px-1.5 rounded hover:bg-[rgba(255,106,0,0.12)] transition"
-            onClick={rollIt} aria-label={`Roll ${name} ${kind === "save" ? "save" : "check"} (${fmtMod(mod)})`} title={`Roll ${name} (${fmtMod(mod)})`}>🎲</button>
+            onClick={rollIt} aria-label={`Roll ${name} ${kind === "save" ? "save" : "check"} (${fmtMod(mod)})`} title={`Roll ${name} (${fmtMod(mod)})`}><DicesIcon aria-hidden="true" className="j-ico" /></button>
         )}
       </div>
     );
@@ -150,7 +152,7 @@ export function StatsTab({ character, onChange, readOnly }: {
                   await setHP("hp_current", hp);
                 }}
               >
-                ✨ Auto
+                <SparklesIcon aria-hidden="true" className="j-ico" /> Auto
               </button>
             )}
           </div>
@@ -193,8 +195,8 @@ export function StatsTab({ character, onChange, readOnly }: {
           const score = (abilities as any)[key];
           return (
             <div key={key} className="j-card text-center">
-              <div className="text-2xl">{emoji}</div>
-              <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1">{label} <HelpTip k={key as HelpKey} /></div>
+              <div className="text-2xl"><Glyph g={emoji} /></div>
+              <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1"><GlyphLabel text={label} /> <HelpTip k={key as HelpKey} /></div>
               <button type="button" className="j-h text-3xl my-1 rounded px-2 hover:bg-[rgba(255,106,0,0.12)] transition"
                 onClick={() => void openRoll({ kind: "skill", label: key.charAt(0).toUpperCase() + key.slice(1), modifier: abilityMod(score) })}
                 aria-label={`Roll a ${label} check (${fmtMod(abilityMod(score))})`} title={`Roll a ${label} check`}>{fmtMod(abilityMod(score))}</button>
@@ -209,8 +211,8 @@ export function StatsTab({ character, onChange, readOnly }: {
 
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h3 className="j-h text-xl flex items-center gap-2">⚔ Attacks <HelpTip k="attacks" /></h3>
-          {!readOnly && <button className="j-btn" onClick={addAttack}>+ Add</button>}
+          <h3 className="j-h text-xl flex items-center gap-2"><SwordsIcon aria-hidden="true" className="j-ico" /> Attacks <HelpTip k="attacks" /></h3>
+          {!readOnly && <button className="j-btn" onClick={addAttack}><PlusIcon aria-hidden="true" className="j-ico" /> Add</button>}
         </div>
         <div className="j-card overflow-x-auto">
           <table className="w-full text-sm">
@@ -235,10 +237,10 @@ export function StatsTab({ character, onChange, readOnly }: {
                     <td><input aria-label="Attack bonus" className="j-input text-center" value={a.attack_bonus} disabled={readOnly} onChange={(e) => updateAttack(a, { attack_bonus: e.target.value })} /></td>
                     <td><input aria-label="Damage dice" className="j-input text-center" value={a.damage_dice} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_dice: e.target.value })} /></td>
                     <td><input aria-label="Damage type" className="j-input text-center" value={a.damage_type} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_type: e.target.value })} /></td>
-                    <td className="text-right">{readOnly ? <span className="text-[var(--color-muted)] text-xs pr-2">🎲</span> : (
+                    <td className="text-right">{readOnly ? <span className="text-[var(--color-muted)] text-xs pr-2"><DicesIcon aria-hidden="true" className="j-ico" /></span> : (
                       <span className="inline-flex items-center whitespace-nowrap">
-                        <button type="button" className="px-2 rounded hover:bg-[rgba(255,106,0,0.12)] transition" onClick={(e) => { e.stopPropagation(); rollAttack(); }} aria-label={`Roll ${a.weapon_name || "attack"} attack and damage`} title="Roll attack + damage">🎲</button>
-                        <button className="text-[var(--color-blood)] px-2" onClick={(e) => { e.stopPropagation(); removeAttack(a.id); }} aria-label="Remove attack" title="Remove attack">✕</button>
+                        <button type="button" className="px-2 rounded hover:bg-[rgba(255,106,0,0.12)] transition" onClick={(e) => { e.stopPropagation(); rollAttack(); }} aria-label={`Roll ${a.weapon_name || "attack"} attack and damage`} title="Roll attack + damage"><DicesIcon aria-hidden="true" className="j-ico" /></button>
+                        <button className="text-[var(--color-blood)] px-2" onClick={(e) => { e.stopPropagation(); removeAttack(a.id); }} aria-label="Remove attack" title="Remove attack"><XIcon aria-hidden="true" className="j-ico" /></button>
                       </span>
                     )}</td>
                   </tr>
@@ -251,13 +253,13 @@ export function StatsTab({ character, onChange, readOnly }: {
 
       <div className="grid md:grid-cols-2 gap-6">
         <div>
-          <h3 className="j-h text-xl mb-2 flex items-center gap-2">🛡 Saving Throws <HelpTip k="saves" /></h3>
+          <h3 className="j-h text-xl mb-2 flex items-center gap-2"><ShieldIcon aria-hidden="true" className="j-ico" /> Saving Throws <HelpTip k="saves" /></h3>
           <div className="j-card">
             {SAVE_LIST.map((s) => <ProfRow key={s.name} {...s} kind="save" />)}
           </div>
         </div>
         <div>
-          <h3 className="j-h text-xl mb-2 flex items-center gap-2">📜 Skills <HelpTip k="skills" /></h3>
+          <h3 className="j-h text-xl mb-2 flex items-center gap-2"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Skills <HelpTip k="skills" /></h3>
           <div className="j-card">
             {SKILL_LIST.map((s) => <ProfRow key={s.name} {...s} kind="skill" />)}
           </div>
@@ -267,7 +269,7 @@ export function StatsTab({ character, onChange, readOnly }: {
       <div className="grid md:grid-cols-2 gap-4">
         {([["languages","Languages"],["armor_prof","Armor"],["weapons_prof","Weapons"],["tools_prof","Tools"]] as const).map(([k, label]) => (
           <div key={k} className="j-card">
-            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5">{label} <HelpTip k={k} /></div>
+            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1 flex items-center gap-1.5"><GlyphLabel text={label} /> <HelpTip k={k} /></div>
             {readOnly ? <div>{character[k] || <span className="text-[var(--color-muted)] italic">none</span>}</div> :
               <input aria-label={label} className="j-input" value={character[k]} onChange={async (e) => {
                 onChange({ ...character, [k]: e.target.value });

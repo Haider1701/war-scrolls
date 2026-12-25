@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadMyReviews, reviewBadge, type MyReview } from "@/lib/sheetReview";
+import { CircleCheckIcon, PencilIcon } from "lucide-react";
 
 /**
  * What the player's DM said about this sheet, one line per campaign:
@@ -30,7 +31,7 @@ export function SheetReviewBanner({ characterId, refreshKey }: { characterId: st
         return (
           <div key={r.campaign_id} className={`j-check ${ok ? "j-check-ok" : ""} text-sm`} role="status">
             <div className="flex items-start gap-2">
-              <span aria-hidden>{ok ? "✅" : "✏️"}</span>
+              <span aria-hidden>{ok ? <CircleCheckIcon aria-hidden="true" className="j-ico" /> : <PencilIcon aria-hidden="true" className="j-ico" />}</span>
               <div className="flex-1">
                 <div>{text}</div>
                 {r.note && <div className="text-xs mt-1 italic">“{r.note}”</div>}

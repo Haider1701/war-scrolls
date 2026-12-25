@@ -11,6 +11,8 @@ import { QuickNpcCard, HiddenRollsCard } from "./DmQuickTools";
 import { DmRollRequestCard } from "./RollRequests";
 import { SafetyAlert } from "./SafetyTools";
 import { SpotlightTracker } from "./SpotlightTracker";
+import { CalendarIcon, DicesIcon, EyeOffIcon, NotebookPenIcon, PlusIcon, XIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -66,7 +68,7 @@ function WhispersCard({ campaignId, userId, members }: { campaignId: string; use
 
   return (
     <section className="j-card space-y-3" aria-label="Whispers">
-      <h3 className="j-h text-lg">🤫 Whispers</h3>
+      <h3 className="j-h text-lg"><EyeOffIcon aria-hidden="true" className="j-ico" /> Whispers</h3>
       <p className="text-xs text-[var(--color-muted)]">Send a secret to one player. Only you and that player can read it.</p>
       {players.length === 0 ? (
         <p className="text-sm italic text-[var(--color-muted)]">No players have joined yet. Share your invite link from the Player Roster.</p>
@@ -145,7 +147,7 @@ function PrepChecklistCard({ campaignId }: { campaignId: string }) {
   return (
     <section className="j-card space-y-3" aria-label="Session prep checklist">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="j-h text-lg">📝 Session prep</h3>
+        <h3 className="j-h text-lg"><NotebookPenIcon aria-hidden="true" className="j-ico" /> Session prep</h3>
         {items && items.length > 0 && <span className="text-xs text-[var(--color-muted)]">{doneCount} of {items.length} done</span>}
       </div>
       {needsUpdate ? <p className="text-sm italic text-[var(--color-muted)]">{NEEDS_UPDATE}</p> : (
@@ -158,7 +160,7 @@ function PrepChecklistCard({ campaignId }: { campaignId: string }) {
                   <input type="checkbox" className="w-5 h-5 accent-[var(--color-ember)]" checked={it.done} onChange={() => toggle(it)} />
                   <span className={it.done ? "line-through text-[var(--color-muted)]" : ""}>{it.text}</span>
                 </label>
-                <button type="button" className="text-[var(--color-blood)] min-h-[44px] px-2" aria-label={`Remove ${it.text}`} onClick={() => remove(it.id)}>✕</button>
+                <button type="button" className="text-[var(--color-blood)] min-h-[44px] px-2" aria-label={`Remove ${it.text}`} onClick={() => remove(it.id)}><XIcon aria-hidden="true" className="j-ico" /></button>
               </li>
             ))}
           </ul>
@@ -218,7 +220,7 @@ function RandomTablesCard({ campaignId }: { campaignId: string }) {
 
   return (
     <section className="j-card space-y-3" aria-label="Random tables">
-      <h3 className="j-h text-lg">🎲 Random tables</h3>
+      <h3 className="j-h text-lg"><DicesIcon aria-hidden="true" className="j-ico" /> Random tables</h3>
       {result && (
         <div className="rounded border border-[var(--color-ember)] p-3" role="status">
           <div className="text-xs text-[var(--color-muted)]">{result.table} · rolled {result.n} of {result.of}</div>
@@ -236,7 +238,7 @@ function RandomTablesCard({ campaignId }: { campaignId: string }) {
             {custom?.map((t) => (
               <span key={t.id} className="inline-flex items-center gap-1">
                 <button type="button" className="j-btn min-h-[44px]" onClick={() => roll(t)}>{t.name} ({t.entries.length})</button>
-                <button type="button" className="text-[var(--color-blood)] min-h-[44px] px-2" aria-label={`Delete table ${t.name}`} onClick={() => remove(t.id)}>✕</button>
+                <button type="button" className="text-[var(--color-blood)] min-h-[44px] px-2" aria-label={`Delete table ${t.name}`} onClick={() => remove(t.id)}><XIcon aria-hidden="true" className="j-ico" /></button>
               </span>
             ))}
           </div>
@@ -251,7 +253,7 @@ function RandomTablesCard({ campaignId }: { campaignId: string }) {
               </div>
             </form>
           ) : (
-            <button type="button" className="j-btn-ghost min-h-[44px] px-3" onClick={() => setEditing(true)}>+ New table</button>
+            <button type="button" className="j-btn-ghost min-h-[44px] px-3" onClick={() => setEditing(true)}><PlusIcon aria-hidden="true" className="j-ico" /> New table</button>
           )}
         </>
       )}
@@ -282,7 +284,7 @@ function WorldCalendarCard({ campaignId }: { campaignId: string }) {
   if (!cal) return null;
   return (
     <section className="j-card space-y-3" aria-label="In-world calendar">
-      <h3 className="j-h text-lg">📅 In-world date</h3>
+      <h3 className="j-h text-lg"><CalendarIcon aria-hidden="true" className="j-ico" /> In-world date</h3>
       {needsUpdate ? <p className="text-sm italic text-[var(--color-muted)]">{NEEDS_UPDATE}</p> : (
         <>
           <div className="j-h text-2xl">{formatCalendar(cal)}</div>
@@ -334,5 +336,5 @@ export function CampaignDateLine({ campaignId }: { campaignId: string }) {
     return () => { alive = false; supabase.removeChannel(ch); };
   }, [campaignId]);
   if (!label) return null;
-  return <div className="text-sm text-[var(--color-muted)]">📅 In the world it's the <span className="j-glow-text">{label}</span>.</div>;
+  return <div className="text-sm text-[var(--color-muted)]"><CalendarIcon aria-hidden="true" className="j-ico" /> In the world it's the <span className="j-glow-text"><GlyphLabel text={label} /></span>.</div>;
 }

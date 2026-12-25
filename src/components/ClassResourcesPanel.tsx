@@ -4,6 +4,7 @@ import {
   MAX_RESOURCES, regainResource, restResources, sanitizeResources, spendResource,
   type ClassResource, type ResourceReset,
 } from "@/lib/inventory";
+import { SparklesIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -55,7 +56,7 @@ export function ClassResourcesPanel({ characterId, readOnly }: { characterId: st
   return (
     <section className="j-card space-y-3" aria-label="Class resources">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="j-h text-xl">✨ Class resources</h3>
+        <h3 className="j-h text-xl"><SparklesIcon aria-hidden="true" className="j-ico" /> Class resources</h3>
         {list.length > 0 && !readOnly && !needsUpdate && (
           <div className="flex gap-2">
             <button type="button" className="j-btn-ghost j-tap text-sm" onClick={() => save(restResources(list, "short"))}>Short rest refill</button>
@@ -90,7 +91,7 @@ export function ClassResourcesPanel({ characterId, readOnly }: { characterId: st
             <div className="flex gap-1">
               <button type="button" className="j-btn j-tap !px-3" disabled={r.used >= r.max} onClick={() => save(spendResource(list, r.id))} aria-label={`Use one ${r.name}`}>Use</button>
               <button type="button" className="j-btn-ghost j-tap !px-3" disabled={r.used <= 0} onClick={() => save(regainResource(list, r.id))} aria-label={`Get one ${r.name} back`}>+1</button>
-              <button type="button" className="text-[var(--color-blood)] j-tap !px-2" onClick={() => save(list.filter((x) => x.id !== r.id))} aria-label={`Remove ${r.name}`}>✕</button>
+              <button type="button" className="text-[var(--color-blood)] j-tap !px-2" onClick={() => save(list.filter((x) => x.id !== r.id))} aria-label={`Remove ${r.name}`}><XIcon aria-hidden="true" className="j-ico" /></button>
             </div>
           )}
         </div>

@@ -3,6 +3,8 @@ import { supabase } from "@/lib/db";
 import type { Currency, Equipment, NPC, Session } from "@/lib/types";
 import { MAX_ATTUNED, RARITIES, attunedCount, canAttune, carryingCapacity, loadLevel, totalWeight } from "@/lib/inventory";
 import { RelationshipWeb, REL_TYPES, REL_COLOR, type RelType } from "../RelationshipWeb";
+import { BackpackIcon, BugIcon, ClipboardIcon, CoinsIcon, PlusIcon, ScaleIcon, SparklesIcon, UsersIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 const DISP: NPC["disposition"][] = ["ally","neutral","hostile","missing"];
@@ -107,7 +109,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
 
   const renderNpcCard = (n: NPC) => (
     <div key={n.id} className="j-card flex gap-3">
-      {readOnly ? <div className="text-4xl">{n.emoji_icon}</div> :
+      {readOnly ? <div className="text-4xl"><Glyph g={n.emoji_icon} /></div> :
         <input aria-label={`Icon for ${n.name || "this NPC"}`} className="text-4xl w-12 text-center bg-transparent outline-none" value={n.emoji_icon} maxLength={4}
           onChange={(e) => updateNpc(n, { emoji_icon: e.target.value })} />}
       <div className="flex-1 min-w-0">
@@ -162,7 +164,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
           </div>
         )}
       </div>
-      {!readOnly && <button className="text-[var(--color-blood)] text-xs self-start" onClick={() => removeNpc(n.id)} aria-label="Remove NPC" title="Remove NPC">✕</button>}
+      {!readOnly && <button className="text-[var(--color-blood)] text-xs self-start" onClick={() => removeNpc(n.id)} aria-label="Remove NPC" title="Remove NPC"><XIcon aria-hidden="true" className="j-ico" /></button>}
     </div>
   );
 
@@ -170,11 +172,11 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
     <div className="j-fade space-y-8">
       <div>
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <h3 className="j-h text-xl">👥 Allies & Adversaries</h3>
+          <h3 className="j-h text-xl"><UsersIcon aria-hidden="true" className="j-ico" /> Allies & Adversaries</h3>
           <div className="flex items-center gap-2 flex-wrap">
             <div className="flex rounded overflow-hidden border border-[var(--color-ember)]/30 text-[10px] uppercase tracking-widest">
-              <button className={`px-2 py-1 ${viewMode === "list" ? "bg-[var(--color-ember)]/30 text-[var(--color-flame)]" : "text-[var(--color-muted)]"}`} onClick={() => setViewMode("list")}>📋 List View</button>
-              <button className={`px-2 py-1 ${viewMode === "web" ? "bg-[var(--color-ember)]/30 text-[var(--color-flame)]" : "text-[var(--color-muted)]"}`} onClick={() => setViewMode("web")}>🕸️ Relationship Web</button>
+              <button className={`px-2 py-1 ${viewMode === "list" ? "bg-[var(--color-ember)]/30 text-[var(--color-flame)]" : "text-[var(--color-muted)]"}`} onClick={() => setViewMode("list")}><ClipboardIcon aria-hidden="true" className="j-ico" /> List View</button>
+              <button className={`px-2 py-1 ${viewMode === "web" ? "bg-[var(--color-ember)]/30 text-[var(--color-flame)]" : "text-[var(--color-muted)]"}`} onClick={() => setViewMode("web")}><BugIcon aria-hidden="true" className="j-ico" /> Relationship Web</button>
             </div>
             {viewMode === "list" && <div className="flex rounded overflow-hidden border border-[var(--color-ember)]/30 text-[10px] uppercase tracking-widest">
               <button
@@ -186,7 +188,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
                 onClick={() => setGroup("by_session")}
               >By Session</button>
             </div>}
-            {!readOnly && <button className="j-btn" onClick={addNpc}>+ NPC</button>}
+            {!readOnly && <button className="j-btn" onClick={addNpc}><PlusIcon aria-hidden="true" className="j-ico" /> NPC</button>}
           </div>
         </div>
 
@@ -210,7 +212,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
                     onClick={() => setOpenGroups({ ...openGroups, [key]: !open })}
                   >
                     <span className="j-glow-text" style={{ fontFamily: "var(--font-uncial)" }}>
-                      {open ? "▾" : "▸"} {g.label}
+                      {open ? "▾" : "▸"} <GlyphLabel text={g.label} />
                     </span>
                     <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">
                       {g.items.length} {g.items.length === 1 ? "soul" : "souls"}
@@ -230,8 +232,8 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
 
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="j-h text-xl">🎒 Equipment</h3>
-          {!readOnly && <button className="j-btn" onClick={addGear}>+ Item</button>}
+          <h3 className="j-h text-xl"><BackpackIcon aria-hidden="true" className="j-ico" /> Equipment</h3>
+          {!readOnly && <button className="j-btn" onClick={addGear}><PlusIcon aria-hidden="true" className="j-ico" /> Item</button>}
         </div>
         {invCols && (() => {
           const w = totalWeight(gear);
@@ -240,9 +242,9 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
           return (
             <div className="flex flex-wrap gap-4 text-sm mb-3" aria-live="polite">
               <span className={load === "over" ? "text-[var(--color-blood)]" : load === "heavy" ? "text-[var(--color-flame)]" : ""}>
-                ⚖ {w} / {cap} lb{load === "over" ? " · over your carrying capacity" : load === "heavy" ? " · heavy load" : ""}
+                <ScaleIcon aria-hidden="true" className="j-ico" /> {w} / {cap} lb{load === "over" ? " · over your carrying capacity" : load === "heavy" ? " · heavy load" : ""}
               </span>
-              <span>✨ Attuned {attunedCount(gear)} / {MAX_ATTUNED}</span>
+              <span><SparklesIcon aria-hidden="true" className="j-ico" /> Attuned {attunedCount(gear)} / {MAX_ATTUNED}</span>
             </div>
           );
         })()}
@@ -252,13 +254,13 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
           {gear.map((g) => (
             <div key={g.id} className="j-card py-2 space-y-2">
               <div className="flex items-center gap-2">
-                {readOnly ? <span className="text-2xl">{g.emoji_icon}</span> :
+                {readOnly ? <span className="text-2xl"><Glyph g={g.emoji_icon} /></span> :
                   <input aria-label="Icon" className="text-2xl w-10 text-center bg-transparent outline-none" value={g.emoji_icon} maxLength={4} onChange={(e) => updateGear(g, { emoji_icon: e.target.value })} />}
-                {readOnly ? <span className="flex-1">{g.name}{g.attuned ? " ✨" : ""}</span> :
+                {readOnly ? <span className="flex-1">{g.name}{g.attuned ? <> <SparklesIcon aria-hidden="true" className="j-ico" /></> : ""}</span> :
                   <input aria-label="Item name" className="j-input flex-1" value={g.name} onChange={(e) => updateGear(g, { name: e.target.value })} />}
                 {readOnly ? <span className="text-[var(--color-flame)] font-mono">×{g.quantity}</span> :
                   <input aria-label="Quantity" type="number" min={0} className="j-num !w-14" value={g.quantity} onChange={(e) => updateGear(g, { quantity: Math.max(0, parseInt(e.target.value) || 0) })} />}
-                {!readOnly && <button className="text-[var(--color-blood)] text-xs j-tap" aria-label={`Remove ${g.name}`} onClick={() => removeGear(g.id)}>✕</button>}
+                {!readOnly && <button className="text-[var(--color-blood)] text-xs j-tap" aria-label={`Remove ${g.name}`} onClick={() => removeGear(g.id)}><XIcon aria-hidden="true" className="j-ico" /></button>}
               </div>
               {invCols && (
                 <div className="flex items-center gap-3 flex-wrap text-xs text-[var(--color-muted)]">
@@ -282,7 +284,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
                   {g.requires_attunement && (
                     readOnly ? <span>{g.attuned ? "Attuned" : "Not attuned"}</span> :
                     <button type="button" className={`j-cond-pill j-tap ${g.attuned ? "j-glow-text" : ""}`} aria-pressed={!!g.attuned}
-                      onClick={() => updateGear(g, { attuned: !g.attuned })}>{g.attuned ? "✨ Attuned" : "Attune"}</button>
+                      onClick={() => updateGear(g, { attuned: !g.attuned })}>{g.attuned ? <><SparklesIcon aria-hidden="true" className="j-ico" /> Attuned</> : "Attune"}</button>
                   )}
                 </div>
               )}
@@ -292,7 +294,7 @@ export function NpcsGearTab({ characterId, readOnly }: { characterId: string; re
       </div>
 
       <div>
-        <h3 className="j-h text-xl mb-3">💰 Coin Purse</h3>
+        <h3 className="j-h text-xl mb-3"><CoinsIcon aria-hidden="true" className="j-ico" /> Coin Purse</h3>
         <div className="flex gap-3 flex-wrap">
           {(["cp","sp","ep","gp","pp"] as const).map((k) => (
             <div key={k} className="flex flex-col items-center gap-1">

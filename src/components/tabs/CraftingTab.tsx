@@ -5,6 +5,8 @@ import { BUILT_IN_RECIPES, canCraft, checkMaterials, craftCheck, planConsume, sa
 import { formatPrice, parsePrice, payFromPurse, purseCp } from "@/lib/shops";
 import type { Coins } from "@/lib/loot";
 import * as accountStorage from "@/lib/accountStorage";
+import { CheckIcon, DicesIcon, HammerIcon, Trash2Icon, XIcon } from "lucide-react";
+import { Glyph } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 const recipesKey = (id: string) => `ember:recipes:${id}`;
@@ -51,7 +53,7 @@ export function CraftingTab({ characterId, readOnly }: { characterId: string; re
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">⚒️ Crafting</h3><p className="text-xs text-[var(--color-muted)]">Spend coins, materials and downtime days, make a tool check, and the item lands in your gear. Your purse: {formatPrice(wallet)}</p></div>
+      <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><HammerIcon aria-hidden="true" className="j-ico" /> Crafting</h3><p className="text-xs text-[var(--color-muted)]">Spend coins, materials and downtime days, make a tool check, and the item lands in your gear. Your purse: {formatPrice(wallet)}</p></div>
       {!readOnly && <button className="j-btn j-btn-ghost" onClick={() => setAdding(true)}>＋ My recipe</button>}
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
@@ -60,12 +62,12 @@ export function CraftingTab({ characterId, readOnly }: { characterId: string; re
       const can = canCraft(r, inventory, wallet);
       return <article key={r.id} className="j-card space-y-1">
         <div className="flex items-start gap-2">
-          <span className="text-2xl" aria-hidden>{r.makes.emoji || "⚒️"}</span>
+          <span className="text-2xl" aria-hidden>{r.makes.emoji ? <Glyph g={r.makes.emoji} /> : <HammerIcon aria-hidden="true" className="j-ico" />}</span>
           <div className="flex-1 min-w-0"><div className="j-h text-lg break-words">{r.name}{r.custom ? <span className="ml-1 text-xs text-[var(--color-muted)]">(yours)</span> : null}</div>
             <div className="text-xs text-[var(--color-muted)]">{r.tool ? `${r.tool}, ` : ""}DC {r.dc} · {r.days} day{r.days === 1 ? "" : "s"} · {r.costCp ? formatPrice(r.costCp) : "free"}</div></div>
-          {r.custom && !readOnly && <button className="j-btn j-btn-ghost !py-1 !px-2" aria-label={`Delete ${r.name}`} onClick={() => saveCustom(custom.filter((c) => c.id !== r.id))}>🗑</button>}
+          {r.custom && !readOnly && <button className="j-btn j-btn-ghost !py-1 !px-2 j-icon-btn" aria-label={`Delete ${r.name}`} onClick={() => saveCustom(custom.filter((c) => c.id !== r.id))}><Trash2Icon aria-hidden="true" className="j-ico" /></button>}
         </div>
-        {mats.length > 0 && <ul className="text-xs">{mats.map((m) => <li key={m.name} className={m.have >= m.need ? "" : "text-[var(--color-blood)]"}>{m.have >= m.need ? "✓" : "✗"} {m.need} × {m.name} (you have {m.have})</li>)}</ul>}
+        {mats.length > 0 && <ul className="text-xs">{mats.map((m) => <li key={m.name} className={m.have >= m.need ? "" : "text-[var(--color-blood)]"}>{m.have >= m.need ? <CheckIcon aria-hidden="true" className="j-ico" /> : <XIcon aria-hidden="true" className="j-ico" />} {m.need} × {m.name} (you have {m.have})</li>)}</ul>}
         {!readOnly && <button className="j-btn w-full !py-1" disabled={!can.ok} title={can.reason} onClick={() => setOpen(r)}>{can.ok ? "Craft" : can.reason}</button>}
       </article>;
     })}</div>
@@ -130,7 +132,7 @@ function CraftDialog({ recipe, characterId, onClose, onDone }: { recipe: Recipe;
 
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label={`Craft ${recipe.name}`}>
     <div className="j-page w-full max-w-sm p-5 space-y-3">
-      <div className="flex items-center"><h3 className="j-h text-xl flex-1">Craft {recipe.name}</h3><button className="j-btn j-btn-ghost" onClick={() => (doneText ? onDone(doneText) : onClose())} aria-label="Close">✕</button></div>
+      <div className="flex items-center"><h3 className="j-h text-xl flex-1">Craft {recipe.name}</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={() => (doneText ? onDone(doneText) : onClose())} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
       {!result && <>
         <p className="text-sm">{recipe.tool ? `${recipe.tool} check` : "Ability check"}, DC {recipe.dc}. Costs {recipe.costCp ? formatPrice(recipe.costCp) : "no coins"}{recipe.materials.length ? ` and ${recipe.materials.map((m) => `${m.qty} × ${m.name}`).join(", ")}` : ""}. Takes {recipe.days} day{recipe.days === 1 ? "" : "s"}.</p>
         <div className="grid grid-cols-2 gap-2">
@@ -141,7 +143,7 @@ function CraftDialog({ recipe, characterId, onClose, onDone }: { recipe: Recipe;
       </>}
       {result && <div className={`j-card text-center ${result.success ? "" : "j-affliction"}`}><div className="text-xs">d20 {result.roll} + {Math.trunc(Number(bonus) || 0)}</div><div className="j-h text-3xl">{result.total}</div><div className="font-semibold">{result.success ? (busy ? "Success! Crafting…" : doneText ? "Success!" : "Success") : "Not this time"}</div>{doneText && <p className="text-sm mt-1">{doneText}</p>}</div>}
       {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
-      <div className="flex justify-end gap-2">{!result ? <><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy} onClick={() => void craft()}>🎲 Roll and craft</button></> : <button className="j-btn" disabled={busy} onClick={() => (doneText ? onDone(doneText) : onClose())}>Done</button>}</div>
+      <div className="flex justify-end gap-2">{!result ? <><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy} onClick={() => void craft()}><DicesIcon aria-hidden="true" className="j-ico" /> Roll and craft</button></> : <button className="j-btn" disabled={busy} onClick={() => (doneText ? onDone(doneText) : onClose())}>Done</button>}</div>
     </div>
   </div>;
 }
@@ -165,7 +167,7 @@ function RecipeForm({ onClose, onSave }: { onClose: () => void; onSave: (r: Reci
   }
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label="New recipe">
     <div className="j-page w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-3">
-      <div className="flex items-center"><h3 className="j-h text-xl flex-1">New recipe</h3><button className="j-btn j-btn-ghost" onClick={onClose} aria-label="Close">✕</button></div>
+      <div className="flex items-center"><h3 className="j-h text-xl flex-1">New recipe</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
       <div className="grid grid-cols-[1fr_5rem] gap-2">
         <label className="text-xs text-[var(--color-muted)]">Makes<input className="j-input mt-1" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Smoke bomb" autoFocus /></label>
         <label className="text-xs text-[var(--color-muted)]">How many<input inputMode="numeric" className="j-input mt-1" value={makesQty} onChange={(e) => setMakesQty(e.target.value.replace(/\D/g, "").slice(0, 3))} /></label>

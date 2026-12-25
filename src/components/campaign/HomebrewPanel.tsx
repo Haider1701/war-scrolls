@@ -4,6 +4,8 @@ import { abilityMod, defaultData, KIND_LABELS, normalizeData, RARITIES, SCHOOLS,
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";
 import { useCampaignNames } from "./SessionScheduler";
+import { CheckIcon, CoinsIcon, EyeIcon, FlaskConicalIcon, LockIcon, SwordsIcon, Trash2Icon, XIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 const KINDS: HomebrewKind[] = ["item", "spell", "monster"];
@@ -87,11 +89,11 @@ export function DmHomebrewPanel({ campaignId, userId }: { campaignId: string; us
     setNotice(aErr ? friendlyError(aErr, "add it to the fight") : `Added ${e.name} ${same + 1} to the initiative tracker. Roll initiative there.`);
   }
 
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl">🧪 Homebrew</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">🧪 Homebrew</h3><p className="text-xs text-[var(--color-muted)]">Make your own items, spells and monsters. Share them with players, drop monsters into a fight, hand items to the party.</p></div>
+      <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><p className="text-xs text-[var(--color-muted)]">Make your own items, spells and monsters. Share them with players, drop monsters into a fight, hand items to the party.</p></div>
       {KINDS.map((k) => <button key={k} className="j-btn !py-1.5" onClick={() => setEditing(k)}>＋ {KIND_LABELS[k]}</button>)}
     </div>
     {(error || notice) && <div className={error ? "j-affliction text-sm" : "j-card !py-2 text-sm"} role={error ? "alert" : "status"}>{error || notice}</div>}
@@ -101,13 +103,13 @@ export function DmHomebrewPanel({ campaignId, userId }: { campaignId: string; us
         <div className="flex flex-wrap items-center gap-2">
           <button className="flex-1 min-w-[10rem] text-left" onClick={() => setOpenId(openId === e.id ? null : e.id)} aria-expanded={openId === e.id}>
             <div className="font-semibold break-words">{KIND_LABELS[e.kind].split(" ")[0]} {e.name}</div>
-            <div className="text-xs text-[var(--color-muted)]">{summaryLine(e.kind, e.data)} · {e.visible_to_players ? "Shared with players" : "DM only 🔒"}</div>
+            <div className="text-xs text-[var(--color-muted)]">{summaryLine(e.kind, e.data)} · {e.visible_to_players ? "Shared with players" : <>DM only <LockIcon aria-hidden="true" className="j-ico" /></>}</div>
           </button>
-          {e.kind === "monster" && <button className="j-btn !py-1 text-xs" onClick={() => void addToFight(e)}>⚔️ Add to fight</button>}
-          {e.kind === "item" && <button className="j-btn !py-1 text-xs" onClick={() => void addToLoot(e)}>💰 Give to party</button>}
+          {e.kind === "monster" && <button className="j-btn !py-1 text-xs" onClick={() => void addToFight(e)}><SwordsIcon aria-hidden="true" className="j-ico" /> Add to fight</button>}
+          {e.kind === "item" && <button className="j-btn !py-1 text-xs" onClick={() => void addToLoot(e)}><CoinsIcon aria-hidden="true" className="j-ico" /> Give to party</button>}
           <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => void toggleShare(e)}>{e.visible_to_players ? "Hide" : "Share"}</button>
           <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setEditing(e)}>Edit</button>
-          <button className="j-btn j-btn-ghost !py-1 text-xs" aria-label={`Delete ${e.name}`} onClick={() => void remove(e)}>🗑</button>
+          <button className="j-btn j-btn-ghost !py-1 text-xs j-icon-btn" aria-label={`Delete ${e.name}`} onClick={() => void remove(e)}><Trash2Icon aria-hidden="true" className="j-ico" /></button>
         </div>
         {openId === e.id && <HomebrewDetails entry={e}/>}
       </li>)}</ul>}
@@ -116,7 +118,7 @@ export function DmHomebrewPanel({ campaignId, userId }: { campaignId: string; us
 }
 
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
-  return <label className={`block text-xs text-[var(--color-muted)] ${wide ? "sm:col-span-2" : ""}`}>{label}{children}</label>;
+  return <label className={`block text-xs text-[var(--color-muted)] ${wide ? "sm:col-span-2" : ""}`}><GlyphLabel text={label} />{children}</label>;
 }
 
 function HomebrewEditor({ entry, kind, onClose, onSave }: { entry: HomebrewEntry | null; kind: HomebrewKind; onClose: () => void; onSave: (d: { id?: string; kind: HomebrewKind; name: string; data: Record<string, unknown>; visible: boolean }) => Promise<string | null> }) {
@@ -132,7 +134,7 @@ function HomebrewEditor({ entry, kind, onClose, onSave }: { entry: HomebrewEntry
   async function submit() { setBusy(true); setError(""); const err = await onSave({ ...(entry ? { id: entry.id } : {}), kind, name, data, visible }); setBusy(false); if (err) setError(err); }
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label="Homebrew editor">
     <div className="j-page w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 space-y-3">
-      <div className="flex items-center"><h3 className="j-h text-xl flex-1">{entry ? "Edit" : "New"} {KIND_LABELS[kind]}</h3><button className="j-btn j-btn-ghost" onClick={onClose} aria-label="Close">✕</button></div>
+      <div className="flex items-center"><h3 className="j-h text-xl flex-1">{entry ? "Edit" : "New"} {KIND_LABELS[kind]}</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
       <Field label="Name"><input className="j-input mt-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus/></Field>
       <div className="grid gap-3 sm:grid-cols-2">
         {kind === "item" && <>
@@ -164,7 +166,7 @@ function HomebrewEditor({ entry, kind, onClose, onSave }: { entry: HomebrewEntry
           <Field label="Notes and traits" wide>{area("description", 3)}</Field>
         </>}
       </div>
-      <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)}/> 👁 Share with players{kind === "monster" ? " (they'll see its full stats)" : ""}</label>
+      <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)}/> <EyeIcon aria-hidden="true" className="j-ico" /> Share with players{kind === "monster" ? " (they'll see its full stats)" : ""}</label>
       {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
       <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy || !name.trim()} onClick={() => void submit()}>{busy ? "Saving…" : "Save"}</button></div>
     </div>
@@ -203,9 +205,9 @@ export function PlayerHomebrewPanel({ campaignIds, characterId }: { campaignIds:
     if (err) setNotice(friendlyError(err, "add the spell"));
     else { setNotice(`Added ${e.name} to your spells.`); setAdded((a) => [...a, e.id]); }
   }
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl">🧪 Homebrew</h3><div className="j-card text-sm text-[var(--color-muted)]">Your DM's homebrew isn't switched on yet.</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><div className="j-card text-sm text-[var(--color-muted)]">Your DM's homebrew isn't switched on yet.</div></section>;
   return <section className="space-y-4">
-    <div><h3 className="j-h text-xl">🧪 Homebrew</h3><p className="text-xs text-[var(--color-muted)]">Items, spells and creatures your DM made for this world.</p></div>
+    <div><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><p className="text-xs text-[var(--color-muted)]">Items, spells and creatures your DM made for this world.</p></div>
     {(error || notice) && <div className={error ? "j-affliction text-sm" : "j-card !py-2 text-sm"} role={error ? "alert" : "status"}>{error || notice}</div>}
     <KindFilter kind={kind} setKind={setKind} entries={entries}/>
     {shown.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">Your DM hasn't shared any homebrew yet.</div> :
@@ -215,7 +217,7 @@ export function PlayerHomebrewPanel({ campaignIds, characterId }: { campaignIds:
             <div className="font-semibold break-words">{KIND_LABELS[e.kind].split(" ")[0]} {e.name}</div>
             <div className="text-xs text-[var(--color-muted)]">{summaryLine(e.kind, e.data)}{campaignIds.length > 1 && names[e.campaign_id] ? ` · ${names[e.campaign_id]}` : ""}</div>
           </button>
-          {e.kind === "spell" && characterId && <button className="j-btn !py-1 text-xs" disabled={added.includes(e.id)} onClick={() => void addSpell(e)}>{added.includes(e.id) ? "Added ✓" : "＋ Add to my spells"}</button>}
+          {e.kind === "spell" && characterId && <button className="j-btn !py-1 text-xs" disabled={added.includes(e.id)} onClick={() => void addSpell(e)}>{added.includes(e.id) ? <>Added <CheckIcon aria-hidden="true" className="j-ico" /></> : "＋ Add to my spells"}</button>}
         </div>
         {openId === e.id && <HomebrewDetails entry={e}/>}
       </li>)}</ul>}

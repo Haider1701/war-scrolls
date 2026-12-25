@@ -1,5 +1,6 @@
 import { Die3D, useDiceLook } from "@/components/Die3D";
 import { DICE_SKINS, saveDiceLook } from "@/lib/diceSkins";
+import { PaletteIcon } from "lucide-react";
 
 /** Pick a dice skin and whether rolls tumble in 3D. Saved on this device. */
 export function DiceLookCard() {
@@ -9,7 +10,7 @@ export function DiceLookCard() {
       <div className="flex items-center gap-4 flex-wrap">
         <Die3D value={20} skin={look.skin} rolling={false} size={64} />
         <div className="flex-1 min-w-[12rem]">
-          <h3 className="j-h text-lg">🎨 Dice look</h3>
+          <h3 className="j-h text-lg"><PaletteIcon aria-hidden="true" className="j-ico" /> Dice look</h3>
           <p className="text-xs text-[var(--color-muted)]">
             Your dice colours and a 3D tumble when you roll. Only this device changes.
           </p>

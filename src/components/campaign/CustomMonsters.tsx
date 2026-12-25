@@ -10,6 +10,8 @@ import {
   type CustomMonster,
 } from "@/lib/dmToolkit";
 import { isMissingTable } from "./WhisperThread";
+import { FlaskConicalIcon, Trash2Icon, XIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -170,7 +172,7 @@ export function CustomMonsterManager({
 
   const num = (k: "armor_class" | "hit_points" | "speed", label: string, max: number) => (
     <label className="text-[10px] uppercase text-[var(--color-muted)]">
-      {label}
+      <GlyphLabel text={label} />
       <input
         className="j-input mt-1 w-full"
         type="number"
@@ -195,14 +197,14 @@ export function CustomMonsterManager({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2">
-          <h3 className="j-h text-2xl flex-1">🧪 My monsters</h3>
+          <h3 className="j-h text-2xl flex-1"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> My monsters</h3>
           <button
             type="button"
-            className="j-btn-ghost min-h-[44px] px-3"
+            className="j-btn-ghost min-h-[44px] px-3 j-icon-btn"
             onClick={onClose}
             aria-label="Close"
           >
-            ✕
+            <XIcon aria-hidden="true" className="j-ico" />
           </button>
         </div>
         {editing === null && (
@@ -227,11 +229,11 @@ export function CustomMonsterManager({
                 </button>
                 <button
                   type="button"
-                  className="j-btn-ghost min-h-[44px] px-3 text-sm"
+                  className="j-btn-ghost min-h-[44px] px-3 text-sm j-icon-btn"
                   aria-label={`Delete ${m.name}`}
                   onClick={() => void remove(m)}
                 >
-                  🗑
+                  <Trash2Icon aria-hidden="true" className="j-ico" />
                 </button>
               </div>
             ))}

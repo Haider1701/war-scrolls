@@ -25,6 +25,8 @@ import {
   type LiveSession,
 } from "@/lib/liveSession";
 import type { Character } from "@/lib/types";
+import { BellOffIcon, MenuIcon, MessageSquareIcon, MicIcon, PanelRightCloseIcon, PauseIcon, PencilIcon, PlayIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -74,6 +76,7 @@ const GROUP_LABEL: Record<PanelGroup, string> = { table: "At the table", mood: "
 /** Which tool was open last and which ones the DM widened, kept on this device. */
 const PANEL_KEY = "ember.liveTable.panel";
 const WIDE_KEY = "ember.liveTable.wide";
+const SETUP_KEY = "ember.liveTable.setupHidden";
 function readStored<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
@@ -109,6 +112,42 @@ export function SessionClock({ session, big = false }: { session: LiveSession | 
       <span className="tabular-nums">{formatClock(elapsedMs(session, now))}</span>
       {paused && <span className="lt-clock-tag">Break</span>}
     </span>
+  );
+}
+
+/** What the DM does before the first roll, in order. Shown until the session starts or they hide it. */
+function SetupSteps({ playersOnline, onHide }: { playersOnline: number | null; onHide: () => void }) {
+  const steps: { title: string; body: string }[] = [
+    { title: "Choose the map", body: "Pick it at the top of the map, then tick Show to players under Board." },
+    {
+      title: "Gather your players",
+      body:
+        playersOnline == null
+          ? "They open the live table from their journal once they've joined your campaign."
+          : playersOnline === 0
+            ? "Nobody else is here yet. They open the live table from their journal."
+            : `${playersOnline} ${playersOnline === 1 ? "player is" : "players are"} here now.`,
+    },
+    { title: "Start the session", body: "Press ▶ Start when everyone's ready. The session clock starts for the whole table." },
+  ];
+  return (
+    <section className="lt-setup" aria-labelledby="lt-setup-title">
+      <div className="lt-setup-head">
+        <h2 id="lt-setup-title" className="lt-setup-title">Before you start</h2>
+        <button type="button" className="wl-link text-xs" onClick={onHide}>Hide these steps</button>
+      </div>
+      <ol className="lt-setup-list">
+        {steps.map((s, i) => (
+          <li key={s.title} className="lt-setup-step">
+            <span className="lt-setup-num" aria-hidden>{i + 1}</span>
+            <span className="min-w-0">
+              <span className="lt-setup-step-title">{s.title}</span>
+              <span className="lt-setup-step-body">{s.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -172,6 +211,9 @@ export function LiveTable({
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [lastEnded, setLastEnded] = useState<LiveSession | null>(null);
+  const [setupHidden, setSetupHidden] = useState<boolean>(() =>
+    typeof window !== "undefined" ? readStored(SETUP_KEY, false) : false,
+  );
   const closeRef = useRef<HTMLButtonElement>(null);
   // Who's online and the voice call stay up while the DM switches side panels.
   const presence = useLobbyPresence(campaignId, userId);
@@ -285,7 +327,7 @@ export function LiveTable({
               </h1>
             )}
             {isDm && running && !editingTitle && (
-              <button className="lt-icon-btn lt-rename" onClick={() => { setTitleDraft(session?.title ?? ""); setEditingTitle(true); }} aria-label="Rename the session" title="Rename the session">✎</button>
+              <button className="lt-icon-btn lt-rename" onClick={() => { setTitleDraft(session?.title ?? ""); setEditingTitle(true); }} aria-label="Rename the session" title="Rename the session"><PencilIcon aria-hidden="true" className="j-ico" /></button>
             )}
           </div>
         </div>
@@ -294,17 +336,17 @@ export function LiveTable({
           <div className="flex items-center gap-1 shrink-0">
             {!running && (
               <button className="j-btn lt-go !py-1 text-sm" disabled={busy || state === "off"} onClick={() => void act("start")}>
-                ▶ <span className="hidden sm:inline">Start session</span>
+                <PlayIcon aria-hidden="true" className="j-ico" /> <span className="sm:hidden">Start</span><span className="hidden sm:inline">Start session</span>
               </button>
             )}
             {running && !session?.paused_at && (
               <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" disabled={busy} onClick={() => void act("pause")} aria-label="Take a break (pause the clock)" title="Take a break">
-                ⏸ <span className="hidden md:inline">Break</span>
+                <PauseIcon aria-hidden="true" className="j-ico" /> <span className="hidden md:inline">Break</span>
               </button>
             )}
             {running && session?.paused_at && (
               <button className="j-btn !py-1 !px-3 text-sm" disabled={busy} onClick={() => void act("resume")} aria-label="Back to the game (start the clock)">
-                ▶ <span className="hidden md:inline">Resume</span>
+                <PlayIcon aria-hidden="true" className="j-ico" /> <span className="hidden md:inline">Resume</span>
               </button>
             )}
             {running && (
@@ -325,13 +367,13 @@ export function LiveTable({
               aria-label={voice.muted ? "Unmute your microphone" : "Mute your microphone"}
               title={voice.muted ? "Unmute" : "Mute"}
             >
-              {voice.muted ? "🔕" : "🎙️"}
+              {voice.muted ? <BellOffIcon aria-hidden="true" className="j-ico" /> : <MicIcon aria-hidden="true" className="j-ico" />}
             </button>
             <span className="hidden sm:inline text-xs">
               {voice.peers.filter((p) => p.state === "connected").length + 1} in voice
             </span>
             <button type="button" className="lt-icon-btn lt-hangup" onClick={() => void voice.leave()} aria-label="Leave the voice call" title="Leave voice">
-              ✕
+              <XIcon aria-hidden="true" className="j-ico" />
             </button>
           </div>
         ) : (
@@ -345,7 +387,7 @@ export function LiveTable({
             aria-label="Open chat and voice"
             title="Chat and voice"
           >
-            💬
+            <MessageSquareIcon aria-hidden="true" className="j-ico" />
           </button>
         )}
         <button
@@ -356,12 +398,18 @@ export function LiveTable({
           aria-label={panelOpen ? "Hide the side panel" : "Show the side panel"}
           title={panelOpen ? "Hide the side panel" : "Show the side panel"}
         >
-          {panelOpen ? "⇥" : "☰"}
+          {panelOpen ? <PanelRightCloseIcon aria-hidden="true" className="j-ico" /> : <MenuIcon aria-hidden="true" className="j-ico" />}
         </button>
       </header>
 
       {state === "off" && (
         <div className="lt-banner" role="status">The session clock needs a database update before it can start. The map and tools still work.</div>
+      )}
+      {isDm && !running && !shown && state === "ready" && !setupHidden && (
+        <SetupSteps
+          playersOnline={presence.online ? [...presence.online].filter((id) => id !== userId).length : null}
+          onHide={() => { setSetupHidden(true); writeStored(SETUP_KEY, true); }}
+        />
       )}
       {!isDm && !running && shown?.ended_at && (
         <div className="lt-banner" role="status">
@@ -384,9 +432,9 @@ export function LiveTable({
         {panelOpen && (
           <aside id="lt-side" className="lt-side" aria-labelledby="lt-side-title">
             <div className="lt-side-head">
-              <span className="lt-side-icon" aria-hidden>{current.icon}</span>
+              <span className="lt-side-icon" aria-hidden><Glyph g={current.icon} /></span>
               <div className="min-w-0 flex-1">
-                <h2 id="lt-side-title" className="lt-side-name">{current.label}</h2>
+                <h2 id="lt-side-title" className="lt-side-name"><GlyphLabel text={current.label} /></h2>
                 <p className="lt-side-hint">{current.hint}</p>
               </div>
               <button
@@ -406,7 +454,7 @@ export function LiveTable({
                 aria-label="Close the panel"
                 title="Close (the map gets the room)"
               >
-                ✕
+                <XIcon aria-hidden="true" className="j-ico" />
               </button>
             </div>
             <div className="lt-side-body @container" role="tabpanel" id="lt-side-panel" aria-labelledby="lt-side-title">
@@ -434,10 +482,10 @@ export function LiveTable({
                     title={`${p.label}: ${p.hint} (key ${i + 1})`}
                   >
                     <span className="lt-rail-icon" aria-hidden>
-                      {p.icon}
+                      <Glyph g={p.icon} />
                       {badge && <span className="lt-rail-badge" />}
                     </span>
-                    <span className="lt-rail-label">{p.label}</span>
+                    <span className="lt-rail-label"><GlyphLabel text={p.label} /></span>
                     {badge && <span className="sr-only">, {soundsPlaying} playing</span>}
                   </button>
                 </div>

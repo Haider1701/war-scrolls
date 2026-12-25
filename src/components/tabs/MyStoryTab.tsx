@@ -10,6 +10,9 @@ import {
 } from "@/lib/playerStory";
 import { isMissingTable } from "@/components/campaign/WhisperThread";
 import { useParty } from "@/components/campaign/RecapVotes";
+import { LinkIcon, SquareCheckIcon, SquareIcon, StarIcon, TargetIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -157,7 +160,7 @@ export function MyStoryTab({
   return (
     <div className="j-fade space-y-4 max-w-2xl mx-auto">
       <div>
-        <h2 className="j-h text-2xl">🌟 {characterName}'s Story</h2>
+        <h2 className="j-h text-2xl"><StarIcon aria-hidden="true" className="j-ico" /> {characterName}'s Story</h2>
         <p className="text-xs text-[var(--color-muted)]">
           Goals you're chasing and the people who matter to you.
         </p>
@@ -169,7 +172,7 @@ export function MyStoryTab({
       )}
 
       <section className="j-card space-y-3" aria-label="Goals">
-        <h3 className="j-h text-xl">🎯 Goals</h3>
+        <h3 className="j-h text-xl"><TargetIcon aria-hidden="true" className="j-ico" /> Goals</h3>
         {goals.length === 0 && (
           <p className="text-sm italic text-[var(--color-muted)]">
             No goals yet. What does your character want?
@@ -181,7 +184,7 @@ export function MyStoryTab({
           return (
             <div key={k.id} className="space-y-2">
               <h4 className="text-xs uppercase tracking-widest text-[var(--color-muted)]">
-                {k.label}
+                <GlyphLabel text={k.label} />
               </h4>
               {list.map((g) => (
                 <div
@@ -203,19 +206,19 @@ export function MyStoryTab({
                         )
                       }
                     >
-                      {g.done ? "☑" : "☐"}
+                      {g.done ? <SquareCheckIcon aria-hidden="true" className="j-ico" /> : <SquareIcon aria-hidden="true" className="j-ico" />}
                     </button>
                     <span className={`flex-1 text-sm ${g.done ? "line-through opacity-60" : ""}`}>
                       {g.text}
                     </span>
                     <button
                       type="button"
-                      className="j-tap j-btn-ghost !py-1 text-xs"
+                      className="j-tap j-btn-ghost !py-1 text-xs j-icon-btn"
                       disabled={readOnly}
                       aria-label={`Delete goal ${g.text}`}
                       onClick={() => void run(db.from("character_goals").delete().eq("id", g.id))}
                     >
-                      ✕
+                      <XIcon aria-hidden="true" className="j-ico" />
                     </button>
                   </div>
                   <div className="flex items-center gap-2">
@@ -304,7 +307,7 @@ export function MyStoryTab({
             >
               {GOAL_KINDS.map((k) => (
                 <option key={k.id} value={k.id}>
-                  {k.label}
+                  {stripEmoji(k.label)}
                 </option>
               ))}
             </select>
@@ -316,7 +319,7 @@ export function MyStoryTab({
       </section>
 
       <section className="j-card space-y-3" aria-label="Bonds">
-        <h3 className="j-h text-xl">🔗 Bonds</h3>
+        <h3 className="j-h text-xl"><LinkIcon aria-hidden="true" className="j-ico" /> Bonds</h3>
         {!campaignId ? (
           <p className="text-sm italic text-[var(--color-muted)]">
             Join a campaign to add bonds with your party.
@@ -336,21 +339,21 @@ export function MyStoryTab({
                   className="rounded border border-[rgba(255,106,0,0.2)] p-2 space-y-1"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-lg">{k.icon}</span>
+                    <span className="text-lg"><Glyph g={k.icon} /></span>
                     <span className="flex-1">
                       <b>{nameFor(b.target_character_id) ?? b.target_name}</b>{" "}
                       <span className="text-xs text-[var(--color-muted)]">
-                        · {k.label} · {bondStrength(b.strength)}
+                        · <GlyphLabel text={k.label} /> · {bondStrength(b.strength)}
                       </span>
                     </span>
                     <button
                       type="button"
-                      className="j-tap j-btn-ghost !py-1 text-xs"
+                      className="j-tap j-btn-ghost !py-1 text-xs j-icon-btn"
                       disabled={readOnly}
                       aria-label={`Delete bond with ${b.target_name}`}
                       onClick={() => void run(db.from("character_bonds").delete().eq("id", b.id))}
                     >
-                      ✕
+                      <XIcon aria-hidden="true" className="j-ico" />
                     </button>
                   </div>
                   {b.note && (
@@ -448,7 +451,7 @@ export function MyStoryTab({
                   >
                     {BOND_KINDS.map((k) => (
                       <option key={k.id} value={k.id}>
-                        {k.icon} {k.label}
+                        {stripEmoji(k.icon)} {stripEmoji(k.label)}
                       </option>
                     ))}
                   </select>

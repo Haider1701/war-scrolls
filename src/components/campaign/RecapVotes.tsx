@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { summarizeVotes, type RecapVote } from "@/lib/playerStory";
 import { isMissingTable } from "./WhisperThread";
+import { StarIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -137,7 +138,7 @@ export function RecapVotes({
         <span>
           {sum.count ? (
             <>
-              ⭐ <b>{sum.average}</b> from {sum.count} vote{sum.count === 1 ? "" : "s"}
+              <StarIcon aria-hidden="true" className="j-ico" /> <b>{sum.average}</b> from {sum.count} vote{sum.count === 1 ? "" : "s"}
               {sum.mvp[0] ? (
                 <>
                   {" "}

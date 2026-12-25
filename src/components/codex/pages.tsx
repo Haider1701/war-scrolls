@@ -3,6 +3,7 @@ import type { CodexData } from "@/lib/codexData";
 import { toEntries } from "@/lib/codexData";
 import { abilityMod, fmtMod, formatMulticlass, totalLevel, type Abilities } from "@/lib/types";
 import { Chapter, Emblem, Line, Medallion, Panel, Prose, Rule, Stat } from "./Ornaments";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const ABIL: { key: keyof Abilities; label: string; short: string }[] = [
   { key: "strength", label: "Strength", short: "STR" },
@@ -210,7 +211,7 @@ export function InventoryPage({ d }: { d: CodexData }) {
         {coins.map((c2) => (
           <div key={c2.k} className={`cdx-coin cdx-coin-${c2.k}`}>
             <span className="cdx-coin-v">{c2.v}</span>
-            <span className="cdx-coin-l">{c2.label}</span>
+            <span className="cdx-coin-l"><GlyphLabel text={c2.label} /></span>
           </div>
         ))}
       </div>

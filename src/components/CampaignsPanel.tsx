@@ -5,6 +5,7 @@ import type { Campaign, CampaignMember, Character, MembershipView } from "@/lib/
 import { clearPendingJoin, peekPendingJoin } from "@/lib/pendingJoin";
 import { createCampaign as createCampaignRow, makeJoinCode, notifyDmChanged } from "@/lib/dmAccess";
 import { cleanPlayerName, PLAYER_NAME_MAX } from "@/lib/playerName";
+import { BookOpenIcon, CastleIcon, CheckIcon, ClipboardIcon, EyeIcon, LockIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -79,7 +80,7 @@ export function CampaignsPanel({
     setCreating(false);
     if (error) { setCreateMsg({ ok: false, text: error }); return; }
     setNewName(""); setNewDesc("");
-    setCreateMsg({ ok: true, text: "Campaign created. Switch to 🏰 Dungeon Master in the top bar to run it." });
+    setCreateMsg({ ok: true, text: "Campaign created. Switch to Dungeon Master in the top bar to run it." });
     await refresh();
   }
 
@@ -242,7 +243,7 @@ export function CampaignsPanel({
               <div key={mv.membership.id} className="j-card">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="j-glow-text truncate">📖 {mv.campaign.name}</div>
+                    <div className="j-glow-text truncate"><BookOpenIcon aria-hidden="true" className="j-ico" /> {mv.campaign.name}</div>
                     <div className="text-[11px] text-[var(--color-muted)]">DM: {mv.dm_display_name}</div>
                   </div>
                   <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => leaveCampaign(mv.membership.id, mv.campaign.name)} aria-label={`Leave ${mv.campaign.name}`}>Leave</button>
@@ -269,7 +270,7 @@ export function CampaignsPanel({
                     onChange={(e) => setShareSheet(mv.membership.id, e.target.checked)}
                   />
                   <span className={mv.membership.share_sheet_with_dm ? "text-[var(--color-ember)]" : "text-[var(--color-muted)]"}>
-                    {mv.membership.share_sheet_with_dm ? "👁️ DM can view this character sheet" : "🔒 Sheet hidden from DM"}
+                    {mv.membership.share_sheet_with_dm ? <><EyeIcon aria-hidden="true" className="j-ico" /> DM can view this character sheet</> : <><LockIcon aria-hidden="true" className="j-ico" /> Sheet hidden from DM</>}
                   </span>
                 </label>
               </div>
@@ -300,10 +301,10 @@ export function CampaignsPanel({
               <div key={c.id} className="j-card">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="j-glow-text truncate">🏰 {c.name}</div>
+                    <div className="j-glow-text truncate"><CastleIcon aria-hidden="true" className="j-ico" /> {c.name}</div>
                     {c.description && <div className="text-[11px] italic text-[var(--color-muted)]">{c.description}</div>}
                   </div>
-                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => deleteCampaign(c.id)} aria-label={`Delete campaign ${c.name}`} title="Delete campaign">✕</button>
+                  <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs j-icon-btn" onClick={() => deleteCampaign(c.id)} aria-label={`Delete campaign ${c.name}`} title="Delete campaign"><XIcon aria-hidden="true" className="j-ico" /></button>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <div className="text-[11px] text-[var(--color-muted)]">Join code:</div>
@@ -313,7 +314,7 @@ export function CampaignsPanel({
                     onClick={() => copyJoinCode(c.join_code)}
                     title="Copy join code"
                     aria-label={`Copy join code ${c.join_code}`}
-                  >{copied === c.join_code ? "✓" : "📋"}</button>
+                  >{copied === c.join_code ? <CheckIcon aria-hidden="true" className="j-ico" /> : <ClipboardIcon aria-hidden="true" className="j-ico" />}</button>
                   <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => regenCode(c.id)} title="Make a new join code" aria-label="Make a new join code">↻</button>
                 </div>
               </div>
@@ -334,8 +335,8 @@ export function CampaignsPanel({
               You can change this anytime from the campaign card.
             </p>
             <div className="flex gap-2 mt-4 justify-end">
-              <button className="j-btn j-btn-ghost" onClick={() => resolveSharePrompt(false)}>🔒 Keep Private</button>
-              <button className="j-btn" onClick={() => resolveSharePrompt(true)}>👁️ Share Sheet</button>
+              <button className="j-btn j-btn-ghost" onClick={() => resolveSharePrompt(false)}><LockIcon aria-hidden="true" className="j-ico" /> Keep Private</button>
+              <button className="j-btn" onClick={() => resolveSharePrompt(true)}><EyeIcon aria-hidden="true" className="j-ico" /> Share Sheet</button>
             </div>
           </div>
         </div>

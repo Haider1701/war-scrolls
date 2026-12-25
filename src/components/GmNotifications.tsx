@@ -3,6 +3,7 @@ import { supabase } from "@/lib/db";
 import { useToast } from "./Toast";
 import { friendlyError } from "@/lib/friendlyError";
 import { playerWithCharacter } from "@/lib/playerName";
+import { CircleCheckIcon, CircleXIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -115,7 +116,7 @@ export function GmNotifications({ userId }: { userId: string }) {
                         </div>
                       ) : (
                         <div className={`text-xs italic mt-2 ${status === "approved" ? "text-[var(--color-ally)]" : "text-[var(--color-blood)]"}`}>
-                          {status === "approved" ? "✅ Approved" : "❌ Denied"}
+                          {status === "approved" ? <><CircleCheckIcon aria-hidden="true" className="j-ico" /> Approved</> : <><CircleXIcon aria-hidden="true" className="j-ico" /> Denied</>}
                         </div>
                       )}
                     </>

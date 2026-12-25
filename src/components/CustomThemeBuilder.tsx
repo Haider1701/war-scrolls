@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { useTheme } from "./ThemeProvider";
 import { DEFAULT_CUSTOM, FONT_PAIRS, GOOGLE_FONTS_URL, ensureFonts, type CustomTheme } from "@/lib/themes";
+import { SaveIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -76,7 +79,7 @@ export function CustomThemeBuilder({ userId, onClose }: { userId: string; onClos
               onChange={(e) => setColor(f.key, e.target.value)}
               className="w-8 h-8 rounded border border-[var(--color-muted)] bg-transparent cursor-pointer"
             />
-            <span className="text-[var(--color-muted)]">{f.label}</span>
+            <span className="text-[var(--color-muted)]"><GlyphLabel text={f.label} /></span>
           </label>
         ))}
       </div>
@@ -89,14 +92,14 @@ export function CustomThemeBuilder({ userId, onClose }: { userId: string; onClos
           onChange={(e) => setFontPair(e.target.value)}
         >
           {FONT_PAIRS.map((p) => (
-            <option key={p.id} value={p.id}>{p.label}</option>
+            <option key={p.id} value={p.id}>{stripEmoji(p.label)}</option>
           ))}
         </select>
       </label>
 
       <div className="flex gap-2 flex-wrap">
         <button className="j-btn" onClick={saveToLibrary} disabled={saving}>
-          {saving ? "Saving…" : "💾 Save to My Themes"}
+          {saving ? "Saving…" : <><SaveIcon aria-hidden="true" className="j-ico" /> Save to My Themes</>}
         </button>
         <button className="j-btn j-btn-ghost" onClick={resetDefaults}>Reset to Default</button>
       </div>

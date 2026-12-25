@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
+import { BookOpenIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -33,7 +34,7 @@ export function CampaignBadge({ userId, characterId }: { userId: string; charact
     <div className="w-full basis-full flex flex-wrap gap-2 pt-1 text-[11px] text-[var(--color-muted)]">
       {entries.map((e, i) => (
         <span key={i} className="px-2 py-0.5 rounded-full border border-[rgba(255,106,0,0.25)] bg-[rgba(255,106,0,0.06)]">
-          📖 Campaign: <span className="j-glow-text">{e.name}</span> · DM: {e.dm}
+          <BookOpenIcon aria-hidden="true" className="j-ico" /> Campaign: <span className="j-glow-text">{e.name}</span> · DM: {e.dm}
         </span>
       ))}
     </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { joinWithCode, loadWatched, normalizeCampaignCode, removeHelper, type JoinResult, type Watched } from "@/lib/coDm";
 import { notifyDmChanged } from "@/lib/dmAccess";
 import { SpectatorScreen } from "./SpectatorScreen";
+import { EyeIcon } from "lucide-react";
 
 /**
  * Enter a co-DM or watch code from a DM. Also lists the games this person watches.
@@ -68,7 +69,7 @@ export function JoinWithCodeCard({ userId, onJoinedCoDm }: { userId: string; onJ
           {watched.map((w) => (
             <li key={w.campaign_id} className="j-card flex items-center gap-2 !py-2">
               <div className="flex-1 min-w-0">
-                <div className="j-glow-text truncate">👀 {w.name}</div>
+                <div className="j-glow-text truncate"><EyeIcon aria-hidden="true" className="j-ico" /> {w.name}</div>
                 <div className="text-[11px] text-[var(--color-muted)]">DM: {w.dm_name}</div>
               </div>
               <button className="j-btn !py-1 !px-2 text-xs" onClick={() => setWatching(w)}>Watch</button>

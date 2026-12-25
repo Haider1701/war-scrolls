@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { CombatSession } from "@/lib/combatTypes";
 import { turnInfo } from "@/lib/initiative";
+import { BellIcon, FlameIcon, SwordsIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -84,14 +85,14 @@ export function PlayerCombatTab({ userId, characterId }: { userId: string; chara
   const { current, next, myTurn, meNext, turnsUntilMine } = turnInfo(combatants, session.current_turn_index, { userId, characterId });
   return <div className="space-y-3 j-fade">
     <div className="flex items-end"><div><div className="text-[10px] uppercase text-[var(--color-muted)]">Active combat</div><h2 className="j-h text-xl">{session.name}</h2></div><div className="flex-1"/><span className="j-card !py-1 !px-3">Round {session.round_number}</span></div>
-    {current && <div className={`rounded-lg px-4 py-2 text-center ${myTurn ? "j-turn-banner" : "j-card"}`}>{myTurn ? "⚔️ Your turn" : <><b>{current.name}</b> is acting</>}</div>}
-    {next && !myTurn && <div className="text-center text-xs text-[var(--color-muted)]">{meNext ? <span className="j-glow-text">🔔 You're up next. Get ready!</span> : <>Next: <b>{next.name}</b>{turnsUntilMine !== null && turnsUntilMine > 1 ? ` · your turn in ${turnsUntilMine} turns` : ""}</>}</div>}
+    {current && <div className={`rounded-lg px-4 py-2 text-center ${myTurn ? "j-turn-banner" : "j-card"}`}>{myTurn ? <><SwordsIcon aria-hidden="true" className="j-ico" /> Your turn</> : <><b>{current.name}</b> is acting</>}</div>}
+    {next && !myTurn && <div className="text-center text-xs text-[var(--color-muted)]">{meNext ? <span className="j-glow-text"><BellIcon aria-hidden="true" className="j-ico" /> You're up next. Get ready!</span> : <>Next: <b>{next.name}</b>{turnsUntilMine !== null && turnsUntilMine > 1 ? ` · your turn in ${turnsUntilMine} turns` : ""}</>}</div>}
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     <div className="space-y-2">{combatants.map((c, index) => <div key={c.id} className={`j-combat-row ${current?.id === c.id ? "is-current" : ""} ${c.is_defeated ? "is-defeated" : ""}`}>
       <span className="w-8 text-center j-glow-text text-lg">{c.initiative_roll || "—"}</span>
       <span className="flex-1 min-w-0"><span className="j-combat-name block truncate">{index + 1}. {c.name}</span>
         <span className="text-[10px] text-[var(--color-muted)]">{c.hp_max !== null ? <>AC {c.ac} · HP {c.hp_current}/{c.hp_max}{c.hp_temp ? ` +${c.hp_temp}` : ""}</> : <span className={c.health === "Bloodied" ? "text-[var(--color-blood)]" : ""}>{c.health ?? "Unknown"}</span>}</span>
         {c.status_conditions.length > 0 && <span className="flex flex-wrap gap-1 mt-1">{c.status_conditions.map((x) => <span className="j-cond-pill" key={x}>{x}</span>)}</span>}
-      </span>{current?.id === c.id && <span className="text-lg">🔥</span>}</div>)}</div>
+      </span>{current?.id === c.id && <span className="text-lg"><FlameIcon aria-hidden="true" className="j-ico" /></span>}</div>)}</div>
   </div>;
 }

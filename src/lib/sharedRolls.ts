@@ -110,8 +110,8 @@ export function popupLines(r: SharedRoll): PopupLine[] {
     if (paired) lines.push({ label: r.kind === "attack" ? "attack" : "d20", value: "", pair: { picked: r.dice[0], dropped: r.dice[1], mode: r.mode as "adv" | "dis" } });
     if (r.kind === "attack") {
       lines.push({ label: paired ? "total" : "attack", value: `[${r.dice[0]}]${fmt(r.modifier)} = ${r.total}`, crit: r.crit ?? undefined });
-      if (r.crit === "hit") lines.push({ label: "", value: "CRITICAL HIT! 💥", crit: "hit" });
-      if (r.crit === "miss") lines.push({ label: "", value: "Critical Miss! 💀", crit: "miss" });
+      if (r.crit === "hit") lines.push({ label: "", value: "CRITICAL HIT!", crit: "hit" });
+      if (r.crit === "miss") lines.push({ label: "", value: "Critical miss!", crit: "miss" });
       if (r.damage_total !== null) lines.push({ label: "damage", value: r.damage_breakdown ?? String(r.damage_total), big: true });
       else lines.push({ label: "", value: String(r.total), big: true });
       return lines;
@@ -137,12 +137,12 @@ export function rollSummary(r: SharedRoll) {
   return `${r.breakdown}${r.damage_total !== null ? ` · dmg ${r.damage_total}` : ""}${r.crit === "hit" ? " CRIT" : ""}`;
 }
 
-/** Short toast for someone else's roll: "🎲 Bron · Stealth Check: 17". */
+/** Short toast for someone else's roll: "Bron · Stealth Check: 17". */
 export function rollToast(r: SharedRoll) {
   const title = rollTitle({ ...r, mode: "normal" });
   const head = r.kind === "attack" ? `${title}: hits ${r.total}${r.damage_total !== null ? `, ${r.damage_total} damage` : ""}` : `${title}: ${r.total}`;
-  const crit = r.crit === "hit" ? " 💥" : r.crit === "miss" ? " 💀" : "";
-  return `🎲 ${r.roller_name} · ${head}${crit}${r.visibility === "dm" ? " (DM only)" : ""}`;
+  const crit = r.crit === "hit" ? " (critical hit)" : r.crit === "miss" ? " (critical miss)" : "";
+  return `${r.roller_name} · ${head}${crit}${r.visibility === "dm" ? " (DM only)" : ""}`;
 }
 
 export const SHARE_KEY = "ember:roll-share";

@@ -3,6 +3,8 @@ import { supabase } from "@/lib/db";
 import { friendlyError } from "@/lib/friendlyError";
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { clampHp, COMPANION_PRESETS, KIND_LABEL, type CompanionKind } from "@/lib/companions";
+import { BackpackIcon, PawPrintIcon, SwordsIcon, Trash2Icon, XIcon } from "lucide-react";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -33,19 +35,19 @@ export function CompanionsTab({ characterId, readOnly }: { characterId: string; 
     if (e) setError(friendlyError(e, "remove that")); else void load();
   }
 
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl">🐾 Companions</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><PawPrintIcon aria-hidden="true" className="j-ico" /> Companions</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex-1 min-w-0"><h3 className="j-h text-xl">🐾 Companions & Mounts</h3><p className="text-xs text-[var(--color-muted)]">Your horse, familiar, pet or hireling, with their own hit points. Your DM sees them when you share your sheet.</p></div>
+      <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><PawPrintIcon aria-hidden="true" className="j-ico" /> Companions & Mounts</h3><p className="text-xs text-[var(--color-muted)]">Your horse, familiar, pet or hireling, with their own hit points. Your DM sees them when you share your sheet.</p></div>
       {!readOnly && <button className="j-btn" onClick={() => setAdding(true)}>＋ Add</button>}
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {rows.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">No companions yet. Add a horse, a familiar or a loyal hound.</div> :
       <div className="grid gap-3 sm:grid-cols-2">{rows.map((c) => <article key={c.id} className={`j-card space-y-2 ${c.is_active ? "" : "opacity-60"}`}>
         <div className="flex items-start gap-2">
-          <div className="text-3xl leading-none" aria-hidden>{c.emoji || "🐾"}</div>
+          <div className="text-3xl leading-none" aria-hidden>{c.emoji || <PawPrintIcon aria-hidden="true" className="j-ico" />}</div>
           <div className="flex-1 min-w-0"><div className="j-h text-lg break-words">{c.name}</div><div className="text-xs text-[var(--color-muted)]">{KIND_LABEL[c.kind]}{c.creature ? ` · ${c.creature}` : ""}{c.is_active ? "" : " · resting at camp"}</div></div>
-          {!readOnly && <button className="j-btn j-btn-ghost !py-1 !px-2" onClick={() => void remove(c)} aria-label={`Remove ${c.name}`}>🗑</button>}
+          {!readOnly && <button className="j-btn j-btn-ghost !py-1 !px-2 j-icon-btn" onClick={() => void remove(c)} aria-label={`Remove ${c.name}`}><Trash2Icon aria-hidden="true" className="j-ico" /></button>}
         </div>
         <div className="grid grid-cols-3 gap-2 text-center text-xs">
           <div className="j-card !py-1"><div className="j-h text-lg">{c.ac}</div>AC</div>
@@ -58,7 +60,7 @@ export function CompanionsTab({ characterId, readOnly }: { characterId: string; 
           <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={() => void patch(c, { hp: c.hp_max })}>Full</button>
           <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs ml-auto" onClick={() => void patch(c, { is_active: !c.is_active })}>{c.is_active ? "Leave at camp" : "Bring along"}</button>
         </div>}
-        {(c.attack || c.carry_lb) && <div className="text-xs">{c.attack && <div>⚔ {c.attack}</div>}{c.carry_lb ? <div>🎒 Carries up to {c.carry_lb} lb</div> : null}</div>}
+        {(c.attack || c.carry_lb) && <div className="text-xs">{c.attack && <div><SwordsIcon aria-hidden="true" className="j-ico" /> {c.attack}</div>}{c.carry_lb ? <div><BackpackIcon aria-hidden="true" className="j-ico" /> Carries up to {c.carry_lb} lb</div> : null}</div>}
         {readOnly ? (c.notes && <p className="text-sm whitespace-pre-wrap">{c.notes}</p>) :
           <textarea aria-label="Notes: tricks, personality, saddlebags" className="j-textarea text-sm" rows={2} maxLength={2000} defaultValue={c.notes ?? ""} placeholder="Notes: tricks, personality, saddlebags…" onBlur={(e) => { if (e.target.value !== (c.notes ?? "")) void patch(c, { notes: e.target.value.slice(0, 2000) || null }); }} />}
       </article>)}</div>}
@@ -96,9 +98,9 @@ function AddCompanion({ characterId, count, onClose, onAdded }: { characterId: s
   }
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label="Add a companion">
     <div className="j-page w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-3">
-      <div className="flex items-center"><h3 className="j-h text-xl flex-1">Add a companion</h3><button className="j-btn j-btn-ghost" onClick={onClose} aria-label="Close">✕</button></div>
+      <div className="flex items-center"><h3 className="j-h text-xl flex-1">Add a companion</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
       <label className="block text-xs text-[var(--color-muted)]">Creature<select className="j-input mt-1" value={custom ? "custom" : String(preset)} onChange={(e) => (e.target.value === "custom" ? setCustom(true) : pick(Number(e.target.value)))}>
-        {COMPANION_PRESETS.map((q, i) => <option key={q.creature} value={i}>{q.emoji} {q.creature} ({KIND_LABEL[q.kind]})</option>)}
+        {COMPANION_PRESETS.map((q, i) => <option key={q.creature} value={i}>{stripEmoji(q.emoji)} {q.creature} ({KIND_LABEL[q.kind]})</option>)}
         <option value="custom">Something else…</option>
       </select></label>
       <label className="block text-xs text-[var(--color-muted)]">Name<input className="j-input mt-1" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Clover" autoFocus /></label>

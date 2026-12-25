@@ -1,4 +1,5 @@
 import { openSide, type Side } from "@/lib/side";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 /**
  * Player | Dungeon Master switch for the top bar. The two sides are separate
@@ -22,8 +23,8 @@ export function SideSwitch({ current, compact = false, badge = 0 }: { current: S
             title={s.id === "dm" ? "Dungeon Master side" : "Player side"}
             onClick={() => { if (!active) openSide(s.id); }}
           >
-            <span aria-hidden="true">{s.icon}</span>
-            <span className={compact ? "hidden md:inline" : ""}>{s.label}</span>
+            <span aria-hidden="true"><Glyph g={s.icon} /></span>
+            <span className={compact ? "hidden md:inline" : ""}><GlyphLabel text={s.label} /></span>
             {s.id === "dm" && badge > 0 && !active && <span className="j-menu-count" aria-label={`${badge} new`}>{badge}</span>}
           </button>
         );

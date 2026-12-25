@@ -25,6 +25,8 @@ import {
   type DistanceRule,
   type Pt,
 } from "@/lib/battleMap";
+import { EyeIcon, FootprintsIcon, LockIcon, MapIcon, MapPinIcon, MaximizeIcon, TriangleAlertIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 export type BoardTool =
   | "move"
@@ -708,7 +710,12 @@ export function BattleBoard(props: Props) {
       <div
         ref={frameRef}
         className="bt-frame relative overflow-hidden rounded-xl touch-none select-none"
-        style={{ cursor, height: fullscreen ? "100%" : undefined }}
+        style={{
+          cursor,
+          height: fullscreen ? "100%" : undefined,
+          // Lets phones size the frame to the map's shape instead of a tall box with empty bands.
+          ["--bt-ratio" as string]: geom.width_px ? geom.height_px / geom.width_px : undefined,
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -722,7 +729,7 @@ export function BattleBoard(props: Props) {
             className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6"
             data-ui
           >
-            <div className="text-3xl">🗺️</div>
+            <div className="text-3xl"><MapIcon aria-hidden="true" className="j-ico" /></div>
             <div className="text-sm text-[var(--color-muted)] italic">
               The map picture couldn't be loaded.
             </div>
@@ -1067,8 +1074,7 @@ export function BattleBoard(props: Props) {
                           fontSize={cell * 0.35}
                           textAnchor="middle"
                         >
-                          🔒
-                        </text>
+                           </text>
                       )}
                     </g>
                   );
@@ -1334,10 +1340,10 @@ export function BattleBoard(props: Props) {
                   }}
                   aria-label={`Pin: ${p.title}${p.dm_only ? " (only you can see this)" : ""}`}
                 >
-                  <span aria-hidden>{p.icon || "📍"}</span>
+                  <span aria-hidden>{p.icon || <MapPinIcon aria-hidden="true" className="j-ico" />}</span>
                   {p.dm_only && (
                     <span className="bt-pin-lock" aria-hidden>
-                      🔒
+                      <LockIcon aria-hidden="true" className="j-ico" />
                     </span>
                   )}
                 </button>
@@ -1369,8 +1375,8 @@ export function BattleBoard(props: Props) {
                     }}
                     aria-label={`${f.kind === "trap" ? "Trap" : "Stairs or way out"}${f.label ? `: ${f.label}` : ""}${hiddenTrap ? " (players can't see it)" : ""}`}
                   >
-                    <span aria-hidden>{f.kind === "trap" ? "⚠️" : "🪜"}</span>
-                    {f.label && <span className="bt-feature-label">{f.label}</span>}
+                    <span aria-hidden>{f.kind === "trap" ? <TriangleAlertIcon aria-hidden="true" className="j-ico" /> : <FootprintsIcon aria-hidden="true" className="j-ico" />}</span>
+                    {f.label && <span className="bt-feature-label"><GlyphLabel text={f.label} /></span>}
                   </button>
                 );
               })}
@@ -1455,7 +1461,7 @@ export function BattleBoard(props: Props) {
                     }}
                   >
                     {t.name}
-                    {t.hidden ? " 👁️" : ""}
+                    {t.hidden ? <> <EyeIcon aria-hidden="true" className="j-ico" /></> : ""}
                   </span>
                 </div>
               );
@@ -1504,7 +1510,7 @@ export function BattleBoard(props: Props) {
             onClick={toggleFullscreen}
             aria-label={fullscreen ? "Leave full screen" : "Full screen"}
           >
-            ⛶
+            <MaximizeIcon aria-hidden="true" className="j-ico" />
           </button>
         </div>
       </div>

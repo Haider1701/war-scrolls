@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
+import { CircleCheckIcon, CircleXIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -80,15 +81,15 @@ export function PlayerNotificationsList({ userId }: { userId: string }) {
           {n.status === "pending" ? (
             <div className="flex gap-2 mt-2">
               <button className="j-btn flex-1" disabled={busy === n.id} onClick={() => respond(n, true)}>
-                ✅ Grant Access
+                <CircleCheckIcon aria-hidden="true" className="j-ico" /> Grant Access
               </button>
               <button className="j-btn j-btn-ghost flex-1" disabled={busy === n.id} onClick={() => respond(n, false)}>
-                ❌ Decline
+                <CircleXIcon aria-hidden="true" className="j-ico" /> Decline
               </button>
             </div>
           ) : (
             <div className={`text-xs italic mt-2 ${n.status === "granted" ? "text-[var(--color-ally)]" : "text-[var(--color-blood)]"}`}>
-              {n.status === "granted" ? "✅ Access granted" : "❌ Declined"}
+              {n.status === "granted" ? <><CircleCheckIcon aria-hidden="true" className="j-ico" /> Access granted</> : <><CircleXIcon aria-hidden="true" className="j-ico" /> Declined</>}
             </div>
           )}
         </div>

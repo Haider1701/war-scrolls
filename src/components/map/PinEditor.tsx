@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { PIN_META, type MapPin, type PinType } from "@/lib/mapTypes";
+import { LockIcon, PencilIcon, ScrollTextIcon, Trash2Icon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
+import { stripEmoji } from "@/lib/glyphs";
 
 export type SessionOption = { id: string; label: string };
 
@@ -54,36 +57,36 @@ export function PinEditor({
           <div className="j-glow-text text-sm" style={{ fontFamily: "var(--font-uncial)" }}>
             {pin.id ? (showForm ? "Edit Pin" : "Pin Details") : "Place Pin"}
           </div>
-          <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={onClose} aria-label="Close">✕</button>
+          <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>
 
         {!showForm ? (
           <div className="space-y-2">
-            <div className="text-3xl" aria-hidden>{meta.emoji}</div>
+            <div className="text-3xl" aria-hidden><Glyph g={meta.emoji} /></div>
             <div className="j-glow-text text-lg" style={{ fontFamily: "var(--font-uncial)" }}>
               {d.label || meta.label}
             </div>
-            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{meta.label}</div>
+            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]"><GlyphLabel text={meta.label} /></div>
             {d.description && <p className="text-sm whitespace-pre-wrap text-[var(--color-muted)]">{d.description}</p>}
             {linkedSession && (
               <div className="text-[11px] px-2 py-1 rounded-full inline-block" style={{ background: "rgba(255,106,0,0.1)", border: "1px solid rgba(255,106,0,0.25)" }}>
-                📜 Session: {linkedSession.label}
+                <ScrollTextIcon aria-hidden="true" className="j-ico" /> Session: <GlyphLabel text={linkedSession.label} />
               </div>
             )}
             <div className="text-[10px] text-[var(--color-muted)]">
               Placed by {pin.placed_by === "player" ? attribution || "a player" : "the DM"}
-              {canToggleVisibility && !d.is_visible_to_players ? " · 🔒 hidden from players" : ""}
+              {canToggleVisibility && !d.is_visible_to_players ? <> · <LockIcon aria-hidden="true" className="j-ico" /> hidden from players</> : ""}
             </div>
             <div className="flex gap-2 pt-1">
               {canEdit && (
-                <button className="j-btn !py-1 !px-3 text-xs flex-1" onClick={() => setEditMode(true)}>✏️ Edit</button>
+                <button className="j-btn !py-1 !px-3 text-xs flex-1" onClick={() => setEditMode(true)}><PencilIcon aria-hidden="true" className="j-ico" /> Edit</button>
               )}
               {canDelete && onDelete && (
                 <button
                   className="j-btn j-btn-ghost !py-1 !px-3 text-xs"
                   style={{ color: "var(--color-blood)" }}
                   onClick={() => onDelete()}
-                >🗑️ Delete</button>
+                ><Trash2Icon aria-hidden="true" className="j-ico" /> Delete</button>
               )}
             </div>
           </div>
@@ -106,11 +109,11 @@ export function PinEditor({
                         background: on ? "rgba(255,106,0,0.18)" : "rgba(8,6,4,0.7)",
                         border: `1px solid ${on ? "rgba(255,106,0,0.6)" : "rgba(255,106,0,0.2)"}`,
                       }}
-                    >{m.emoji}</button>
+                    ><Glyph g={m.emoji} /></button>
                   );
                 })}
               </div>
-              <div className="text-[10px] text-[var(--color-muted)] mt-1">{meta.label}</div>
+              <div className="text-[10px] text-[var(--color-muted)] mt-1"><GlyphLabel text={meta.label} /></div>
             </div>
 
             <label className="block">
@@ -145,7 +148,7 @@ export function PinEditor({
                   onChange={(e) => setD({ ...d, session_id: e.target.value || null })}
                 >
                   <option value="">— none —</option>
-                  {sessions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                  {sessions.map((s) => <option key={s.id} value={s.id}>{stripEmoji(s.label)}</option>)}
                 </select>
               </label>
             )}
@@ -159,7 +162,7 @@ export function PinEditor({
                 className="flex items-center gap-2 text-sm w-full"
               >
                 <span className={`j-switch ${d.is_visible_to_players ? "is-on" : ""}`}><span /></span>
-                <span>Visible to players {d.is_visible_to_players ? "" : "🔒"}</span>
+                <span>Visible to players {d.is_visible_to_players ? "" : <LockIcon aria-hidden="true" className="j-ico" />}</span>
               </button>
             )}
 
@@ -178,7 +181,7 @@ export function PinEditor({
                   disabled={busy}
                   onClick={async () => { setBusy(true); await onDelete(); setBusy(false); }}
                 >
-                  🗑️ Delete
+                  <Trash2Icon aria-hidden="true" className="j-ico" /> Delete
                 </button>
               )}
             </div>

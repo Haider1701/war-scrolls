@@ -3,6 +3,8 @@ import { CATEGORIES, SCENES, SOUNDS, SoundEngine, matchesSearch, type Credit, ty
 import { newAudioContext } from "@/lib/audioSession";
 import { makePublisher, type Loops, type SoundPublisher } from "@/lib/soundSync";
 import { sendTableSounds } from "@/lib/useTableSounds";
+import { MusicIcon, SquareIcon, Volume1Icon, Volume2Icon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 /**
  * DM soundboard. Some sounds are made live in the browser (Web Audio); the rest are
@@ -85,8 +87,8 @@ export function SoundsPlayingBar({ onOpen }: { onOpen?: () => void }) {
   if (!playing.length) return null;
   const names = playing.map((id) => BY_ID.get(id)?.label ?? id).join(", ");
   return <div className="fixed bottom-3 left-3 z-[70] flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-[rgba(201,162,39,.4)] bg-[rgba(20,12,6,.92)] px-3 py-1.5 text-xs shadow-lg" role="status">
-    <button className="truncate text-left" onClick={onOpen} title="Open the soundboard">🎵 {names}</button>
-    <button className="j-btn !py-0.5 !px-2 text-xs" onClick={stopAllSounds} aria-label="Stop all sounds">⏹</button>
+    <button className="truncate text-left" onClick={onOpen} title="Open the soundboard"><MusicIcon aria-hidden="true" className="j-ico" /> {names}</button>
+    <button className="j-btn !py-0.5 !px-2 text-xs j-icon-btn" onClick={stopAllSounds} aria-label="Stop all sounds"><SquareIcon aria-hidden="true" className="j-ico" /></button>
   </div>;
 }
 
@@ -145,15 +147,15 @@ export function Soundboard() {
   return <section className="@container space-y-4">
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <h3 className="j-h text-xl flex-1 min-w-0">🎵 Soundboard</h3>
-        <button className="j-btn !py-1 !px-3 text-sm shrink-0" onClick={stopAllSounds} disabled={!playing.length}>⏹ Stop all</button>
+        <h3 className="j-h text-xl flex-1 min-w-0"><MusicIcon aria-hidden="true" className="j-ico" /> Soundboard</h3>
+        <button className="j-btn !py-1 !px-3 text-sm shrink-0" onClick={stopAllSounds} disabled={!playing.length}><SquareIcon aria-hidden="true" className="j-ico" /> Stop all</button>
       </div>
       <p className="text-xs text-[var(--color-muted)] max-w-prose">Tap a sound to play it. Background sounds and music keep going until you tap them again, and several can play at once. {sharing ? (toPlayers ? "Players hear them on their own devices once they turn table sound on." : "Sounds play from this device only.") : "Sounds play from this device."}</p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <label className="flex flex-1 min-w-[11rem] items-center gap-2 text-xs text-[var(--color-muted)]"><span className="shrink-0">🔉 Volume</span><input type="range" className="accent-[var(--color-ember)] min-w-0 flex-1" min={0} max={100} value={master} aria-label="Main volume" onChange={(e) => { const v = Number(e.target.value); setMaster(v); sharedMaster = v; sharedEngine?.setMaster(v); }}/><span className="w-7 text-right tabular-nums">{master}</span></label>
+        <label className="flex flex-1 min-w-[11rem] items-center gap-2 text-xs text-[var(--color-muted)]"><span className="shrink-0"><Volume1Icon aria-hidden="true" className="j-ico" /> Volume</span><input type="range" className="accent-[var(--color-ember)] min-w-0 flex-1" min={0} max={100} value={master} aria-label="Main volume" onChange={(e) => { const v = Number(e.target.value); setMaster(v); sharedMaster = v; sharedEngine?.setMaster(v); }}/><span className="w-7 text-right tabular-nums">{master}</span></label>
         {sharing && <label className="flex items-center gap-2 text-xs">
           <input type="checkbox" className="accent-[var(--color-ember)]" checked={toPlayers} onChange={(e) => setPlayersHear(e.target.checked)}/>
-          🔊 Players hear these too
+          <Volume2Icon aria-hidden="true" className="j-ico" /> Players hear these too
         </label>}
       </div>
     </div>
@@ -164,7 +166,7 @@ export function Soundboard() {
       <div className="flex gap-2 overflow-x-auto pb-1">{SCENES.map((sc) => {
         const on = sceneOn(sc);
         return <button key={sc.id} className={`j-btn shrink-0 !px-3 ${on ? "!border-[var(--color-ember)] shadow-[0_0_12px_rgba(255,106,0,.35)]" : ""}`} aria-pressed={on} onClick={() => on ? stopAllSounds() : scene(sc)}>
-          <span aria-hidden>{sc.emoji}</span> {sc.label}
+          <span aria-hidden><Glyph g={sc.emoji} /></span> <GlyphLabel text={sc.label} />
         </button>;
       })}</div>
     </div>
@@ -185,8 +187,8 @@ export function Soundboard() {
         const isFailed = failed.includes(s.id);
         return <div key={s.id} className={`j-card !p-2 flex flex-col gap-1 ${on ? "!border-[var(--color-ember)] shadow-[0_0_14px_rgba(255,106,0,.35)]" : ""} ${flash === s.id ? "scale-[.97]" : ""} transition-transform`}>
           <button className="flex items-center gap-2 text-left" onClick={() => press(s)} aria-pressed={s.kind === "loop" ? on : undefined} aria-busy={isLoading || undefined}>
-            <span className={`text-2xl shrink-0 ${isLoading ? "animate-pulse" : ""}`} aria-hidden>{s.emoji}</span>
-            <span className="flex-1 min-w-0"><span className="block font-semibold leading-tight line-clamp-2 break-words" title={s.label}>{s.label}</span><span className={`block text-[10px] ${isFailed ? "text-[var(--color-blood,#c0392b)]" : "text-[var(--color-muted)]"}`}>{hint(s, on, isLoading, isFailed)}</span></span>
+            <span className={`text-2xl shrink-0 ${isLoading ? "animate-pulse" : ""}`} aria-hidden><Glyph g={s.emoji} /></span>
+            <span className="flex-1 min-w-0"><span className="block font-semibold leading-tight line-clamp-2 break-words" title={s.label}><GlyphLabel text={s.label} /></span><span className={`block text-[10px] ${isFailed ? "text-[var(--color-blood,#c0392b)]" : "text-[var(--color-muted)]"}`}>{hint(s, on, isLoading, isFailed)}</span></span>
           </button>
           <input type="range" className="accent-[var(--color-ember)]" min={0} max={100} value={vol(s.id, s.kind)} aria-label={`${s.label} volume`} onChange={(e) => changeVolume(s.id, Number(e.target.value))}/>
         </div>;

@@ -5,6 +5,8 @@ import { listPins, resolveMapUrl } from "@/lib/mapApi";
 import { movedAgo, partySpot } from "@/lib/partyMap";
 import { MapCanvas } from "./MapCanvas";
 import { PinEditor, type SessionOption } from "./PinEditor";
+import { CompassIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 
@@ -102,8 +104,8 @@ export function PlayerMapTab({
       </div>
       {party && (
         <div className="text-sm" role="status">
-          <span aria-hidden>🧭 </span>
-          The party is {party.label ? <>at <b className="text-[#ffe7a6]">{party.label}</b></> : "at the gold marker"}
+          <span aria-hidden><CompassIcon aria-hidden="true" className="j-ico" /> </span>
+          The party is {party.label ? <>at <b className="text-[#ffe7a6]"><GlyphLabel text={party.label} /></b></> : "at the gold marker"}
           {party.movedAt && <span className="text-[var(--color-muted)] text-xs"> · moved {movedAgo(party.movedAt)}</span>}
         </div>
       )}

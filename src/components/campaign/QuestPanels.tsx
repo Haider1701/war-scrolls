@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 
 import { MyQuestTracker } from "./MyQuestTracker";
+import { EyeIcon, PencilIcon, ScrollTextIcon, SquareCheckIcon, SquareIcon, Trash2Icon, XIcon } from "lucide-react";
+import { Glyph } from "@/components/ui/Glyph";
 const db = supabase as any;
 type QuestStatus = "active" | "completed" | "failed";
 type Objective = { id: string; quest_id: string; text: string; is_done: boolean; sort_order: number };
@@ -66,17 +68,17 @@ export function DmQuestPanel({ campaignId }: { campaignId: string }) {
   }
 
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-center gap-3"><div className="flex-1"><h3 className="j-h text-xl">📜 Quest Log</h3><p className="text-xs text-[var(--color-muted)]">Campaign objectives and rewards</p></div><button className="j-btn" onClick={() => setEditing("new")}>＋ New Quest</button></div>
+    <div className="flex flex-wrap items-center gap-3"><div className="flex-1"><h3 className="j-h text-xl"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Quest Log</h3><p className="text-xs text-[var(--color-muted)]">Campaign objectives and rewards</p></div><button className="j-btn" onClick={() => setEditing("new")}>＋ New Quest</button></div>
     {loading ? <div className="py-10 text-center text-[var(--color-muted)]"><span className="j-spinner" /> Gathering the scrolls…</div> : groups.map((group) => {
       const list = quests.filter((q) => q.status === group.status);
-      return <div key={group.status} className="space-y-2"><h4 className="j-h text-base">{group.icon} {group.title} <span className="text-xs text-[var(--color-muted)]">{list.length}</span></h4>
+      return <div key={group.status} className="space-y-2"><h4 className="j-h text-base"><Glyph g={group.icon} /> {group.title} <span className="text-xs text-[var(--color-muted)]">{list.length}</span></h4>
         {list.length === 0 ? <div className="text-xs italic text-[var(--color-muted)] px-2">No {group.status} quests.</div> : list.map((quest) => <article key={quest.id} className="j-card space-y-3">
-          <div className="flex flex-wrap items-start gap-2"><div className="min-w-0 flex-1"><h5 className="j-h text-base break-words">{quest.title}</h5>{quest.description && <p className="text-sm whitespace-pre-wrap mt-1">{quest.description}</p>}</div>
+          <div className="flex flex-wrap items-start gap-2"><div className="min-w-0 flex-1 basis-full sm:basis-0"><h5 className="j-h text-base break-words">{quest.title}</h5>{quest.description && <p className="text-sm whitespace-pre-wrap mt-1">{quest.description}</p>}</div>
             <select aria-label={`${quest.title} status`} className="j-input !w-auto !py-1 text-xs" value={quest.status} onChange={(e) => void updateQuest(quest.id, { status: e.target.value as QuestStatus })}>{groups.map((g) => <option key={g.status} value={g.status}>{g.title}</option>)}</select>
-            <button className="j-btn j-btn-ghost !py-1" title="Edit quest" aria-label={`Edit ${quest.title}`} onClick={() => setEditing(quest)}>✎</button><button className="j-btn j-btn-ghost !py-1" title="Delete quest" aria-label={`Delete ${quest.title}`} onClick={() => void deleteQuest(quest)}>🗑</button></div>
+            <button className="j-btn j-btn-ghost !py-1 j-icon-btn" title="Edit quest" aria-label={`Edit ${quest.title}`} onClick={() => setEditing(quest)}><PencilIcon aria-hidden="true" className="j-ico" /></button><button className="j-btn j-btn-ghost !py-1 j-icon-btn" title="Delete quest" aria-label={`Delete ${quest.title}`} onClick={() => void deleteQuest(quest)}><Trash2Icon aria-hidden="true" className="j-ico" /></button></div>
           {quest.reward && <p className="text-xs text-[var(--color-flame)]">Reward · {quest.reward}</p>}
           {quest.objectives.length > 0 && <div className="space-y-1">{quest.objectives.map((objective) => <label key={objective.id} className="flex items-start gap-2 text-sm"><input type="checkbox" checked={objective.is_done} onChange={() => void toggleObjective(objective)} className="mt-1 accent-[var(--color-ember)]"/><span className={objective.is_done ? "line-through opacity-60" : ""}>{objective.text}</span></label>)}<div className="text-[10px] uppercase text-[var(--color-muted)]">{quest.objectives.filter((o) => o.is_done).length}/{quest.objectives.length} objectives</div></div>}
-          <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]"><input type="checkbox" checked={quest.is_visible_to_players} onChange={(e) => void updateQuest(quest.id, { is_visible_to_players: e.target.checked })} className="accent-[var(--color-ember)]"/>👁 Visible to players</label>
+          <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]"><input type="checkbox" checked={quest.is_visible_to_players} onChange={(e) => void updateQuest(quest.id, { is_visible_to_players: e.target.checked })} className="accent-[var(--color-ember)]"/><EyeIcon aria-hidden="true" className="j-ico" /> Visible to players</label>
         </article>)}
       </div>;
     })}
@@ -90,7 +92,7 @@ function QuestEditor({ quest, busy, onClose, onSave }: { quest: Quest | null; bu
   const [reward, setReward] = useState(quest?.reward ?? "");
   const [objectives, setObjectives] = useState(quest?.objectives.map((o) => o.text) ?? [""]);
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label={quest ? "Edit quest" : "New quest"}><div className="j-page w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 space-y-3">
-    <div className="flex items-center"><h3 className="j-h text-xl flex-1">{quest ? "Edit Quest" : "New Quest"}</h3><button className="j-btn j-btn-ghost" onClick={onClose} aria-label="Close">✕</button></div>
+    <div className="flex items-center"><h3 className="j-h text-xl flex-1">{quest ? "Edit Quest" : "New Quest"}</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
     <label className="block text-xs text-[var(--color-muted)]">Title<input autoFocus className="j-input mt-1" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120}/></label>
     <label className="block text-xs text-[var(--color-muted)]">Description<textarea className="j-textarea mt-1" rows={4} value={description} onChange={(e) => setDescription(e.target.value)}/></label>
     <label className="block text-xs text-[var(--color-muted)]">Reward (optional)<input className="j-input mt-1" value={reward} onChange={(e) => setReward(e.target.value)} maxLength={240}/></label>
@@ -118,8 +120,8 @@ export function PlayerQuestPanel({ campaignIds, characterId, readOnly }: { campa
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [campaignIds.join(","), load]);
-  return <section className="space-y-4"><div><h3 className="j-h text-xl">📜 Quests</h3><p className="text-xs text-[var(--color-muted)]">Your campaign objectives</p></div>
+  return <section className="space-y-4"><div><h3 className="j-h text-xl"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Quests</h3><p className="text-xs text-[var(--color-muted)]">Your campaign objectives</p></div>
     {characterId && !loading && <MyQuestTracker characterId={characterId} campaignQuests={quests.filter((q) => q.status === "active")} readOnly={readOnly} />}
-    {loading ? <div className="py-8 text-center text-[var(--color-muted)]"><span className="j-spinner"/></div> : !quests.length ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No active quests yet.</div> : groups.map((group) => { const list = quests.filter((q) => q.status === group.status); return list.length ? <div key={group.status} className="space-y-2"><h4 className="j-h">{group.icon} {group.title}</h4>{list.map((q) => <article key={q.id} className="j-card space-y-2"><h5 className="j-h">{q.title}</h5>{q.description && <p className="text-sm whitespace-pre-wrap">{q.description}</p>}{q.reward && <p className="text-xs text-[var(--color-flame)]">Reward · {q.reward}</p>}{q.objectives.map((o) => <div key={o.id} className={`text-sm ${o.is_done ? "line-through opacity-60" : ""}`}>{o.is_done ? "☑" : "☐"} {o.text}</div>)}<div className="text-[10px] text-[var(--color-muted)]">{q.objectives.filter((o) => o.is_done).length}/{q.objectives.length}</div></article>)}</div> : null; })}
+    {loading ? <div className="py-8 text-center text-[var(--color-muted)]"><span className="j-spinner"/></div> : !quests.length ? <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">No active quests yet.</div> : groups.map((group) => { const list = quests.filter((q) => q.status === group.status); return list.length ? <div key={group.status} className="space-y-2"><h4 className="j-h"><Glyph g={group.icon} /> {group.title}</h4>{list.map((q) => <article key={q.id} className="j-card space-y-2"><h5 className="j-h">{q.title}</h5>{q.description && <p className="text-sm whitespace-pre-wrap">{q.description}</p>}{q.reward && <p className="text-xs text-[var(--color-flame)]">Reward · {q.reward}</p>}{q.objectives.map((o) => <div key={o.id} className={`text-sm ${o.is_done ? "line-through opacity-60" : ""}`}>{o.is_done ? <SquareCheckIcon aria-hidden="true" className="j-ico" /> : <SquareIcon aria-hidden="true" className="j-ico" />} {o.text}</div>)}<div className="text-[10px] text-[var(--color-muted)]">{q.objectives.filter((o) => o.is_done).length}/{q.objectives.length}</div></article>)}</div> : null; })}
   </section>;
 }

@@ -3,6 +3,8 @@ import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import type { Combatant, CombatSession } from "@/lib/combatTypes";
 import { distinctNames } from "@/lib/names";
+import { DicesIcon, SwordsIcon, Trash2Icon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
 const CONDITIONS = ["Blinded", "Charmed", "Frightened", "Grappled", "Poisoned", "Prone", "Restrained", "Stunned"];
@@ -124,7 +126,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
 
   if (!session) return (
     <div className="py-16 text-center">
-      <div className="text-5xl mb-3">⚔️</div><h3 className="j-h text-xl">The battlefield is quiet</h3>
+      <div className="text-5xl mb-3"><SwordsIcon aria-hidden="true" className="j-ico" /></div><h3 className="j-h text-xl">The battlefield is quiet</h3>
       <p className="text-sm text-[var(--color-muted)] mt-2 mb-4">Begin an encounter to assemble initiative.</p>
       <button className="j-btn" onClick={begin}>Start Combat</button>
     </div>
@@ -136,7 +138,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         <div><div className="text-[10px] uppercase text-[var(--color-muted)]">Active encounter</div><h3 className="j-h text-xl">{session.name}</h3></div>
         <div className="flex-1" />
         <span className="j-card !py-1 !px-3 j-round-flash">Round {session.round_number}</span>
-        <button className="j-btn j-btn-ghost !py-1.5" onClick={rollAll} disabled={rolling || combatants.length === 0} aria-busy={rolling}>{rolling ? "🎲 Rolling…" : "🎲 Roll All"}</button>
+        <button className="j-btn j-btn-ghost !py-1.5" onClick={rollAll} disabled={rolling || combatants.length === 0} aria-busy={rolling}>{rolling ? <><DicesIcon aria-hidden="true" className="j-ico" /> Rolling…</> : <><DicesIcon aria-hidden="true" className="j-ico" /> Roll All</>}</button>
         <button className="j-btn !py-1.5" onClick={nextTurn}>Next Turn →</button>
         <button className="j-btn j-btn-ghost !py-1.5" onClick={async () => { if (!window.confirm("End this encounter? The turn order is cleared from the table.")) return; await db.from("combat_sessions").update({ is_active: false }).eq("id", session.id); setSelectedId(null); load(); }}>End</button>
       </div>
@@ -158,7 +160,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         <aside className="j-card space-y-3">
           {selected ? <>
             <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setSelectedId(null)}>← Add combatant</button>
-            <div className="flex items-center"><h4 className="j-h flex-1">{selected.name}</h4><button className="j-btn j-btn-ghost !p-1.5" aria-label="Remove combatant" onClick={() => removeCombatant(selected.id)}>🗑️</button></div>
+            <div className="flex items-center"><h4 className="j-h flex-1">{selected.name}</h4><button className="j-btn j-btn-ghost !p-1.5 j-icon-btn" aria-label="Remove combatant" onClick={() => removeCombatant(selected.id)}><Trash2Icon aria-hidden="true" className="j-ico" /></button></div>
             <div className="grid grid-cols-3 gap-2">
               <NumberField label="HP" value={selected.hp_current} onChange={(v) => patchCombatant(selected.id, { hp_current: v, is_defeated: v <= 0 })} />
               <NumberField label="Temp" value={selected.hp_temp} onChange={(v) => patchCombatant(selected.id, { hp_temp: v })} />
@@ -190,7 +192,7 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
     if (t === "" || !Number.isFinite(n)) { setText(String(value ?? 0)); return; }
     if (n !== value) onChange(n);
   };
-  return <label><span className="text-[9px] uppercase text-[var(--color-muted)]">{label}</span><input className="j-input w-full" type="number" value={text}
+  return <label><span className="text-[9px] uppercase text-[var(--color-muted)]"><GlyphLabel text={label} /></span><input className="j-input w-full" type="number" value={text}
     onFocus={() => setEditing(true)}
     onChange={(e) => { setEditing(true); setText(e.target.value); }}
     onBlur={commit}

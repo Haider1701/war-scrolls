@@ -4,6 +4,7 @@ import { splitXp, xpProgress } from "@/lib/sharedProgress";
 import { distinctNames } from "@/lib/names";
 import { useParty } from "./RecapVotes";
 import { isMissingTable } from "./WhisperThread";
+import { ArrowUpIcon, GiftIcon, ScrollTextIcon, StarIcon } from "lucide-react";
 
 const db = supabase as any;
 const NEEDS_UPDATE = "XP and milestones appear once the database update is applied.";
@@ -126,7 +127,7 @@ export function XpRewards({
   return (
     <div className="space-y-4">
       <section className="j-card space-y-3" aria-label="Party XP">
-        <h3 className="j-h text-xl">⭐ Party XP</h3>
+        <h3 className="j-h text-xl"><StarIcon aria-hidden="true" className="j-ico" /> Party XP</h3>
         {party.length === 0 && (
           <p className="text-sm italic text-[var(--color-muted)]">
             No characters in this campaign yet.
@@ -160,7 +161,7 @@ export function XpRewards({
               </div>
               <div className="text-[11px] text-[var(--color-muted)]">
                 {m.pending_level_up
-                  ? "⬆️ Level up ready"
+                  ? <><ArrowUpIcon aria-hidden="true" className="j-ico" /> Level up ready</>
                   : p.next
                     ? `${p.left.toLocaleString()} XP to level ${p.level + 1}`
                     : "Top level"}
@@ -172,7 +173,7 @@ export function XpRewards({
 
       {isDm && party.length > 0 && (
         <form className="j-card space-y-3" onSubmit={award} aria-label="Give a reward">
-          <h3 className="j-h text-xl">🎁 Give a reward</h3>
+          <h3 className="j-h text-xl"><GiftIcon aria-hidden="true" className="j-ico" /> Give a reward</h3>
           <div className="flex gap-2" role="radiogroup" aria-label="Reward kind">
             {(["xp", "milestone"] as const).map((k) => (
               <button
@@ -254,7 +255,7 @@ export function XpRewards({
       )}
 
       <section className="j-card space-y-2" aria-label="Reward log">
-        <h3 className="j-h text-xl">📜 Reward log</h3>
+        <h3 className="j-h text-xl"><ScrollTextIcon aria-hidden="true" className="j-ico" /> Reward log</h3>
         {log.length === 0 && (
           <p className="text-sm italic text-[var(--color-muted)]">No rewards yet.</p>
         )}
@@ -264,7 +265,7 @@ export function XpRewards({
             {r.character_names.join(", ")}
             {r.reason ? <span className="text-[var(--color-muted)]"> · {r.reason}</span> : null}
             {r.leveled.length > 0 && (
-              <div className="text-xs j-glow-text">⬆️ Level up ready: {r.leveled.join(", ")}</div>
+              <div className="text-xs j-glow-text"><ArrowUpIcon aria-hidden="true" className="j-ico" /> Level up ready: {r.leveled.join(", ")}</div>
             )}
             <div className="text-[10px] text-[var(--color-muted)]">
               {new Date(r.created_at).toLocaleString()}

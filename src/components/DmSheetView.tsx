@@ -14,6 +14,8 @@ import { NotesTab } from "./tabs/NotesTab";
 import { MyStoryTab } from "./tabs/MyStoryTab";
 import { supabase } from "@/lib/db";
 import { SheetReviewPanel } from "./SheetReviewPanel";
+import { EyeIcon, FileTextIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const TABS = [
   { id: "cover", label: "Cover" },
@@ -112,12 +114,12 @@ export function DmSheetView({
             {campaignId ? "Read-only · fix the main numbers in the review box" : "Read-only · no edits possible"}
           </div>
           <div className="j-glow-text text-sm md:text-base truncate">
-            👁 DM View — {playerName}'s Character
+            <EyeIcon aria-hidden="true" className="j-ico" /> DM View — {playerName}'s Character
             <span className="text-[var(--color-muted)] text-xs"> · {campaignName}</span>
           </div>
         </div>
         <button className="j-btn !py-1 !px-3 text-xs" onClick={() => setExporting(true)}>
-          📄 Export Sheet
+          <FileTextIcon aria-hidden="true" className="j-ico" /> Export Sheet
         </button>
         {exporting && (
           <ExportPdfModal
@@ -141,7 +143,7 @@ export function DmSheetView({
               className={`j-btn ${tab === t.id ? "" : "j-btn-ghost"} !py-1 !px-3 text-xs`}
               aria-current={tab === t.id ? "page" : undefined}
             >
-              {t.label}
+              <GlyphLabel text={t.label} />
             </button>
           ))}
         </div>

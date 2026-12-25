@@ -8,6 +8,8 @@ import {
   type LookupEntry,
   type LookupKind,
 } from "@/lib/rulesSearch";
+import { BookOpenIcon } from "lucide-react";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 const KINDS: { id: LookupKind | "all"; label: string }[] = [
   { id: "all", label: "All" },
@@ -17,10 +19,10 @@ const KINDS: { id: LookupKind | "all"; label: string }[] = [
   { id: "item", label: "Items" },
 ];
 const BADGE: Record<LookupKind, string> = {
-  rule: "📏 Rule",
-  condition: "🩹 Condition",
-  spell: "✨ Spell",
-  item: "🗡️ Item",
+  rule: "Rule",
+  condition: "Condition",
+  spell: "Spell",
+  item: "Item",
 };
 
 function levelText(n: number) {
@@ -98,7 +100,7 @@ export function RulesLookup({ initialQuery = "" }: { initialQuery?: string }) {
 
   return (
     <section className="space-y-3 j-fade" aria-label="Rules lookup">
-      <h2 className="j-h text-2xl">📖 Rules Lookup</h2>
+      <h2 className="j-h text-2xl"><BookOpenIcon aria-hidden="true" className="j-ico" /> Rules Lookup</h2>
       <input
         className="j-input w-full j-tap"
         type="search"
@@ -124,7 +126,7 @@ export function RulesLookup({ initialQuery = "" }: { initialQuery?: string }) {
             }}
             className={`j-btn !py-1 text-xs ${kind === k.id ? "" : "j-btn-ghost"}`}
           >
-            {k.label}
+            <GlyphLabel text={k.label} />
           </button>
         ))}
       </div>

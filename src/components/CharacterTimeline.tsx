@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { totalLevel, type Character } from "@/lib/types";
+import { CalendarIcon, ScrollTextIcon, UserIcon, XIcon } from "lucide-react";
+import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
+import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
 
@@ -81,7 +84,7 @@ export function CharacterTimeline({ character, readOnly }: { character: Characte
   return (
     <div>
       <button className="w-full flex items-center justify-between j-card !py-3" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="j-h text-xl">📅 Timeline</span>
+        <span className="j-h text-xl"><CalendarIcon aria-hidden="true" className="j-ico" /> Timeline</span>
         <span className="text-[var(--color-muted)] text-sm">{open ? "▾ Hide" : "▸ Show"}</span>
       </button>
 
@@ -95,7 +98,7 @@ export function CharacterTimeline({ character, readOnly }: { character: Characte
           {adding && (
             <div className="j-card grid md:grid-cols-2 gap-2">
               <select aria-label="Kind of event" className="j-input" value={draft.event_type} onChange={(e) => setDraft({ ...draft, event_type: e.target.value as EventType })}>
-                {(Object.keys(EVENT_META) as EventType[]).map((t) => <option key={t} value={t}>{EVENT_META[t].icon} {EVENT_META[t].label}</option>)}
+                {(Object.keys(EVENT_META) as EventType[]).map((t) => <option key={t} value={t}>{stripEmoji(EVENT_META[t].icon)} {stripEmoji(EVENT_META[t].label)}</option>)}
               </select>
               <input aria-label="In-game date (optional)" className="j-input" placeholder="In-game date (optional)" value={draft.event_date} onChange={(e) => setDraft({ ...draft, event_date: e.target.value })} />
               <input aria-label="Title" className="j-input md:col-span-2" placeholder="Title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
@@ -124,7 +127,7 @@ export function CharacterTimeline({ character, readOnly }: { character: Characte
                     <button key={e.id} onClick={() => setSel(e)} className="relative flex flex-col items-center w-24 group">
                       <span className="text-[10px] text-[var(--color-muted)] h-4 truncate w-full text-center">{e.event_date || new Date(e.created_at).toLocaleDateString()}</span>
                       <span className="w-12 h-12 rounded-full flex items-center justify-center text-xl transition group-hover:scale-110"
-                        style={{ background: "rgba(16,11,6,0.95)", border: `2px solid ${m.color}`, boxShadow: `0 0 12px -2px ${m.color}` }}>{m.icon}</span>
+                        style={{ background: "rgba(16,11,6,0.95)", border: `2px solid ${m.color}`, boxShadow: `0 0 12px -2px ${m.color}` }}><Glyph g={m.icon} /></span>
                       <span className="text-xs mt-2 text-center line-clamp-2">{e.title}</span>
                     </button>
                   );
@@ -144,17 +147,17 @@ export function CharacterTimeline({ character, readOnly }: { character: Characte
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setSel(null)}>
           <div className="j-page p-5 max-w-md w-full max-h-[90vh] overflow-y-auto rounded-2xl" onClick={(e) => e.stopPropagation()} style={{ borderColor: EVENT_META[sel.event_type].color }}>
             <div className="flex items-start gap-3">
-              <span className="text-3xl">{EVENT_META[sel.event_type].icon}</span>
+              <span className="text-3xl"><Glyph g={EVENT_META[sel.event_type].icon} /></span>
               <div className="flex-1">
-                <div className="text-[10px] uppercase tracking-widest" style={{ color: EVENT_META[sel.event_type].color }}>{EVENT_META[sel.event_type].label}</div>
+                <div className="text-[10px] uppercase tracking-widest" style={{ color: EVENT_META[sel.event_type].color }}><GlyphLabel text={EVENT_META[sel.event_type].label} /></div>
                 <div className="j-h text-xl">{sel.title}</div>
                 {sel.event_date && <div className="text-xs text-[var(--color-muted)]">{sel.event_date}</div>}
               </div>
-              <button onClick={() => setSel(null)} aria-label="Close">✕</button>
+              <button onClick={() => setSel(null)} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button>
             </div>
             {sel.description && <p className="text-sm mt-3 whitespace-pre-wrap">{sel.description}</p>}
-            {sel.linked_session_id && sessions[sel.linked_session_id] && <div className="text-xs mt-3">📜 {sessions[sel.linked_session_id]}</div>}
-            {sel.linked_npc_id && npcs[sel.linked_npc_id] && <div className="text-xs mt-1">👤 {npcs[sel.linked_npc_id]}</div>}
+            {sel.linked_session_id && sessions[sel.linked_session_id] && <div className="text-xs mt-3"><ScrollTextIcon aria-hidden="true" className="j-ico" /> {sessions[sel.linked_session_id]}</div>}
+            {sel.linked_npc_id && npcs[sel.linked_npc_id] && <div className="text-xs mt-1"><UserIcon aria-hidden="true" className="j-ico" /> {npcs[sel.linked_npc_id]}</div>}
             {!readOnly && <button className="text-[var(--color-blood)] text-xs mt-4" onClick={() => remove(sel.id)}>Delete event</button>}
           </div>
         </div>

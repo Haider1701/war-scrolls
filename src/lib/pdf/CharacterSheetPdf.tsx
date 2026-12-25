@@ -7,6 +7,7 @@ import type {
 import { abilityMod, fmtMod, formatMulticlass, totalLevel } from "../types";
 import { pdfPalette, type PdfPalette } from "./palette";
 import { fallbackFonts, type PdfFonts } from "./fonts";
+import { GlyphLabel } from "@/components/ui/Glyph";
 
 export type SheetData = {
   character: Character;
@@ -272,7 +273,7 @@ export function CharacterSheetPdf({ data }: { data: SheetData }) {
             const score = (data.abilities?.[a.key] as number) ?? 10;
             return (
               <View key={a.label} style={s.abilBox}>
-                <Text style={s.abilTag}>{a.label}</Text>
+                <Text style={s.abilTag}><GlyphLabel text={a.label} /></Text>
                 <Text style={s.abilMod}>{fmtMod(abilityMod(score))}</Text>
                 <Text style={s.abilScore}>score {score}</Text>
               </View>
