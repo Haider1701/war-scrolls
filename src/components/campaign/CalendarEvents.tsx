@@ -8,7 +8,7 @@ import {
 } from "@/lib/dmTools";
 import { sortCalendarEvents, whenText, type CalendarEvent } from "@/lib/sharedProgress";
 import { isMissingTable } from "./WhisperThread";
-import { CalendarIcon, XIcon } from "lucide-react";
+import { CalendarIcon, PlusIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -150,7 +150,7 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
 
       {isDm && (
         <form className="j-card space-y-2" onSubmit={add} aria-label="Add a calendar event">
-          <h3 className="j-h text-xl">＋ Add an event</h3>
+          <h3 className="j-h text-xl"><PlusIcon aria-hidden="true" className="j-ico" /> Add an event</h3>
           <input aria-label="Event name"
             className="j-input w-full min-h-[44px]"
             maxLength={80}

@@ -313,4 +313,3 @@ export const RULES: RuleEntry[] = [
   },
 ];
 
-export const RULE_GROUPS = Array.from(new Set(RULES.map((r) => r.group)));

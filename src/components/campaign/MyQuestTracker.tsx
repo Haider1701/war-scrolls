@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { isMissingTable } from "./WhisperThread";
-import { MapIcon, SquareCheckIcon, SquareIcon, StarIcon, XIcon } from "lucide-react";
+import { MapIcon, PlusIcon, SquareCheckIcon, SquareIcon, StarIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -213,7 +213,7 @@ export function MyQuestTracker({
               onChange={(e) => setNotes(e.target.value)}
             />
             <button type="submit" className="j-tap j-btn" disabled={!title.trim()}>
-              ＋ Add quest
+              <PlusIcon aria-hidden="true" className="j-ico" /> Add quest
             </button>
           </form>
         )}

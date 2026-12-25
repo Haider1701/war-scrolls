@@ -52,13 +52,13 @@ export function CharacterSelect({
     <div className="min-h-screen relative p-4 md:p-6">
       <Embers />
       <header className="max-w-6xl mx-auto flex items-center mb-6 gap-3">
-        <div className="j-h text-2xl"><FlameIcon aria-hidden="true" className="j-ico" /> Ember Codex</div>
+        <div className="j-h text-xl sm:text-2xl"><FlameIcon aria-hidden="true" className="j-ico" /> Ember Codex</div>
         <div className="flex-1" />
         <SideSwitch current="player" compact badge={dmBadge} />
         <button className="j-btn j-btn-ghost" onClick={onSignOut}>{isGuest() ? "Leave guest mode" : "Sign Out"}</button>
       </header>
       <div className="max-w-6xl mx-auto">
-        <h1 className="j-h text-4xl text-center mb-2">Choose Your Character</h1>
+        <h1 className="j-h text-3xl sm:text-4xl text-center mb-2">Choose Your Character</h1>
         <p className="text-center text-[var(--color-muted)] italic mb-1">
           Players {players.length}/{MAX_PLAYERS} · NPCs {npcs.length}/{MAX_NPCS}
         </p>
@@ -130,7 +130,7 @@ export function CharacterSelect({
 
       {confirming && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 j-fade" onClick={() => !deleting && setConfirming(null)}>
-          <div className="j-page p-8 max-w-md w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
+          <div className="j-page p-6 sm:p-8 max-w-md w-full max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
             <div className="j-spine" />
             <div className="pl-4">
               <h3 className="j-h text-2xl mb-3">Delete {confirming.character_type === "npc" ? "NPC" : "Character"}?</h3>

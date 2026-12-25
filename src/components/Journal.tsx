@@ -34,7 +34,7 @@ import { PlayerLiveBanner } from "@/components/live/LiveEntry";
 import { lazyNamed } from "@/lib/lazyNamed";
 import { PageSidebar, type SidebarItem } from "@/components/nav/PageSidebar";
 import { groupTabs, navOrder, useNavLayout } from "@/lib/navLayout";
-import { ArrowUpIcon, BookOpenIcon, SearchIcon } from "lucide-react";
+import { ArrowUpIcon, BookOpenIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 // Tabs other than the cover and stats load their code the first time they open.
@@ -438,7 +438,7 @@ export function Journal({
               aria-label={`Switch character, current: ${character.name || "Unnamed"}`}
             >
               <span className="j-glow-text truncate min-w-0 max-w-[120px] md:max-w-[200px]">{character.name || "Unnamed"}</span>
-              <span className="text-xs opacity-70">▾</span>
+              <ChevronDownIcon aria-hidden="true" className="j-ico opacity-70" />
             </button>
             {menuOpen && (
               <div className="absolute left-0 top-full mt-2 w-72 max-h-[70vh] overflow-y-auto j-page p-2 z-40 shadow-xl">
@@ -564,7 +564,7 @@ export function Journal({
               tabIndex={-1}
               aria-labelledby={menuPage ? undefined : `journal-tab-${tab}`}
               aria-label={menuPage ? "Menu page" : undefined}
-              className="j-page relative p-5 md:p-10 pl-12 md:pl-16 focus:outline-none"
+              className="j-page relative p-4 pl-7 sm:p-6 sm:pl-12 md:p-10 md:pl-16 focus:outline-none"
             >
               <div className="j-spine" />
               <Suspense fallback={<TabLoading />}>

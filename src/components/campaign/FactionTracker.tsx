@@ -3,6 +3,7 @@ import { supabase } from "@/lib/db";
 import { bondStrength } from "@/lib/playerStory";
 import { isMissingTable } from "./WhisperThread";
 import { Glyph } from "@/components/ui/Glyph";
+import { PlusIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -254,7 +255,7 @@ export function FactionTracker({ campaignId, isDm }: { campaignId: string; isDm:
             onChange={(e) => setName(e.target.value)}
           />
           <button type="submit" className="j-btn min-h-[44px]" disabled={!name.trim()}>
-            ＋ Add
+            <PlusIcon aria-hidden="true" className="j-ico" /> Add
           </button>
         </form>
       )}

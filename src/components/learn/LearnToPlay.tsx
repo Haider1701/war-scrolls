@@ -4,7 +4,7 @@ import {
   damageTotal, halfDamage, LESSONS, markDone, pickWithMode, QUIZ, quizScore, readDone,
   resolveAttack, resolveCheck, type LessonId,
 } from "@/lib/learnToPlay";
-import { CheckIcon, CircleCheckIcon, CloudFogIcon, CloverIcon, DicesIcon, ShieldIcon, SkullIcon, SwordsIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CircleCheckIcon, CloudFogIcon, CloverIcon, DicesIcon, ShieldIcon, SkullIcon, SwordsIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 type Roll = (sides: number) => number;
@@ -20,7 +20,7 @@ export function LearnToPlay({ roll = rollDie }: { roll?: Roll }) {
   if (lesson) {
     return (
       <div className="space-y-4 max-w-2xl">
-        <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" onClick={() => setOpen(null)}>← All lessons</button>
+        <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" onClick={() => setOpen(null)}><ArrowLeftIcon aria-hidden="true" className="j-ico" /> All lessons</button>
         <section className="j-card space-y-3">
           <h2 className="j-h text-xl"><Glyph g={lesson.icon} /> {lesson.title}</h2>
           {lesson.teach.map((t) => <p key={t} className="text-sm">{t}</p>)}
@@ -33,7 +33,7 @@ export function LearnToPlay({ roll = rollDie }: { roll?: Roll }) {
         </section>
         <div className="flex justify-end">
           {nextIndex < LESSONS.length
-            ? <button className="j-btn" onClick={() => setOpen(LESSONS[nextIndex].id)}>Next: {LESSONS[nextIndex].title} →</button>
+            ? <button className="j-btn" onClick={() => setOpen(LESSONS[nextIndex].id)}>Next: {LESSONS[nextIndex].title} <ArrowRightIcon aria-hidden="true" className="j-ico" /></button>
             : <button className="j-btn" onClick={() => setOpen(null)}>Back to lessons</button>}
         </div>
       </div>

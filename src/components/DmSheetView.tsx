@@ -14,7 +14,7 @@ import { NotesTab } from "./tabs/NotesTab";
 import { MyStoryTab } from "./tabs/MyStoryTab";
 import { supabase } from "@/lib/db";
 import { SheetReviewPanel } from "./SheetReviewPanel";
-import { EyeIcon, FileTextIcon } from "lucide-react";
+import { ArrowLeftIcon, EyeIcon, FileTextIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 const TABS = [
@@ -108,7 +108,7 @@ export function DmSheetView({
           backdropFilter: "blur(6px)",
         }}
       >
-        <button className="j-btn j-btn-ghost !py-1 !px-3 text-xs" onClick={onClose}>← Back to Campaign</button>
+        <button className="j-btn j-btn-ghost !py-1 !px-3 text-xs" onClick={onClose}><ArrowLeftIcon aria-hidden="true" className="j-ico" /> Back to Campaign</button>
         <div className="min-w-0 flex-1">
           <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">
             {campaignId ? "Read-only · fix the main numbers in the review box" : "Read-only · no edits possible"}

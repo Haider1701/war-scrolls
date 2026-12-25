@@ -4,7 +4,7 @@ import { abilityMod, defaultData, KIND_LABELS, normalizeData, RARITIES, SCHOOLS,
 import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { friendlyError } from "@/lib/friendlyError";
 import { useCampaignNames } from "./SessionScheduler";
-import { CheckIcon, CoinsIcon, EyeIcon, FlaskConicalIcon, LockIcon, SwordsIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CheckIcon, CoinsIcon, EyeIcon, FlaskConicalIcon, LockIcon, PlusIcon, SwordsIcon, Trash2Icon, XIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -94,7 +94,7 @@ export function DmHomebrewPanel({ campaignId, userId }: { campaignId: string; us
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><p className="text-xs text-[var(--color-muted)]">Make your own items, spells and monsters. Share them with players, drop monsters into a fight, hand items to the party.</p></div>
-      {KINDS.map((k) => <button key={k} className="j-btn !py-1.5" onClick={() => setEditing(k)}>＋ {KIND_LABELS[k]}</button>)}
+      {KINDS.map((k) => <button key={k} className="j-btn !py-1.5" onClick={() => setEditing(k)}><PlusIcon aria-hidden="true" className="j-ico" /> {KIND_LABELS[k]}</button>)}
     </div>
     {(error || notice) && <div className={error ? "j-affliction text-sm" : "j-card !py-2 text-sm"} role={error ? "alert" : "status"}>{error || notice}</div>}
     <div className="flex flex-wrap items-center gap-2"><KindFilter kind={kind} setKind={setKind} entries={entries}/><input className="j-input !w-auto flex-1 min-w-[10rem] !py-1" aria-label="Search homebrew" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)}/></div>
@@ -217,7 +217,7 @@ export function PlayerHomebrewPanel({ campaignIds, characterId }: { campaignIds:
             <div className="font-semibold break-words">{KIND_LABELS[e.kind].split(" ")[0]} {e.name}</div>
             <div className="text-xs text-[var(--color-muted)]">{summaryLine(e.kind, e.data)}{campaignIds.length > 1 && names[e.campaign_id] ? ` · ${names[e.campaign_id]}` : ""}</div>
           </button>
-          {e.kind === "spell" && characterId && <button className="j-btn !py-1 text-xs" disabled={added.includes(e.id)} onClick={() => void addSpell(e)}>{added.includes(e.id) ? <>Added <CheckIcon aria-hidden="true" className="j-ico" /></> : "＋ Add to my spells"}</button>}
+          {e.kind === "spell" && characterId && <button className="j-btn !py-1 text-xs" disabled={added.includes(e.id)} onClick={() => void addSpell(e)}>{added.includes(e.id) ? <>Added <CheckIcon aria-hidden="true" className="j-ico" /></> : <><PlusIcon aria-hidden="true" className="j-ico" /> Add to my spells</>}</button>}
         </div>
         {openId === e.id && <HomebrewDetails entry={e}/>}
       </li>)}</ul>}

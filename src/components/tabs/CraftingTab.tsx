@@ -5,7 +5,7 @@ import { BUILT_IN_RECIPES, canCraft, checkMaterials, craftCheck, planConsume, sa
 import { formatPrice, parsePrice, payFromPurse, purseCp } from "@/lib/shops";
 import type { Coins } from "@/lib/loot";
 import * as accountStorage from "@/lib/accountStorage";
-import { CheckIcon, DicesIcon, HammerIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CheckIcon, DicesIcon, HammerIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { Glyph } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -54,7 +54,7 @@ export function CraftingTab({ characterId, readOnly }: { characterId: string; re
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><HammerIcon aria-hidden="true" className="j-ico" /> Crafting</h3><p className="text-xs text-[var(--color-muted)]">Spend coins, materials and downtime days, make a tool check, and the item lands in your gear. Your purse: {formatPrice(wallet)}</p></div>
-      {!readOnly && <button className="j-btn j-btn-ghost" onClick={() => setAdding(true)}>＋ My recipe</button>}
+      {!readOnly && <button className="j-btn j-btn-ghost" onClick={() => setAdding(true)}><PlusIcon aria-hidden="true" className="j-ico" /> My recipe</button>}
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     <div className="grid gap-3 sm:grid-cols-2">{recipes.map((r) => {
@@ -131,7 +131,7 @@ function CraftDialog({ recipe, characterId, onClose, onDone }: { recipe: Recipe;
   function onDoneLater(text: string) { setDoneText(text); }
 
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label={`Craft ${recipe.name}`}>
-    <div className="j-page w-full max-w-sm p-5 space-y-3">
+    <div className="j-page w-full max-w-sm max-h-[90dvh] overflow-y-auto p-5 space-y-3">
       <div className="flex items-center"><h3 className="j-h text-xl flex-1">Craft {recipe.name}</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={() => (doneText ? onDone(doneText) : onClose())} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
       {!result && <>
         <p className="text-sm">{recipe.tool ? `${recipe.tool} check` : "Ability check"}, DC {recipe.dc}. Costs {recipe.costCp ? formatPrice(recipe.costCp) : "no coins"}{recipe.materials.length ? ` and ${recipe.materials.map((m) => `${m.qty} × ${m.name}`).join(", ")}` : ""}. Takes {recipe.days} day{recipe.days === 1 ? "" : "s"}.</p>

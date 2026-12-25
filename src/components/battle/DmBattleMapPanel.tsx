@@ -83,7 +83,7 @@ import {
   type Move,
 } from "@/lib/battleStory";
 import { ReplayRolls } from "./ReplayRolls";
-import { CircleDashedIcon, CompassIcon, DoorOpenIcon, FlashlightIcon, FootprintsIcon, MapPinIcon, PauseIcon, PlayIcon, RewindIcon, SaveIcon, ScissorsIcon, SwordsIcon, Trash2Icon, TriangleAlertIcon, UserIcon, WrenchIcon, XIcon } from "lucide-react";
+import { CircleDashedIcon, CompassIcon, DoorOpenIcon, FlashlightIcon, FootprintsIcon, MapPinIcon, PauseIcon, PlayIcon, PlusIcon, RewindIcon, SaveIcon, ScissorsIcon, SwordsIcon, Trash2Icon, TriangleAlertIcon, UserIcon, WrenchIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 import { stripEmoji } from "@/lib/glyphs";
 
@@ -1168,7 +1168,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
         )}
         {!live && (
           <button className="j-btn !py-1 !px-3 text-sm" onClick={() => setShowUpload((v) => !v)}>
-            ＋ Upload a map
+            <PlusIcon aria-hidden="true" className="j-ico" /> Upload a map
           </button>
         )}
         {onOpenBuilder && (
@@ -1652,20 +1652,20 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                       disabled={busy}
                       onClick={() => void addParty()}
                     >
-                      ＋ Add the party
+                      <PlusIcon aria-hidden="true" className="j-ico" /> Add the party
                     </button>
                     <button
                       className="j-btn !py-1 text-xs"
                       disabled={busy}
                       onClick={() => void addFromCombat()}
                     >
-                      ＋ Add from the fight
+                      <PlusIcon aria-hidden="true" className="j-ico" /> Add from the fight
                     </button>
                     <button
                       className="j-btn j-btn-ghost !py-1 text-xs"
                       onClick={() => void placeToken(freeSpot())}
                     >
-                      ＋ Monster
+                      <PlusIcon aria-hidden="true" className="j-ico" /> Monster
                     </button>
                   </div>
                   {selToken ? (

@@ -13,7 +13,7 @@ import {
   type TurnPart,
   type TurnUse,
 } from "@/lib/actionEconomy";
-import { FootprintsIcon } from "lucide-react";
+import { FootprintsIcon, RotateCwIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const PARTS: { id: TurnPart; label: string; icon: string; hint: string }[] = [
@@ -94,7 +94,7 @@ export function ActionEconomyCard({
           disabled={readOnly}
           onClick={() => update(newTurn(myTurnKey))}
         >
-          ↻ New turn
+          <RotateCwIcon aria-hidden="true" className="j-ico" /> New turn
         </button>
       </div>
       <div className="grid grid-cols-3 gap-2">

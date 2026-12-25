@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { planTravel, sanitizeTravel, TERRAINS, type Pace, type Terrain, type TravelInput, type TravelPlan } from "@/lib/travel";
 import * as accountStorage from "@/lib/accountStorage";
-import { CompassIcon, SwordsIcon } from "lucide-react";
+import { CompassIcon, RotateCwIcon, SwordsIcon } from "lucide-react";
 import { stripEmoji } from "@/lib/glyphs";
 
 const KEY = (campaignId: string) => `ember:travel:${campaignId}`;
@@ -40,7 +40,7 @@ export function TravelPlannerCard({ campaignId }: { campaignId: string }) {
       <label className="text-xs text-[var(--color-muted)]">Checks a day<select className="j-input mt-1" value={input.checksPerDay} onChange={(e) => set({ checksPerDay: Number(e.target.value) })}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
       <label className="text-xs text-[var(--color-muted)] flex items-end gap-2 pb-2"><input type="checkbox" checked={input.hot} onChange={(e) => set({ hot: e.target.checked })} /> Hot weather</label>
     </div>
-    <button className="j-btn w-full" onClick={() => setPlan(planTravel(input))} disabled={input.miles <= 0}>{plan ? "↻ Roll the journey again" : <><CompassIcon aria-hidden="true" className="j-ico" /> Plan the journey</>}</button>
+    <button className="j-btn w-full" onClick={() => setPlan(planTravel(input))} disabled={input.miles <= 0}>{plan ? <><RotateCwIcon aria-hidden="true" className="j-ico" /> Roll the journey again</> : <><CompassIcon aria-hidden="true" className="j-ico" /> Plan the journey</>}</button>
     {plan && <div className="space-y-2" aria-live="polite">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
         <div className="j-card !py-2"><div className="j-h text-xl">{plan.days.length}</div><div className="text-[10px] uppercase text-[var(--color-muted)]">days</div></div>

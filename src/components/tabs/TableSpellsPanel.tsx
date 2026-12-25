@@ -4,7 +4,7 @@ import type { Spell, SpellMeta } from "@/lib/types";
 import { fmtMod } from "@/lib/types";
 import { useDiceRoller } from "@/components/DiceRoller";
 import { groupSpellsForTable, needsConcentration, slotsAfterCast, slotsLeft, spellQuickFacts } from "@/lib/tableSpells";
-import { DicesIcon, SparkleIcon, SparklesIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, DicesIcon, SparkleIcon, SparklesIcon } from "lucide-react";
 
 const db = supabase as any;
 const OPEN_KEY = "ember.table.spellsOpen";
@@ -92,7 +92,7 @@ export function TableSpellsPanel({ characterId, meta, onMetaChange, concentratio
     <section className="j-card space-y-3" aria-label="Spells">
       <button type="button" className="w-full flex items-center justify-between j-tap" onClick={togglePanel} aria-expanded={panelOpen}>
         <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Spells</span>
-        <span className="text-sm">{spells === null ? "Loading…" : `${named.length} known`} {panelOpen ? "▴" : "▾"}</span>
+        <span className="text-sm">{spells === null ? "Loading…" : `${named.length} known`} {panelOpen ? <ChevronUpIcon aria-hidden="true" className="j-ico" /> : <ChevronDownIcon aria-hidden="true" className="j-ico" />}</span>
       </button>
 
       {panelOpen && (
@@ -143,7 +143,7 @@ export function TableSpellsPanel({ characterId, meta, onMetaChange, concentratio
                           <span className="flex-1 j-glow-text" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.05rem" }}>{s.name}</span>
                           {conc && <span className="text-[10px] uppercase tracking-widest rounded border border-[var(--color-ember)] px-1" title="Needs concentration">{active ? <><SparkleIcon aria-hidden="true" className="j-ico" /> On</> : "Conc."}</span>}
                           {s.is_homebrew && s.gm_denied && <span className="text-[10px] text-[var(--color-blood)]">DM said no</span>}
-                          <span className="text-xs text-[var(--color-muted)]">{open ? "▴" : "▾"}</span>
+                          <span className="text-xs text-[var(--color-muted)]">{open ? <ChevronUpIcon aria-hidden="true" className="j-ico" /> : <ChevronDownIcon aria-hidden="true" className="j-ico" />}</span>
                         </div>
                         {(s.school || facts) && (
                           <div className="text-xs text-[var(--color-muted)]">{[s.school, facts].filter(Boolean).join(" · ")}</div>

@@ -26,7 +26,6 @@ export const CONDITIONS = [
   { id: "hidden", label: "Hiding", icon: "🫥" },
 ] as const;
 
-export type ConditionId = (typeof CONDITIONS)[number]["id"];
 export const MAX_CONDITIONS = 8;
 
 export function conditionInfo(id: string) {

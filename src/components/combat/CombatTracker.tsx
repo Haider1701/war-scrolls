@@ -3,7 +3,7 @@ import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import type { Combatant, CombatSession } from "@/lib/combatTypes";
 import { distinctNames } from "@/lib/names";
-import { DicesIcon, SwordsIcon, Trash2Icon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, DicesIcon, PlusIcon, SwordsIcon, Trash2Icon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -139,7 +139,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         <div className="flex-1" />
         <span className="j-card !py-1 !px-3 j-round-flash">Round {session.round_number}</span>
         <button className="j-btn j-btn-ghost !py-1.5" onClick={rollAll} disabled={rolling || combatants.length === 0} aria-busy={rolling}>{rolling ? <><DicesIcon aria-hidden="true" className="j-ico" /> Rolling…</> : <><DicesIcon aria-hidden="true" className="j-ico" /> Roll All</>}</button>
-        <button className="j-btn !py-1.5" onClick={nextTurn}>Next Turn →</button>
+        <button className="j-btn !py-1.5" onClick={nextTurn}>Next Turn <ArrowRightIcon aria-hidden="true" className="j-ico" /></button>
         <button className="j-btn j-btn-ghost !py-1.5" onClick={async () => { if (!window.confirm("End this encounter? The turn order is cleared from the table.")) return; await db.from("combat_sessions").update({ is_active: false }).eq("id", session.id); setSelectedId(null); load(); }}>End</button>
       </div>
       <label className="flex items-center gap-2 text-xs text-[var(--color-muted)] min-h-[44px]">
@@ -159,7 +159,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         </div>
         <aside className="j-card space-y-3">
           {selected ? <>
-            <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setSelectedId(null)}>← Add combatant</button>
+            <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setSelectedId(null)}><ArrowLeftIcon aria-hidden="true" className="j-ico" /> Add combatant</button>
             <div className="flex items-center"><h4 className="j-h flex-1">{selected.name}</h4><button className="j-btn j-btn-ghost !p-1.5 j-icon-btn" aria-label="Remove combatant" onClick={() => removeCombatant(selected.id)}><Trash2Icon aria-hidden="true" className="j-ico" /></button></div>
             <div className="grid grid-cols-3 gap-2">
               <NumberField label="HP" value={selected.hp_current} onChange={(v) => patchCombatant(selected.id, { hp_current: v, is_defeated: v <= 0 })} />
@@ -170,7 +170,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
             <button className="j-btn j-btn-ghost w-full" onClick={() => patchCombatant(selected.id, { is_defeated: !selected.is_defeated })}>{selected.is_defeated ? "Restore Combatant" : "Mark Defeated"}</button>
           </> : <>
             <h4 className="j-h">Add combatant</h4>
-            <div className="space-y-1">{members.filter((m) => m.character && !combatants.some((c) => c.character_id === m.character_id)).map((m) => <button key={m.character_id} className="j-btn j-btn-ghost w-full text-left" onClick={() => { const c = m.character; if (!c) return; add({ name: c.name, combatant_type: "player", character_id: c.id, player_user_id: m.player_user_id, hp_current: c.hp_current, hp_max: c.hp_max, ac: c.armor_class, speed: c.speed, initiative_modifier: c.initiative ?? 0 }); }}>＋ {(m.character && memberLabels[m.character.id]) || m.character?.name}</button>)}</div>
+            <div className="space-y-1">{members.filter((m) => m.character && !combatants.some((c) => c.character_id === m.character_id)).map((m) => <button key={m.character_id} className="j-btn j-btn-ghost w-full text-left" onClick={() => { const c = m.character; if (!c) return; add({ name: c.name, combatant_type: "player", character_id: c.id, player_user_id: m.player_user_id, hp_current: c.hp_current, hp_max: c.hp_max, ac: c.armor_class, speed: c.speed, initiative_modifier: c.initiative ?? 0 }); }}><PlusIcon aria-hidden="true" className="j-ico" /> {(m.character && memberLabels[m.character.id]) || m.character?.name}</button>)}</div>
             <div className="border-t border-[rgba(255,106,0,.2)] pt-3 space-y-2"><input aria-label="Monster name" className="j-input w-full" value={name} onChange={(e) => setName(e.target.value)} placeholder="Monster name, e.g. Goblin" /><div className="grid grid-cols-3 gap-2"><NumberField label="HP" value={hp} onChange={setHp} /><NumberField label="AC" value={ac} onChange={setAc} /><NumberField label="Init" value={initiativeMod} onChange={setInitiativeMod} /></div><button className="j-btn w-full" disabled={!name.trim()} onClick={() => { void add({ name: name.trim(), combatant_type: "monster" }); setName(""); }}>Add Monster</button></div>
           </>}
         </aside>

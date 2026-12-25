@@ -18,7 +18,7 @@ import { TURN_STYLES, currentTurnStyle, readTurnStyle, saveTurnStyle, type TurnS
 import { MENU_PAGES, type MenuPageId } from "@/lib/menuPages";
 import { saveNavLayout, useNavLayout } from "@/lib/navLayout";
 import { LearnToPlay } from "../learn/LearnToPlay";
-import { CircleHelpIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, CircleHelpIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -48,7 +48,7 @@ export function MenuPage({
   return (
     <div>
       <div className="flex items-center gap-3 mb-6 flex-wrap">
-        <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" onClick={onBack}>← Back to journal</button>
+        <button className="j-btn j-btn-ghost !py-1 !px-3 text-sm" onClick={onBack}><ArrowLeftIcon aria-hidden="true" className="j-ico" /> Back to journal</button>
         <h1 className="j-h text-2xl md:text-3xl j-glow-text flex-1 min-w-0">
           <span aria-hidden="true"><Glyph g={info.icon} /> </span>{info.title}
         </h1>

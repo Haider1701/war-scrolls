@@ -124,10 +124,6 @@ export function allowForGuest(feature: AccountFeature): boolean {
   return isGuest() ? requireAccount(feature) : true;
 }
 
-export function openSignup() {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(OPEN_SIGNUP_EVENT));
-}
-
 export const GUEST_USER = {
   id: GUEST_USER_ID,
   aud: "guest",

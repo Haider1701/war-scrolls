@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
 import { totalLevel, type Character } from "@/lib/types";
-import { CalendarIcon, ScrollTextIcon, UserIcon, XIcon } from "lucide-react";
+import { CalendarIcon, ChevronDownIcon, ChevronRightIcon, ScrollTextIcon, UserIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 import { stripEmoji } from "@/lib/glyphs";
 
@@ -85,7 +85,7 @@ export function CharacterTimeline({ character, readOnly }: { character: Characte
     <div>
       <button className="w-full flex items-center justify-between j-card !py-3" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="j-h text-xl"><CalendarIcon aria-hidden="true" className="j-ico" /> Timeline</span>
-        <span className="text-[var(--color-muted)] text-sm">{open ? "▾ Hide" : "▸ Show"}</span>
+        <span className="text-[var(--color-muted)] text-sm">{open ? <><ChevronDownIcon aria-hidden="true" className="j-ico" /> Hide</> : <><ChevronRightIcon aria-hidden="true" className="j-ico" /> Show</>}</span>
       </button>
 
       {open && (

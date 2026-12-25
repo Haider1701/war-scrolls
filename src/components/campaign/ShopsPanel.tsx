@@ -5,7 +5,7 @@ import { isNotSetUp, NOT_SET_UP } from "@/lib/dbReady";
 import { buyPrice, formatPrice, parsePrice, purseCp, sellPrice, SHOP_TEMPLATES } from "@/lib/shops";
 import { formatCoins, type Coins } from "@/lib/loot";
 import { useCampaignNames } from "./SessionScheduler";
-import { CircleCheckIcon, ReceiptIcon, ShoppingCartIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CircleCheckIcon, PlusIcon, ReceiptIcon, ShoppingCartIcon, Trash2Icon, XIcon } from "lucide-react";
 import { stripEmoji } from "@/lib/glyphs";
 
 const db = supabase as any;
@@ -71,7 +71,7 @@ export function DmShopsPanel({ campaignId }: { campaignId: string }) {
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><ShoppingCartIcon aria-hidden="true" className="j-ico" /> Shops & Merchants</h3><p className="text-xs text-[var(--color-muted)]">Stock a shop and open it. Players buy with their own character's coins, and it goes straight into their inventory.</p></div>
-      <button className="j-btn" onClick={() => setEditing("new")}>＋ New shop</button>
+      <button className="j-btn" onClick={() => setEditing("new")}><PlusIcon aria-hidden="true" className="j-ico" /> New shop</button>
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {shops.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">No shops yet. Make one from a ready-made list in one tap.</div> :
@@ -120,7 +120,7 @@ function DmShopCard({ shop, items, onToggle, onEdit, onDelete, onChanged, onErro
       <label className="flex-1 min-w-[8rem] text-[var(--color-muted)]">Item<input className="j-input mt-0.5 !py-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Silvered dagger" /></label>
       <label className="text-[var(--color-muted)]">Price<input className="j-input mt-0.5 !py-1 !w-24" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="15 gp" /></label>
       <label className="text-[var(--color-muted)]">Stock<input className="j-input mt-0.5 !py-1 !w-16" inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="∞" /></label>
-      <button className="j-btn !py-1" disabled={!name.trim() || priceCp == null} onClick={() => void addItem()}>＋ Add</button>
+      <button className="j-btn !py-1" disabled={!name.trim() || priceCp == null} onClick={() => void addItem()}><PlusIcon aria-hidden="true" className="j-ico" /> Add</button>
     </div>
     {price && priceCp == null && <div className="text-xs text-[var(--color-blood)]">Write the price like 15 gp, 3 sp or 2.5 gp.</div>}
   </article>;

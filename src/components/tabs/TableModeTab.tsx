@@ -13,7 +13,7 @@ import { hpTier } from "@/lib/party";
 import {
   applyDamage, applyHealing, applyTempHp, concentrationDC, damageAtZero, rollDeathSave, toggleSlot,
 } from "@/lib/tableMath";
-import { CircleCheckIcon, DicesIcon, MenuIcon, PlusIcon, SkullIcon, SparkleIcon, SwordsIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, CircleCheckIcon, DicesIcon, MenuIcon, PlusIcon, SkullIcon, SparkleIcon, SwordsIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -312,7 +312,7 @@ export function TableModeTab({ character, onChange, readOnly }: {
       <section className="j-card space-y-2">
         <button type="button" className="w-full flex items-center justify-between j-tap" onClick={() => setCondOpen((o) => !o)} aria-expanded={condOpen}>
           <span className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Conditions</span>
-          <span className="text-sm">{live.status_conditions.length ? live.status_conditions.join(", ") : "None"} {condOpen ? "▴" : "▾"}</span>
+          <span className="text-sm">{live.status_conditions.length ? live.status_conditions.join(", ") : "None"} {condOpen ? <ChevronUpIcon aria-hidden="true" className="j-ico" /> : <ChevronDownIcon aria-hidden="true" className="j-ico" />}</span>
         </button>
         {condOpen && (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">

@@ -9,7 +9,7 @@ import {
   type CodeKind,
   type Helper,
 } from "@/lib/coDm";
-import { CheckIcon, ClipboardIcon, HandshakeIcon, UserIcon } from "lucide-react";
+import { CheckIcon, ClipboardIcon, HandshakeIcon, PlusIcon, RotateCwIcon, UserIcon } from "lucide-react";
 
 /**
  * Main DM only: invite a co-DM (a one-use code that works for 7 days) or let people
@@ -110,7 +110,7 @@ function CodeRow({ code, note, copied, busy, onMake, onOff, onCopy }: {
     <div className="flex flex-wrap items-center gap-2">
       {code && <code className="tracking-widest text-base px-2 py-1 rounded" style={{ background: "rgba(255,106,0,0.1)" }}>{code}</code>}
       {code && <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" onClick={() => onCopy(code)}>{copied === code ? <><CheckIcon aria-hidden="true" className="j-ico" /> Copied</> : <><ClipboardIcon aria-hidden="true" className="j-ico" /> Copy</>}</button>}
-      <button className="j-btn !py-1 !px-2 text-xs" disabled={busy} onClick={onMake}>{code ? "⟳ New code" : "＋ Make a code"}</button>
+      <button className="j-btn !py-1 !px-2 text-xs" disabled={busy} onClick={onMake}>{code ? <><RotateCwIcon aria-hidden="true" className="j-ico" /> New code</> : <><PlusIcon aria-hidden="true" className="j-ico" /> Make a code</>}</button>
       {code && <button className="j-btn j-btn-ghost !py-1 !px-2 text-xs" disabled={busy} onClick={onOff}>Turn off</button>}
       <span className="text-xs text-[var(--color-muted)] w-full">{note}</span>
     </div>

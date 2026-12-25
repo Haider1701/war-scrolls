@@ -25,7 +25,7 @@ import {
   type LiveSession,
 } from "@/lib/liveSession";
 import type { Character } from "@/lib/types";
-import { BellOffIcon, MenuIcon, MessageSquareIcon, MicIcon, PanelRightCloseIcon, PauseIcon, PencilIcon, PlayIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, BellOffIcon, MenuIcon, MessageSquareIcon, MicIcon, PanelRightCloseIcon, PauseIcon, PencilIcon, PlayIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -307,7 +307,7 @@ export function LiveTable({
     <div className={`lt-root ${isDm ? "is-dm" : "is-player"}`} role="region" aria-label="Live table">
       <header className="lt-top">
         <button ref={closeRef} className="j-btn j-btn-ghost !py-1 !px-3 text-sm shrink-0" onClick={onClose} aria-label="Leave the live table">
-          ← <span className="hidden sm:inline">Back</span>
+          <ArrowLeftIcon aria-hidden="true" className="j-ico" /> <span className="hidden sm:inline">Back</span>
         </button>
         <div className="min-w-0 flex-1">
           <div className="lt-eyebrow">{running ? (session?.paused_at ? "On a break" : "Live now") : shown?.ended_at ? "Session ended" : "Live table"}</div>

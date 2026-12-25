@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PIN_META, type MapPin } from "@/lib/mapTypes";
 import type { PartySpot } from "@/lib/partyMap";
-import { CompassIcon, LockIcon, MapIcon, MapPinIcon, MaximizeIcon, MousePointerIcon } from "lucide-react";
+import { CompassIcon, LockIcon, MapIcon, MapPinIcon, MaximizeIcon, MousePointerIcon, PlusIcon, RotateCwIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 const MIN_ZOOM = 0.3;
@@ -202,7 +202,7 @@ export function MapCanvas({
           {party && (
             <button className="j-map-tool" onClick={findParty}><CompassIcon aria-hidden="true" className="j-ico" /> Find party</button>
           )}
-          <button className="j-map-tool" onClick={() => step(1.3)} aria-label="Zoom in">＋ Zoom In</button>
+          <button className="j-map-tool" onClick={() => step(1.3)} aria-label="Zoom in"><PlusIcon aria-hidden="true" className="j-ico" /> Zoom In</button>
           <button className="j-map-tool" onClick={() => step(1 / 1.3)} aria-label="Zoom out">－ Zoom Out</button>
           <button className="j-map-tool" onClick={reset}>⊙ Reset</button>
           <button className="j-map-tool" onClick={toggleFullscreen}><MaximizeIcon aria-hidden="true" className="j-ico" /> Fullscreen</button>
@@ -219,7 +219,7 @@ export function MapCanvas({
             <div className="text-3xl"><MapIcon aria-hidden="true" className="j-ico" /></div>
             <div className="text-sm text-[var(--color-muted)] italic">This map image could not be loaded.</div>
             <button className="j-btn !py-1 !px-3 text-xs" onClick={() => { setFailed(false); onRetry?.(); }}>
-              ⟳ Retry
+              <RotateCwIcon aria-hidden="true" className="j-ico" /> Retry
             </button>
           </div>
         ) : (

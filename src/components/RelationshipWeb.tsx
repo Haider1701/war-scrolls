@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { NPC } from "@/lib/types";
-import { XIcon } from "lucide-react";
+import { PlusIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -151,7 +151,7 @@ export function RelationshipWeb({ characterId, npcs, rels }: {
   return (
     <div className="relative rounded-2xl overflow-hidden" style={{ background: "radial-gradient(circle at center, rgba(40,26,14,0.9), rgba(10,7,4,0.95))", border: "1px solid rgba(255,106,0,0.25)" }}>
       <div className="absolute top-2 right-2 z-10 flex gap-1">
-        <button className="j-btn j-btn-ghost !px-2 !py-0.5" onClick={() => zoom(1.2)} aria-label="Zoom in">＋</button>
+        <button className="j-btn j-btn-ghost !px-2 !py-0.5" onClick={() => zoom(1.2)} aria-label="Zoom in"><PlusIcon aria-hidden="true" className="j-ico" /></button>
         <button className="j-btn j-btn-ghost !px-2 !py-0.5" onClick={() => zoom(1 / 1.2)} aria-label="Zoom out">－</button>
         <button className="j-btn j-btn-ghost !px-2 !py-0.5 text-xs" onClick={() => setView({ x: 0, y: 0, k: 1 })}>Reset</button>
       </div>

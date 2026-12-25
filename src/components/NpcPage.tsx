@@ -8,7 +8,7 @@ import { useToast } from "./Toast";
 import { ScoreInput } from "./ScoreInput";
 import { SCORE_CEILING, SCORE_FLOOR, clampInt } from "@/lib/abilityScores";
 import { SideSwitch } from "./SideSwitch";
-import { DramaIcon, MegaphoneIcon, SwordsIcon } from "lucide-react";
+import { ArrowLeftIcon, DramaIcon, MegaphoneIcon, SwordsIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -70,7 +70,7 @@ export function NpcPage({
       <Embers />
       <header className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3 flex-wrap">
-          <button className="j-btn j-btn-ghost" onClick={onBackToSelect}>← All</button>
+          <button className="j-btn j-btn-ghost" onClick={onBackToSelect}><ArrowLeftIcon aria-hidden="true" className="j-ico" /> All</button>
           <div className="j-h text-xl truncate"><DramaIcon aria-hidden="true" className="j-ico" /> NPC Codex</div>
           <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--color-muted)] text-[var(--color-muted)]">NPC</span>
           <div className="flex-1" />
