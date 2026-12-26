@@ -67,7 +67,7 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
             </div>
             {pinSessionIds.includes(s.id) && (
               <button
-                className="j-btn j-btn-ghost !py-1 !px-2 text-[11px]"
+                className="j-btn j-btn-ghost !py-1 !px-2 text-xs"
                 title="Show this session's places on the campaign map"
                 onClick={() => window.dispatchEvent(new CustomEvent("ember:view-on-map", { detail: s.id }))}
               >

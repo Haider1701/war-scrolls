@@ -215,17 +215,17 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
                   )}
                   <div className="flex gap-1">
                     {!m.is_active && (
-                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]"
+                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs"
                         onClick={async () => { await setActiveMap(campaignId, m.id); loadMaps(); }}>
                         Set Active
                       </button>
                     )}
-                    <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]"
+                    <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs"
                       onClick={() => { setRenaming(m.id); setRenameDraft(m.name); }}>
                       <PencilIcon aria-hidden="true" className="j-ico" /> Rename
                     </button>
                     <button
-                      className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]"
+                      className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs"
                       style={{ color: "var(--color-blood)" }}
                       onClick={async () => {
                         if (!window.confirm(`Delete map "${m.name}" and its pins?`)) return;

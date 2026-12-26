@@ -47,7 +47,7 @@ export function Medallion({ label, value, sub }: { label: string; value: ReactNo
   return (
     <div className="cdx-medallion">
       <span className="cdx-medallion-label"><GlyphLabel text={label} /></span>
-      <span className="cdx-medallion-value">{value}</span>
+      <span className={`cdx-medallion-value ${String(value).length > 5 ? "is-long" : ""}`}>{value}</span>
       {sub ? <span className="cdx-medallion-sub">{sub}</span> : null}
     </div>
   );

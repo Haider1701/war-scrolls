@@ -160,7 +160,7 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
           />
           <div className="flex flex-wrap gap-2">
             <select
-              className="j-input min-h-[44px]"
+              className="j-input min-h-[44px] w-auto"
               value={form.day}
               onChange={(e) => setForm({ ...form, day: Number(e.target.value) })}
               aria-label="Day"
@@ -172,7 +172,7 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
               ))}
             </select>
             <select
-              className="j-input min-h-[44px]"
+              className="j-input min-h-[44px] w-auto min-w-0 flex-1 sm:flex-none"
               value={form.month}
               onChange={(e) => setForm({ ...form, month: Number(e.target.value) })}
               aria-label="Month"

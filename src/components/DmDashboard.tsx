@@ -40,6 +40,8 @@ import { loadCoDmCampaignIds, removeHelper } from "@/lib/coDm";
 
 const DM_VIEWS = ["roster", "party", "map", "battle", "builder", "journal", "combat", "chat", "rolls", "schedule", "quests", "hub", "handouts", "lore", "loot", "shops", "monsters", "homebrew", "sounds", "rules", "tools", "settings"] as const;
 type DmView = (typeof DM_VIEWS)[number];
+/** Pages built around a big map, where the campaign header stays short. */
+const MAP_VIEWS: DmView[] = ["builder", "battle", "map"];
 const DM_VIEW_TABS: [DmView, string][] = [["roster", "👥 Player Roster"], ["party", "🛡️ Party"], ["map", "🗺️ World Map"], ["battle", "🧭 Battle Map"], ["builder", "🛠️ Map Builder"], ["journal", "📓 Campaign Journal"], ["combat", "⚔️ Combat"], ["chat", "💬 Party Chat"], ["rolls", "🎲 Rolls"], ["schedule", "🗓️ Schedule"], ["quests", "📜 Quests"], ["hub", "🏰 Campaign Hub"], ["handouts", "📨 Handouts & Maps"], ["lore", "📚 Lore"], ["loot", "💰 Party Loot"], ["shops", "🛒 Shops"], ["monsters", "🐉 Monsters"], ["homebrew", "🧪 Homebrew"], ["sounds", "🎵 Sounds"], ["rules", "📖 Rules"], ["tools", "🧰 DM Tools"], ["settings", "⚙️ Settings"]];
 import { onTabListKeyDown } from "@/hooks/use-tab-keys";
 import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
@@ -746,23 +748,24 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                    <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">Campaign</div>
                    <div className="flex items-center gap-2"><h1 className="j-glow-text text-2xl md:text-3xl" style={{ fontFamily: "var(--font-uncial)" }}>{selected.campaign.name}</h1>{!selected.isOwner && <span className="text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(120,170,255,.4)] text-[rgb(150,190,255)]" title="You help run this campaign"><HandshakeIcon aria-hidden="true" className="j-ico" /> Co-DM</span>}<span className="inline-flex items-center gap-1.5 text-[9px] uppercase rounded-full px-2 py-1 border border-[rgba(50,200,120,.35)] text-[rgb(120,220,160)]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />Active</span></div>
                   <div className="mt-2"><DmLiveButton campaignId={selected.campaign.id} onOpen={() => { if (allowForGuest("chat")) setLiveFor(selected.campaign.id); }} /></div>
-                  {selected.campaign.description && (
-                    <p className="text-sm text-[var(--color-muted)] italic mt-1">{selected.campaign.description}</p>
+                  {/* Map pages need the room, so they skip the blurb and join code. */}
+                  {selected.campaign.description && !MAP_VIEWS.includes(view) && (
+                    <p className="text-sm text-[var(--color-muted)] italic mt-1 line-clamp-2 md:line-clamp-none" title={selected.campaign.description}>{selected.campaign.description}</p>
                   )}
-                   <div className="flex items-center gap-2 mt-2 text-xs text-[var(--color-muted)] flex-wrap">
+                   <div className={`${MAP_VIEWS.includes(view) ? "hidden" : "flex"} items-center gap-2 mt-2 text-xs text-[var(--color-muted)] flex-wrap`}>
                     <span>Join code:</span>
                     <code className="tracking-widest text-[var(--color-ink)] px-2 py-0.5 rounded" style={{ background: "rgba(255,106,0,0.08)" }}>
                       {selected.campaign.join_code}
                     </code>
                     <button
-                      className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]"
+                      className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs"
                       onClick={() => { if (allowForGuest("join")) copyCode(selected.campaign.join_code); }}
                     >
                       {copiedCode === selected.campaign.join_code ? <><CheckIcon aria-hidden="true" className="j-ico" /> Copied</> : <><ClipboardIcon aria-hidden="true" className="j-ico" /> Copy</>}
                     </button>
-                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => { if (allowForGuest("join")) copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`); }}><LinkIcon aria-hidden="true" className="j-ico" /> Invite Link</button>
-                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)"><SearchIcon aria-hidden="true" className="j-ico" /> Search</button>
-                     {selected.isOwner && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-[10px]" onClick={regenerateCode}><RotateCwIcon aria-hidden="true" className="j-ico" /> Regenerate</button>}
+                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={() => { if (allowForGuest("join")) copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`); }}><LinkIcon aria-hidden="true" className="j-ico" /> Invite Link</button>
+                     <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)"><SearchIcon aria-hidden="true" className="j-ico" /> Search</button>
+                     {selected.isOwner && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={regenerateCode}><RotateCwIcon aria-hidden="true" className="j-ico" /> Regenerate</button>}
                   </div>
                    </div>
                 </div>
