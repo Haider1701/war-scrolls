@@ -210,7 +210,7 @@ export function InventoryPage({ d }: { d: CodexData }) {
       <div className="cdx-coin-row">
         {coins.map((c2) => (
           <div key={c2.k} className={`cdx-coin cdx-coin-${c2.k}`}>
-            <span className="cdx-coin-v">{c2.v}</span>
+            <span className={`cdx-coin-v ${String(c2.v).length > 4 ? "is-long" : ""}`}>{c2.v}</span>
             <span className="cdx-coin-l"><GlyphLabel text={c2.label} /></span>
           </div>
         ))}

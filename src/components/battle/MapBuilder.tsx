@@ -50,7 +50,7 @@ import {
   type ObjectCategory,
   type ObjectDef,
 } from "@/lib/mapObjects";
-import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, EyeIcon, EyeOffIcon, ImageIcon, MapIcon, PencilIcon, PlayIcon, PlusIcon, RotateCwIcon, SaveIcon, SwordsIcon, Trash2Icon, WrenchIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, CopyIcon, Redo2Icon, Undo2Icon, EyeIcon, EyeOffIcon, ImageIcon, MapIcon, PencilIcon, PlayIcon, PlusIcon, RotateCwIcon, SaveIcon, SwordsIcon, Trash2Icon, WrenchIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
 type Props = {
@@ -297,7 +297,7 @@ function MapList(props: {
                 key={id}
                 role="radio"
                 aria-checked={draft.kind === id}
-                className="j-chip text-left !py-2"
+                className="j-chip flex-col items-start text-left !py-2 flex-1 min-w-[12rem]"
                 aria-pressed={draft.kind === id}
                 onClick={() =>
                   setDraft((d) => ({
@@ -504,7 +504,7 @@ function MapCard({
             disabled={busy}
             onClick={onCopy}
           >
-            ⧉ Copy
+            <CopyIcon aria-hidden="true" className="j-ico" /> Copy
           </button>
         )}
         <button
@@ -1025,6 +1025,37 @@ function Editor({
   const help = TOOLS.find((t) => t.id === tool)?.help;
   const selDef = sel ? objectDef(sel.kind) : null;
 
+  // The header and tools stick to the top while the page scrolls. Their
+  // height goes into --mb-bar, so the map can size itself to the space left.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barH, setBarH] = useState(0);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setBarH(Math.ceil(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ready, tiles]);
+
+  // Zoom so the whole map shows at once, first thing and on "Fit".
+  const fitMap = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || typeof window === "undefined") return;
+    const bar = barRef.current?.getBoundingClientRect().height ?? 0;
+    const w = el.clientWidth - 2;
+    const h = Math.max(240, window.innerHeight - bar - 120);
+    const target = Math.floor(Math.min(w / cols, h / rows));
+    const base = cellPxFor(cols, rows, 1);
+    if (target < 1 || !base) return;
+    setZoom(Math.max(0.2, Math.min(3, (target - 0.4) / base)));
+  }, [cols, rows]);
+  const fitted = useRef(false);
+  useEffect(() => {
+    if (!ready || !tiles || fitted.current) return;
+    fitted.current = true;
+    requestAnimationFrame(fitMap);
+  }, [ready, tiles, fitMap]);
+
   if (!ready) return <div className="text-sm text-[var(--color-muted)]">Opening {map.name}…</div>;
   if (!tiles)
     return (
@@ -1037,7 +1068,8 @@ function Editor({
     );
 
   return (
-    <div className="space-y-2 mb-builder">
+    <div className="space-y-3 mb-builder" style={{ ["--mb-bar" as string]: `${barH}px` }}>
+      <div ref={barRef} className="mb-bar sticky top-0 z-20 space-y-2 py-2">
       <div className="flex flex-wrap items-center gap-2">
         <button className="j-btn j-btn-ghost !py-1 !px-2 text-sm" onClick={close}>
           <ArrowLeftIcon aria-hidden="true" className="j-ico" /> All maps
@@ -1052,7 +1084,7 @@ function Editor({
           onClick={undo}
           aria-label="Undo"
         >
-          ↶
+          <Undo2Icon aria-hidden="true" className="j-ico" />
         </button>
         <button
           className="j-btn j-btn-ghost !py-1 !px-2 text-sm"
@@ -1060,7 +1092,7 @@ function Editor({
           onClick={redo}
           aria-label="Redo"
         >
-          ↷
+          <Redo2Icon aria-hidden="true" className="j-ico" />
         </button>
         <button
           className="j-btn !py-1 !px-3 text-sm"
@@ -1089,11 +1121,11 @@ function Editor({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Tools">
+      <div className="mb-tools flex items-center gap-1" role="toolbar" aria-label="Tools">
         {TOOLS.map((t) => (
           <button
             key={t.id}
-            className="j-chip !px-2 !py-1 text-xs"
+            className="j-chip !px-2 !py-1 text-xs shrink-0 whitespace-nowrap"
             aria-pressed={tool === t.id}
             title={t.help}
             onClick={() => {
@@ -1105,11 +1137,18 @@ function Editor({
             <Glyph g={t.icon} /> <GlyphLabel text={t.label} />
           </button>
         ))}
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-1 pl-1">
+          <button
+            className="j-chip !px-2 !py-1 text-xs whitespace-nowrap"
+            onClick={fitMap}
+            title="Zoom so the whole map shows"
+          >
+            Fit
+          </button>
           <button
             className="j-chip !px-2 !py-1 text-xs"
             aria-label="Zoom out"
-            onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.2).toFixed(1)))}
+            onClick={() => setZoom((z) => Math.max(0.2, +(z - 0.2).toFixed(1)))}
           >
             −
           </button>
@@ -1123,12 +1162,13 @@ function Editor({
           </button>
         </span>
       </div>
-      {help && <div className="text-xs text-[var(--color-muted)]">{help}</div>}
+      {help && <div className="text-xs text-[var(--color-muted)] line-clamp-2">{help}</div>}
+      </div>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="space-y-3">
         <div
           ref={scrollRef}
-          className="relative overflow-auto rounded border border-[rgba(255,106,0,0.25)] bg-black/60 max-h-[62vh] lg:max-h-[74vh]"
+          className="relative overflow-auto rounded border border-[rgba(255,106,0,0.25)] bg-black/60 max-h-[calc(100dvh-var(--mb-bar)-5rem)] min-h-[200px] w-full"
         >
           <div className="relative" style={{ width: cols * px, height: rows * px }}>
             <canvas ref={groundRef} className="absolute inset-0" aria-hidden="true" />
@@ -1154,8 +1194,9 @@ function Editor({
           </div>
         </div>
 
-        <div className="space-y-2">
-          {sel && selDef && (
+        <div className="grid gap-3 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+        <div className="space-y-2 min-w-0 order-first lg:order-last lg:sticky lg:top-[calc(var(--mb-bar)+0.5rem)]">
+          {sel && selDef ? (
             <div className="j-card space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <img src={thumb(selDef)} alt="" className="w-8 h-8" />
@@ -1176,7 +1217,7 @@ function Editor({
                   <RotateCwIcon aria-hidden="true" className="j-ico" /> Turn
                 </button>
                 <button className="j-chip !px-2 !py-1 text-xs" onClick={duplicate}>
-                  ⧉ Copy
+                  <CopyIcon aria-hidden="true" className="j-ico" /> Copy
                 </button>
                 <button className="j-chip !px-2 !py-1 text-xs" onClick={() => layer(1)}>
                   <ArrowUpIcon aria-hidden="true" className="j-ico" /> To front
@@ -1219,9 +1260,16 @@ function Editor({
                 </label>
               )}
             </div>
+          ) : (
+            <div className="hidden lg:block j-card text-xs text-[var(--color-muted)]">
+              Pick a tool above, then choose an object or a ground below. With Pick, tap
+              an object on the map to turn, copy, resize or name it here.
+            </div>
           )}
+        </div>
 
-          <div className="flex gap-1" role="tablist" aria-label="Builder panels">
+        <div className="space-y-2 min-w-0">
+          <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Builder panels">
             {(
               [
                 ["objects", "🏠 Objects"],
@@ -1271,7 +1319,7 @@ function Editor({
                 ))}
               </div>
               <div
-                className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-1 max-h-[46vh] overflow-auto"
+                className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9 gap-1 max-h-[46vh] overflow-auto"
                 role="radiogroup"
                 aria-label="Objects"
               >
@@ -1288,7 +1336,7 @@ function Editor({
                     }}
                   >
                     <img src={thumb(d)} alt="" className="w-16 h-16" loading="lazy" />
-                    <span className="line-clamp-2 text-center">{d.name}</span>
+                    <span className="line-clamp-2 text-center break-words w-full">{d.name}</span>
                   </button>
                 ))}
                 {!library.length && (
@@ -1312,7 +1360,8 @@ function Editor({
           )}
 
           {panel === "ground" && (
-            <div className="j-card space-y-2 text-sm">
+            <div className="j-card space-y-3 text-sm">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {TILE_GROUPS.map((g) => {
                 const list = TILE_TYPES.filter((t) => tileGroup(t) === g.id);
                 if (!list.length) return null;
@@ -1320,7 +1369,7 @@ function Editor({
                   <div key={g.id}>
                     <div className="text-xs text-[var(--color-muted)] mb-1"><GlyphLabel text={g.label} /></div>
                     <div
-                      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1"
+                      className="grid grid-cols-2 sm:grid-cols-2 gap-1"
                       role="radiogroup"
                       aria-label={g.label}
                     >
@@ -1346,7 +1395,8 @@ function Editor({
                   </div>
                 );
               })}
-              <label className="block text-xs text-[var(--color-muted)]">
+              </div>
+              <label className="block text-xs text-[var(--color-muted)] max-w-sm">
                 Brush size: {brush} {brush === 1 ? "square" : "squares"}
                 <input
                   type="range"
@@ -1415,6 +1465,7 @@ function Editor({
               </button>
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>

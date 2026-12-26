@@ -605,7 +605,7 @@ export function CreateWizard({
                       )}
                       <div className="absolute inset-x-0 bottom-0 p-1 flex gap-1 opacity-0 group-hover:opacity-100 transition bg-gradient-to-t from-black/80 to-transparent">
                         {primaryIdx !== i && (
-                          <button className="text-[10px] j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimaryIdx(i)}>Make Cover</button>
+                          <button className="text-xs j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimaryIdx(i)}>Make Cover</button>
                         )}
                         <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => removeImage(i)} aria-label="Remove picture" title="Remove picture"><XIcon aria-hidden="true" className="j-ico" /></button>
                       </div>

@@ -127,7 +127,7 @@ export function CharacterGallery({
             {!readOnly && (
               <div className="absolute inset-x-0 bottom-0 p-1 flex gap-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100 transition bg-gradient-to-t from-black/80 to-transparent">
                 {!img.is_primary && (
-                  <button className="text-[10px] j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimary(img)}>Make Cover</button>
+                  <button className="text-xs j-btn j-btn-ghost !py-0.5 !px-2 flex-1" onClick={() => setPrimary(img)}>Make Cover</button>
                 )}
                 <button className="text-[10px] text-[var(--color-blood)] px-2 hover:text-white" onClick={() => remove(img)} aria-label="Remove picture" title="Remove picture"><XIcon aria-hidden="true" className="j-ico" /></button>
               </div>

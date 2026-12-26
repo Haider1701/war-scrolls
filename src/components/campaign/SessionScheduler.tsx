@@ -150,8 +150,8 @@ function NewPollDialog({ campaignId, onClose, onCreated }: { campaignId: string;
       <div className="space-y-2">
         <div className="text-xs text-[var(--color-muted)]">Times (your time zone). Players see them in theirs.</div>
         {rows.map((r, i) => <div key={i} className="flex gap-2 items-center">
-          <input type="date" className="j-input flex-1" aria-label={`Date ${i + 1}`} value={r.date} onChange={(e) => setRows((x) => x.map((y, j) => j === i ? { ...y, date: e.target.value } : y))} />
-          <input type="time" className="j-input w-28" aria-label={`Time ${i + 1}`} value={r.time} onChange={(e) => setRows((x) => x.map((y, j) => j === i ? { ...y, time: e.target.value } : y))} />
+          <input type="date" className="j-input flex-1 min-w-0" aria-label={`Date ${i + 1}`} value={r.date} onChange={(e) => setRows((x) => x.map((y, j) => j === i ? { ...y, date: e.target.value } : y))} />
+          <input type="time" className="j-input w-36 shrink-0" aria-label={`Time ${i + 1}`} value={r.time} onChange={(e) => setRows((x) => x.map((y, j) => j === i ? { ...y, time: e.target.value } : y))} />
           <button className="j-btn j-btn-ghost !px-2 j-icon-btn" aria-label={`Remove time ${i + 1}`} onClick={() => setRows((x) => x.filter((_, j) => j !== i))} disabled={rows.length <= 1}><XIcon aria-hidden="true" className="j-ico" /></button>
         </div>)}
         {rows.length < MAX_OPTIONS && <button className="j-btn j-btn-ghost !py-1 text-xs" onClick={() => setRows((x) => [...x, { date: x[x.length - 1]?.date ?? "", time: x[x.length - 1]?.time ?? "19:00" }])}><PlusIcon aria-hidden="true" className="j-ico" /> Add another time</button>}
