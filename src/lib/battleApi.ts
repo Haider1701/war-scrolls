@@ -18,6 +18,7 @@ import {
   type SnapToken,
 } from "./battleStory";
 import { drawObjects, objectsToJson, parseObjects, solidWalls, type MapObject } from "./mapObjects";
+import { MAX_UVTT_BYTES, parseUvtt, storedSize, suggestLighting, type UvttMap } from "./uvtt";
 
 const db = supabase as any;
 const BUCKET = "battle-maps";
@@ -223,6 +224,8 @@ export async function createBattleMap(
   campaignId: string,
   file: File,
   name: string,
+  /** A grid that's already known (an imported UVTT map), instead of a guess. */
+  grid?: { cellPx: number; cols: number; rows: number },
 ): Promise<{ error?: string; map?: BattleMap }> {
   if (!/^image\/(png|jpe?g|webp)$/.test(file.type))
     return { error: "Use a JPG, PNG or WEBP picture." };
@@ -232,8 +235,10 @@ export async function createBattleMap(
   if (w > 12000 || h > 12000)
     return { error: "The picture is too big. Keep it under 12000 pixels a side." };
 
-  const cell = guessCellPx(w, h);
-  const { cols, rows } = fitGrid({ widthPx: w, heightPx: h, cellPx: cell });
+  const cell = grid ? grid.cellPx : guessCellPx(w, h);
+  const { cols, rows } = grid
+    ? { cols: grid.cols, rows: grid.rows }
+    : fitGrid({ widthPx: w, heightPx: h, cellPx: cell });
   const { data: row, error } = await db
     .from("battle_maps")
     .insert({
@@ -613,13 +618,25 @@ export async function lorePages(
 
 // ---------------------------------------------------------------- round 2: doors, traps, stairs
 
+/** Rows the server sends at most per request. */
+const PAGE = 1000;
+
 export async function listFeatures(mapId: string): Promise<BattleFeature[]> {
-  const { data } = await db
-    .from("battle_features")
-    .select("*")
-    .eq("map_id", mapId)
-    .order("created_at");
-  return (data ?? []) as BattleFeature[];
+  // Imported maps can have thousands of walls, more than one request returns.
+  const out: BattleFeature[] = [];
+  for (let from = 0; from < 20 * PAGE; from += PAGE) {
+    const { data } = await db
+      .from("battle_features")
+      .select("*")
+      .eq("map_id", mapId)
+      .order("created_at")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    const rows = (data ?? []) as BattleFeature[];
+    out.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return out;
 }
 
 export async function addFeature(
@@ -1112,4 +1129,151 @@ export async function cutHandout(
     return { error: friendly(error, "Couldn't save the handout.") };
   }
   return { id: data.id as string };
+}
+
+// ---------------------------------------------------------------- UVTT import (Dungeondraft and others)
+
+/** Walls and doors that came from a UVTT file carry this DM note. */
+export const UVTT_NOTE = "Imported from a Universal VTT file.";
+
+/** Turn base64 into bytes a megabyte at a time, so a big picture never becomes one huge string twice. */
+function base64ToBlob(b64: string, type: string): Blob {
+  const parts: Uint8Array[] = [];
+  const step = 1024 * 1024; // a multiple of 4
+  for (let i = 0; i < b64.length; i += step) {
+    const bin = atob(b64.slice(i, i + step));
+    const bytes = new Uint8Array(bin.length);
+    for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+    parts.push(bytes);
+  }
+  return new Blob(parts as BlobPart[], { type });
+}
+
+async function decodeScaled(blob: Blob, w: number, h: number): Promise<CanvasImageSource | null> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      return await createImageBitmap(blob, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
+    } catch {
+      try {
+        return await createImageBitmap(blob);
+      } catch {
+        /* fall back to an <img> below */
+      }
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    return await loadImage(url);
+  } catch {
+    return null;
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
+/** Shrink the file's picture to the size Ember stores, as WEBP under the upload limit. */
+async function shrinkPicture(m: UvttMap): Promise<{ blob?: Blob; cellPx?: number; error?: string }> {
+  const { cellPx, widthPx, heightPx } = storedSize(m.cols, m.rows, m.pixelsPerGrid);
+  const src = await decodeScaled(base64ToBlob(m.imageBase64, m.imageType), widthPx, heightPx);
+  if (!src) return { error: "The map picture inside the file couldn't be opened on this device." };
+  const canvas = document.createElement("canvas");
+  canvas.width = widthPx;
+  canvas.height = heightPx;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return { error: "This device can't resize the map picture. Try on a laptop." };
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, 0, 0, widthPx, heightPx);
+  if ("close" in src && typeof src.close === "function") src.close();
+  for (const q of [0.85, 0.75, 0.65, 0.5]) {
+    const b =
+      (await canvasToBlob(canvas, "image/webp", q)) ?? (await canvasToBlob(canvas, "image/jpeg", q));
+    if (b && b.size <= MAX_BATTLE_MAP_BYTES) return { blob: b, cellPx };
+  }
+  return { error: "The map picture is still too big after shrinking. Export it at a lower Grid PPI." };
+}
+
+export type UvttStep = "reading" | "picture" | "saving" | "walls" | "done";
+
+/**
+ * Make a battle map from a Universal VTT file: the picture (shrunk to fit),
+ * the grid lined up exactly, walls and doors placed, and the light guessed.
+ * Everything runs on the DM's device; the raw file is never uploaded.
+ */
+export async function importUvttMap(
+  campaignId: string,
+  file: File,
+  name: string,
+  onStep?: (s: UvttStep) => void,
+): Promise<{ error?: string; map?: BattleMap; summary?: string; notes?: string[] }> {
+  if (file.size > MAX_UVTT_BYTES)
+    return { error: "That file is over 150 MB. Export it at a lower Grid PPI and try again." };
+  onStep?.("reading");
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    return { error: "That file couldn't be opened on this device. Try on a laptop." };
+  }
+  const parsed = parseUvtt(text);
+  text = "";
+  if (!parsed.map) return { error: parsed.error ?? "That file couldn't be read." };
+  const m = parsed.map;
+
+  onStep?.("picture");
+  const pic = await shrinkPicture(m);
+  if (!pic.blob || !pic.cellPx) return { error: pic.error ?? "The map picture couldn't be made." };
+  m.imageBase64 = "";
+
+  onStep?.("saving");
+  const ext = pic.blob.type === "image/webp" ? "webp" : "jpg";
+  const base = file.name.replace(/\.[^.]+$/, "") || "Imported map";
+  const made = await createBattleMap(
+    campaignId,
+    new File([pic.blob], `${base}.${ext}`, { type: pic.blob.type }),
+    name || base,
+    { cellPx: pic.cellPx, cols: m.cols, rows: m.rows },
+  );
+  if (made.error || !made.map) return { error: made.error ?? "Couldn't make the map." };
+  const map = made.map;
+
+  onStep?.("walls");
+  const rows = [
+    ...m.walls.map(([x, y, x2, y2]) => ({ kind: "wall", x, y, x2, y2 })),
+    ...m.doors.map((d) => ({
+      kind: "door",
+      x: d.x,
+      y: d.y,
+      x2: d.x2,
+      y2: d.y2,
+      state: d.closed ? "closed" : "open",
+    })),
+  ].map((r) => ({ ...r, map_id: map.id, campaign_id: map.campaign_id, dm_note: UVTT_NOTE }));
+  let wallError: string | null = null;
+  for (let i = 0; i < rows.length; i += 200) {
+    const { error } = await db.from("battle_features").insert(rows.slice(i, i + 200));
+    if (error) {
+      wallError = friendly(error, "Couldn't save the walls.");
+      break;
+    }
+  }
+
+  const lighting = suggestLighting(m);
+  let saved = map;
+  if (lighting !== "day") {
+    const err = await updateBattleMap(map.id, { lighting });
+    if (!err) saved = { ...map, lighting };
+  }
+  onStep?.("done");
+
+  const summary =
+    `${map.name}: ${m.cols} × ${m.rows} squares, ${m.walls.length} walls, ${m.doors.length} doors` +
+    (lighting === "day" ? "." : `, light set to ${lighting}.`);
+  if (wallError)
+    return {
+      error: `The map was saved, but some walls and doors didn't: ${wallError}`,
+      map: saved,
+      summary,
+      notes: m.notes,
+    };
+  return { map: saved, summary, notes: m.notes };
 }

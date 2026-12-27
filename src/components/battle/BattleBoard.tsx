@@ -662,8 +662,9 @@ export function BattleBoard(props: Props) {
     }
     const out = new Map<string, string>();
     if (segs.length <= 4) return out; // only the map's edge: nothing to cut
+    // Each light only needs the walls it can reach, which keeps big imported maps fast.
     for (const l of lights) {
-      const poly = visibilityPolygon({ x: l.x, y: l.y }, segs);
+      const poly = visibilityPolygon({ x: l.x, y: l.y }, segs, { range: l.r + 1 });
       if (poly.length < 3) continue;
       out.set(
         l.id,

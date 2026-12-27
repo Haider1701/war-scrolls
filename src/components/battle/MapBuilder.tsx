@@ -15,6 +15,7 @@ import {
   deleteBattleMap,
   getObjects,
   getTiles,
+  importUvttMap,
   listBattleMaps,
   listBuiltMapIds,
   pictureUrl,
@@ -22,7 +23,9 @@ import {
   shareBattleMap,
   updateBattleMap,
   type BattleMap,
+  type UvttStep,
 } from "@/lib/battleApi";
+import { isUvttName, MAX_IMPORT_WALLS, UVTT_EXTENSIONS } from "@/lib/uvtt";
 import {
   drawTiles,
   fillTilesRect,
@@ -184,6 +187,14 @@ export function MapBuilder({ campaignId, onUseInGame }: Props) {
 
 // ---------------------------------------------------------------- saved maps
 
+const UVTT_STEP_LABEL: Record<UvttStep, string> = {
+  reading: "Reading the file…",
+  picture: "Shrinking the picture…",
+  saving: "Saving the map…",
+  walls: "Placing walls and doors…",
+  done: "Done",
+};
+
 function MapList(props: {
   campaignId: string;
   maps: BattleMap[];
@@ -209,6 +220,11 @@ function MapList(props: {
   const [showUpload, setShowUpload] = useState(false);
   const [uploadName, setUploadName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [showImport, setShowImport] = useState(false);
+  const [importName, setImportName] = useState("");
+  const [importStep, setImportStep] = useState<UvttStep | null>(null);
+  const [importNotes, setImportNotes] = useState<string[]>([]);
+  const uvttRef = useRef<HTMLInputElement>(null);
 
   async function make() {
     setBusy(true);
@@ -247,6 +263,28 @@ function MapList(props: {
     await reload();
   }
 
+  async function importUvtt() {
+    const file = uvttRef.current?.files?.[0];
+    if (!file) return say("Pick a Dungeondraft (.dd2vtt) or other UVTT file first.", true);
+    if (!isUvttName(file.name))
+      return say(`That isn't a UVTT file. Use one ending in ${UVTT_EXTENSIONS.join(", ")}.`, true);
+    setBusy(true);
+    setImportNotes([]);
+    const res = await importUvttMap(campaignId, file, importName.trim(), setImportStep);
+    setBusy(false);
+    setImportStep(null);
+    if (res.error && !res.map) return say(res.error, true);
+    setImportNotes(res.notes ?? []);
+    if (uvttRef.current) uvttRef.current.value = "";
+    setImportName("");
+    if (res.error) say(res.error, true);
+    else
+      say(
+        `Imported ${res.summary ?? "the map"} The grid is already lined up. Open it in the Battle Map to place tokens.`,
+      );
+    await reload();
+  }
+
   async function act(fn: () => Promise<string | null | undefined>, ok: string) {
     setBusy(true);
     const err = await fn();
@@ -268,6 +306,13 @@ function MapList(props: {
           onClick={() => setShowUpload((v) => !v)}
         >
           <ImageIcon aria-hidden="true" className="j-ico" /> Upload a picture
+        </button>
+        <button
+          className="j-btn j-btn-ghost !py-1 !px-3 text-sm"
+          onClick={() => setShowImport((v) => !v)}
+          aria-expanded={showImport}
+        >
+          <MapIcon aria-hidden="true" className="j-ico" /> Import Dungeondraft (UVTT)
         </button>
       </div>
       <p className="text-sm text-[var(--color-muted)]">
@@ -395,6 +440,47 @@ function MapList(props: {
           <button className="j-btn !py-1 text-sm" disabled={busy} onClick={() => void upload()}>
             {busy ? "Uploading…" : "Upload"}
           </button>
+        </div>
+      )}
+
+      {showImport && (
+        <div className="j-card space-y-2">
+          <div className="text-sm">
+            Bring in a map from Dungeondraft (.dd2vtt), DungeonFog (.df2vtt) or any Universal VTT
+            file. The grid lines up by itself, and its walls and doors are placed so fog and
+            darkvision stop at them.
+          </div>
+          <ul className="text-xs text-[var(--color-muted)] list-disc pl-5 space-y-0.5">
+            <li>In Dungeondraft, export as Universal VTT with the grid and lighting turned off.</li>
+            <li>A Grid PPI of about 100 to 140 keeps the file small. Big pictures are shrunk to fit.</li>
+            <li>
+              Up to 200 squares a side and {MAX_IMPORT_WALLS.toLocaleString()} wall pieces. Large
+              files work best on a laptop.
+            </li>
+          </ul>
+          <input
+            className="j-input"
+            placeholder="Name (optional)"
+            maxLength={80}
+            value={importName}
+            onChange={(e) => setImportName(e.target.value)}
+          />
+          <input
+            ref={uvttRef}
+            type="file"
+            className="text-sm"
+            aria-label="Universal VTT file"
+          />
+          <button className="j-btn !py-1 text-sm" disabled={busy} onClick={() => void importUvtt()}>
+            {importStep ? UVTT_STEP_LABEL[importStep] : busy ? "Working…" : "Import"}
+          </button>
+          {importNotes.length > 0 && (
+            <ul className="text-xs text-[var(--color-muted)] list-disc pl-5 space-y-0.5" role="status">
+              {importNotes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
