@@ -3,6 +3,7 @@ import { supabase } from "@/lib/db";
 import { PartyNotes } from "./PartyNotes";
 import { useParty } from "./RecapVotes";
 import { FactionTracker } from "./FactionTracker";
+import { LivingNpcs } from "./LivingNpcs";
 import { XpRewards } from "./XpRewards";
 import { CampaignTimeline } from "./CampaignTimeline";
 import { DowntimePanel } from "./DowntimePanel";
@@ -79,6 +80,7 @@ function PartyInspiration({ campaignId, isDm }: HubProps) {
 export const HUB_SECTIONS: Section[] = [
   { id: "notes", label: "📝 Party Notes", render: (p) => <PartyNotes {...p} /> },
   { id: "rewards", label: "✦ Inspiration", render: (p) => <PartyInspiration {...p} /> },
+  { id: "npcs", label: "🗣 NPCs", render: (p) => <LivingNpcs {...p} /> },
   {
     id: "factions",
     label: "⚑ Factions",

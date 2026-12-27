@@ -15,6 +15,7 @@ import { Route as ApiDiscordRouteImport } from './routes/api/discord'
 import { Route as ApiDmAiRouteImport } from './routes/api/dm-ai'
 import { Route as ApiGenerateBackstoryRouteImport } from './routes/api/generate-backstory'
 import { Route as ApiGeneratePortraitRouteImport } from './routes/api/generate-portrait'
+import { Route as ApiNpcChatRouteImport } from './routes/api/npc-chat'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const ApiGeneratePortraitRoute = ApiGeneratePortraitRouteImport.update({
   path: '/api/generate-portrait',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNpcChatRoute = ApiNpcChatRouteImport.update({
+  id: '/api/npc-chat',
+  path: '/api/npc-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
   '/api/generate-portrait': typeof ApiGeneratePortraitRoute
+  '/api/npc-chat': typeof ApiNpcChatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
   '/api/generate-portrait': typeof ApiGeneratePortraitRoute
+  '/api/npc-chat': typeof ApiNpcChatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,6 +79,7 @@ export interface FileRoutesById {
   '/api/dm-ai': typeof ApiDmAiRoute
   '/api/generate-backstory': typeof ApiGenerateBackstoryRoute
   '/api/generate-portrait': typeof ApiGeneratePortraitRoute
+  '/api/npc-chat': typeof ApiNpcChatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/api/dm-ai'
     | '/api/generate-backstory'
     | '/api/generate-portrait'
+    | '/api/npc-chat'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/api/dm-ai'
     | '/api/generate-backstory'
     | '/api/generate-portrait'
+    | '/api/npc-chat'
   id:
     | '__root__'
     | '/'
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/api/dm-ai'
     | '/api/generate-backstory'
     | '/api/generate-portrait'
+    | '/api/npc-chat'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +118,7 @@ export interface RootRouteChildren {
   ApiDmAiRoute: typeof ApiDmAiRoute
   ApiGenerateBackstoryRoute: typeof ApiGenerateBackstoryRoute
   ApiGeneratePortraitRoute: typeof ApiGeneratePortraitRoute
+  ApiNpcChatRoute: typeof ApiNpcChatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGeneratePortraitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/npc-chat': {
+      id: '/api/npc-chat'
+      path: '/api/npc-chat'
+      fullPath: '/api/npc-chat'
+      preLoaderRoute: typeof ApiNpcChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDmAiRoute: ApiDmAiRoute,
   ApiGenerateBackstoryRoute: ApiGenerateBackstoryRoute,
   ApiGeneratePortraitRoute: ApiGeneratePortraitRoute,
+  ApiNpcChatRoute: ApiNpcChatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

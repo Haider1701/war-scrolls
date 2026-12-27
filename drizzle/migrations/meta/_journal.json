@@ -253,6 +253,13 @@
       "when": 1799356800000,
       "tag": "0056_live_table_sounds",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1799443200000,
+      "tag": "0057_living_npcs",
+      "breakpoints": true
     }
   ]
 }
