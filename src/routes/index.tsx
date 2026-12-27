@@ -24,6 +24,7 @@ import { guestDb, guestFiles } from "@/lib/guestDb";
 import { planGuestImport, runGuestImport } from "@/lib/guestImport";
 import { realSupabase } from "@/lib/db";
 import { resetGuestTour } from "@/lib/tour";
+import { pageSeo } from "@/lib/seo";
 
 // The big screens load only when they're needed, so the sign-in page and the
 // first screen of a signed-in account don't wait for every other screen's code.
@@ -58,16 +59,9 @@ const SCREEN_ORDER = ["welcome", "auth", "verify", "password", "select", "create
 const screenRank = (screen: string) => (screen.startsWith("book:") ? "book" : screen);
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Ember Codex — D&D Character Journal" },
-      { name: "description", content: "A handcrafted dark-fantasy journal for your D&D character — track stats, spells, sessions, NPCs and gear." },
-      { property: "og:title", content: "Ember Codex — D&D Character Journal" },
-      { property: "og:description", content: "A dark-fantasy D&D journal for characters, campaigns, maps, combat, spells, and sessions." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  // The home page is the public landing page: it uses the site-wide title,
+  // description, canonical link and share card from src/lib/seo.ts.
+  head: () => pageSeo({ path: "/" }),
   component: Index,
 });
 
