@@ -432,7 +432,7 @@ export function LevelUpButton({ character, onApplied, readOnly }: {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`j-btn !py-1 !px-3 text-xs ${pending ? "lvl-glow" : "j-btn-ghost"}`}
+        className={`j-btn !py-1 !px-3 text-xs whitespace-nowrap shrink-0 ${pending ? "lvl-glow" : "j-btn-ghost"}`}
         title={pending ? "Your DM granted a level up!" : "Level up manually"}
       >
         <ArrowUpIcon aria-hidden="true" className="j-ico" /> Level Up!

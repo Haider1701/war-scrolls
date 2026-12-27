@@ -118,7 +118,16 @@ export function StatsTab({ character, onChange, readOnly }: {
         onClick={readOnly ? rollIt : undefined}
         title={readOnly ? `Roll ${name} (${fmtMod(mod)})` : undefined}
       >
-        <span className={`j-prof-dot ${prof ? "on" : ""}`} onClick={(e) => { e.stopPropagation(); toggleProf(kind, name); }} role={readOnly ? undefined : "button"} />
+        {readOnly ? (
+          <span className={`j-prof-dot ${prof ? "on" : ""}`} role="img" aria-label={prof ? `Proficient in ${name}` : `Not proficient in ${name}`} />
+        ) : (
+          <button type="button" className="-m-2 p-2 rounded-full inline-flex hover:bg-[rgba(255,106,0,0.12)] transition"
+            aria-pressed={prof} aria-label={`Proficient in ${name}${kind === "save" ? " saves" : ""}`}
+            title={prof ? "Proficient: tap to remove" : "Tap to mark as proficient"}
+            onClick={(e) => { e.stopPropagation(); void toggleProf(kind, name); }}>
+            <span aria-hidden="true" className={`j-prof-dot ${prof ? "on" : ""}`} />
+          </button>
+        )}
         <span className="text-[var(--color-flame)] w-10 font-mono">{fmtMod(mod)}</span>
         <span><Glyph g={emoji} /></span>
         <span className="flex-1" title={kind === "skill" ? SKILL_HELP[name] : undefined}>{name}</span>
@@ -199,7 +208,7 @@ export function StatsTab({ character, onChange, readOnly }: {
               <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center justify-center gap-1"><GlyphLabel text={label} /> <HelpTip k={key as HelpKey} /></div>
               <button type="button" className="j-h text-3xl my-1 rounded px-2 hover:bg-[rgba(255,106,0,0.12)] transition"
                 onClick={() => void openRoll({ kind: "skill", label: key.charAt(0).toUpperCase() + key.slice(1), modifier: abilityMod(score) })}
-                aria-label={`Roll a ${label} check (${fmtMod(abilityMod(score))})`} title={`Roll a ${label} check`}>{fmtMod(abilityMod(score))}</button>
+                aria-label={`Roll ${/^[AEIOU]/i.test(label) ? "an" : "a"} ${label} check (${fmtMod(abilityMod(score))})`} title={`Roll ${/^[AEIOU]/i.test(label) ? "an" : "a"} ${label} check`}>{fmtMod(abilityMod(score))}</button>
               {readOnly ? <div className="text-[var(--color-muted)]">{score}</div> :
                 <ScoreInput className="j-num" ariaLabel={`${label} score`} value={score ?? 10} min={SCORE_FLOOR}
                   max={Math.min(SCORE_CEILING, Math.max(scoreCap, score ?? 0))}
@@ -233,10 +242,10 @@ export function StatsTab({ character, onChange, readOnly }: {
                     className={`border-t border-[rgba(255,106,0,0.1)] ${readOnly ? "cursor-pointer hover:bg-[rgba(255,106,0,0.08)] transition" : ""}`}
                     onClick={readOnly ? rollAttack : undefined}
                     title={readOnly ? "Roll attack + damage" : undefined}>
-                    <td className="py-2"><input aria-label="Weapon" className="j-input" value={a.weapon_name} disabled={readOnly} onChange={(e) => updateAttack(a, { weapon_name: e.target.value })} /></td>
-                    <td><input aria-label="Attack bonus" className="j-input text-center" value={a.attack_bonus} disabled={readOnly} onChange={(e) => updateAttack(a, { attack_bonus: e.target.value })} /></td>
-                    <td><input aria-label="Damage dice" className="j-input text-center" value={a.damage_dice} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_dice: e.target.value })} /></td>
-                    <td><input aria-label="Damage type" className="j-input text-center" value={a.damage_type} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_type: e.target.value })} /></td>
+                    <td className="py-2"><input aria-label="Weapon" className="j-input min-w-[8rem]" value={a.weapon_name} disabled={readOnly} onChange={(e) => updateAttack(a, { weapon_name: e.target.value })} /></td>
+                    <td><input aria-label="Attack bonus" className="j-input text-center min-w-[3.5rem]" value={a.attack_bonus} disabled={readOnly} onChange={(e) => updateAttack(a, { attack_bonus: e.target.value })} /></td>
+                    <td><input aria-label="Damage dice" className="j-input text-center min-w-[4.5rem]" value={a.damage_dice} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_dice: e.target.value })} /></td>
+                    <td><input aria-label="Damage type" className="j-input text-center min-w-[7rem]" value={a.damage_type} disabled={readOnly} onChange={(e) => updateAttack(a, { damage_type: e.target.value })} /></td>
                     <td className="text-right">{readOnly ? <span className="text-[var(--color-muted)] text-xs pr-2"><DicesIcon aria-hidden="true" className="j-ico" /></span> : (
                       <span className="inline-flex items-center whitespace-nowrap">
                         <button type="button" className="px-2 rounded hover:bg-[rgba(255,106,0,0.12)] transition" onClick={(e) => { e.stopPropagation(); rollAttack(); }} aria-label={`Roll ${a.weapon_name || "attack"} attack and damage`} title="Roll attack + damage"><DicesIcon aria-hidden="true" className="j-ico" /></button>
