@@ -185,7 +185,7 @@ describe("limits", () => {
 describe("email", () => {
   it("puts the code in the subject and body", () => {
     const m = buildCodeEmail("123456", "recovery");
-    expect(m.subject).toBe("123456 is your Ember Codex code");
+    expect(m.subject).toBe("123456 is your Ember Chronicle code");
     expect(m.text).toContain("123456");
     expect(m.html).toContain("123456");
     expect(m.text).toMatch(/reset your password/);
@@ -194,7 +194,7 @@ describe("email", () => {
   it("reads the settings and calls Brevo", async () => {
     expect(mailConfigFromEnv({})).toBeNull();
     const cfg = mailConfigFromEnv({ BREVO_API_KEY: "k", EMAIL_FROM: "me@x.co" })!;
-    expect(cfg.fromName).toBe("Ember Codex");
+    expect(cfg.fromName).toBe("Ember Chronicle");
     let seen: { url: string; init: RequestInit } | null = null;
     const fakeFetch = (async (url: string, init: RequestInit) => { seen = { url, init }; return new Response("{}", { status: 201 }); }) as unknown as typeof fetch;
     await sendWithBrevo(cfg, "p@a.co", buildCodeEmail("123456", "signup"), fakeFetch);

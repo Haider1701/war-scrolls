@@ -30,7 +30,7 @@ export type SheetData = {
   mainOnly?: boolean;
 };
 
-const APP_NAME = "Ember Codex";
+const APP_NAME = "Ember Chronicle";
 
 function makeStyles(p: PdfPalette, f: PdfFonts) {
   const head = f.heading;

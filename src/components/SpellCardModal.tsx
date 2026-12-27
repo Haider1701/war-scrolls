@@ -6,7 +6,7 @@ import { pdfPalette } from "@/lib/pdf/palette";
 import { FileTextIcon, LayersIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
-const APP_NAME = "Ember Codex";
+const APP_NAME = "Ember Chronicle";
 const lvlLabel = (l: number) => (l === 0 ? "Cantrips" : `Level ${l}`);
 
 export function SpellCardModal({ characterId, spells, onClose }: { characterId: string; spells: Spell[]; onClose: () => void }) {

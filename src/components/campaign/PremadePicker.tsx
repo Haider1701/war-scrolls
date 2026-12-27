@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { PREMADE_CAMPAIGNS } from "@/lib/premadeCampaigns";
 import { PlayIcon } from "lucide-react";
 import { Glyph } from "@/components/ui/Glyph";
@@ -15,6 +16,11 @@ export function PremadePicker({
   step: string | null;
   onStart: (id: string) => void;
 }) {
+  // Which card was pressed, so only that one says "Starting…" and shows progress.
+  const [startingId, setStartingId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!busy) setStartingId(null);
+  }, [busy]);
   return (
     <div className="space-y-2 text-left">
       <div className="text-sm j-h">Ready-to-run campaigns</div>
@@ -38,16 +44,24 @@ export function PremadePicker({
                 type="button"
                 className="j-btn !py-1 !px-3 text-sm mt-1"
                 disabled={busy}
-                onClick={() => onStart(c.id)}
+                onClick={() => {
+                  setStartingId(c.id);
+                  onStart(c.id);
+                }}
                 aria-label={`Start ${c.name}`}
               >
-                {busy ? "Working…" : <><PlayIcon aria-hidden="true" className="j-ico" /> Start this campaign</>}
+                {busy && startingId === c.id ? "Starting…" : <><PlayIcon aria-hidden="true" className="j-ico" /> Start this campaign</>}
               </button>
+              {busy && step && startingId === c.id && (
+                <p role="status" className="text-xs text-[var(--color-flame)]">
+                  {step} Keep this page open, the maps are drawn on your device.
+                </p>
+              )}
             </div>
           </li>
         ))}
       </ul>
-      {busy && step && (
+      {busy && step && !startingId && (
         <p role="status" className="text-xs text-[var(--color-flame)]">
           {step} Keep this page open, the maps are drawn on your device.
         </p>
