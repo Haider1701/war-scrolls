@@ -24,6 +24,32 @@ export type GuestStore = { load(): Tables; save(t: Tables): void; clear(): void 
 
 export const GUEST_DB_KEY = "ember-codex.guest-db";
 
+/**
+ * List columns (Postgres arrays, default '{}') that older guest data saved as
+ * an empty object {}. Screens call .includes/.filter on these and crashed.
+ */
+export const GUEST_LIST_COLUMNS: Record<string, string[]> = {
+  characters: ["status_conditions"],
+  combat_combatants: ["status_conditions"],
+  party_status: ["status_conditions"],
+  battle_tokens: ["conditions"],
+  campaign_rewards: ["character_names", "leveled"],
+  campaign_rolls: ["dice"],
+  campaign_random_tables: ["entries"],
+};
+
+/** Turn a non-list value in a list column back into an empty list, in place. */
+export function repairGuestTables(t: Tables): Tables {
+  for (const [table, cols] of Object.entries(GUEST_LIST_COLUMNS)) {
+    for (const row of t[table] ?? []) {
+      for (const col of cols) {
+        if (col in row && !Array.isArray(row[col])) row[col] = [];
+      }
+    }
+  }
+  return t;
+}
+
 export function localGuestStore(key = GUEST_DB_KEY): GuestStore {
   let cache: Tables | null = null;
   return {
@@ -31,7 +57,7 @@ export function localGuestStore(key = GUEST_DB_KEY): GuestStore {
       if (cache) return cache;
       try {
         const raw = typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
-        cache = raw ? (JSON.parse(raw) as Tables) : {};
+        cache = raw ? repairGuestTables(JSON.parse(raw) as Tables) : {};
       } catch {
         cache = {};
       }
