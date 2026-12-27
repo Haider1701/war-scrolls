@@ -54,6 +54,27 @@ function Kindling() {
   );
 }
 
+/**
+ * What the server sends before the browser knows who's here. Search engines and
+ * link previews only ever see this, so it carries the real welcome page, not just
+ * a spinner. A small script in the page head (BOOT_SCRIPT in __root.tsx) marks
+ * returning visitors (signed in, guest, or past the welcome page) before anything
+ * paints, and for them CSS shows the spinner instead, so they never see the
+ * welcome page flash.
+ */
+function BootScreen(props: { onGuest: () => void; onSignIn: () => void; onSignUp: () => void }) {
+  return (
+    <>
+      <div className="boot-welcome">
+        <WelcomePage {...props} embers={false} />
+      </div>
+      <div className="boot-kindling">
+        <Kindling />
+      </div>
+    </>
+  );
+}
+
 const SCREEN_ORDER = ["welcome", "auth", "verify", "password", "select", "create", "book", "dm"];
 const screenRank = (screen: string) => (screen.startsWith("book:") ? "book" : screen);
 
@@ -279,7 +300,9 @@ function Index() {
     }
   }, [screen]);
 
-  if (!ready) return <Kindling />;
+  if (!ready) {
+    return <BootScreen onGuest={enterGuest} onSignIn={() => openAuth("in")} onSignUp={() => openAuth("up")} />;
+  }
 
   const active = characters.find((c) => c.id === activeId) ?? null;
 
