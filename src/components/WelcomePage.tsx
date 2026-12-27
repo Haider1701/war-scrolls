@@ -127,15 +127,18 @@ export function WelcomePage({
   onGuest,
   onSignIn,
   onSignUp,
+  embers = true,
 }: {
   onGuest: () => void;
   onSignIn: () => void;
   onSignUp: () => void;
+  /** Off for the server-rendered copy: the embers are placed at random, so they'd differ from the browser's. */
+  embers?: boolean;
 }) {
   const [videoOk, setVideoOk] = useState(true);
   return (
     <div className="min-h-screen relative">
-      <Embers />
+      {embers && <Embers />}
       <main className="relative max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <header className="text-center">
           <h1 className="j-h text-4xl sm:text-6xl j-glow-text">Ember Chronicle</h1>

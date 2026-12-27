@@ -76,10 +76,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+/**
+ * Runs before the page paints. Marks a returning visitor (a saved sign-in, guest
+ * mode, the welcome page already seen, or a join/reset/sign-in link) so the
+ * server-rendered welcome page stays hidden for them and the spinner shows
+ * instead. New visitors and search engines see the welcome page. Keep the keys
+ * in step with src/lib/guest.ts.
+ */
+const BOOT_SCRIPT = `(function(){try{var d=document.documentElement,l=location,s=window.localStorage,a=/[?&](join|reset)=/.test(l.search)||/access_token|type=|error_description/.test(l.hash)||s.getItem("ember-codex.guest")==="1"||s.getItem("ember-codex.welcome-seen")==="1";if(!a)for(var i=0;i<s.length;i++){var k=s.key(i)||"";if(k.indexOf("sb-")===0&&k.slice(-11)==="-auth-token"){a=true;break}}if(a)d.setAttribute("data-boot","app")}catch(e){}})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <head><HeadContent /></head>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        <HeadContent />
+      </head>
       <body>{children}<Scripts /></body>
     </html>
   );

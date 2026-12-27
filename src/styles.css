@@ -446,6 +446,12 @@ select.j-input { padding: 0.45rem 0.6rem; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none; } }
 .j-fade { animation: fade-in 0.35s ease-out; }
 
+/* Boot screen (src/routes/index.tsx): new visitors and search engines see the
+   welcome page; returning visitors, marked by BOOT_SCRIPT, see the spinner. */
+.boot-kindling { display: none; }
+html[data-boot="app"] .boot-kindling { display: block; }
+html[data-boot="app"] .boot-welcome { display: none; }
+
 /* Ember-themed spinner */
 @keyframes j-spin { to { transform: rotate(360deg); } }
 .j-spinner {
