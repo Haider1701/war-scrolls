@@ -71,6 +71,12 @@ export function PdfImportPanel({
                   : <ul className="cdx-tags cdx-tags-muted">{report.missing.map((a) => <li key={a}>{a}</li>)}</ul>}
               </div>
             </div>
+            {report.failed.length > 0 && (
+              <div className="mt-3">
+                <div className="cdx-panel-title">Couldn't save (your sheet kept what it had)</div>
+                <ul className="cdx-tags cdx-tags-muted">{report.failed.map((a) => <li key={a}>{a}</li>)}</ul>
+              </div>
+            )}
           </div>
         )}
 

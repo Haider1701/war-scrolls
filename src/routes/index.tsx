@@ -112,6 +112,12 @@ function Index() {
       setImportNote("Your guest characters couldn't move into your account just now. They're still on this device, and we'll try again next time you open the app.");
       return;
     }
+    if (res.failed.length) {
+      // Some parts (skills, spells, …) didn't move. Keep everything on this device so the
+      // next try can bring them; rows already moved are skipped, not copied twice.
+      setImportNote("Your guest characters moved into your account, but some parts of their sheets didn't come along yet. They're still on this device, and we'll try again next time you open the app.");
+      return;
+    }
     guestDb().clear();
     void guestFiles().clear();
     endGuest();
@@ -119,8 +125,7 @@ function Index() {
     setGuest(false);
     if (res.characters) {
       setImportNote(
-        `${res.characters === 1 ? "Your character" : `Your ${res.characters} characters`} from guest mode moved into your account.` +
-          (res.failed.length ? " A few parts didn't come along; check their sheets." : ""),
+        `${res.characters === 1 ? "Your character" : `Your ${res.characters} characters`} from guest mode moved into your account.`,
       );
     }
   }
