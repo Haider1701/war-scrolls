@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import type { Combatant, CombatSession } from "@/lib/combatTypes";
@@ -23,11 +23,17 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
   const [ac, setAc] = useState(13);
   const [initiativeMod, setInitiativeMod] = useState(2);
 
+  // Loads can finish out of order (many changes arrive at once); only the newest one counts.
+  const seqRef = useRef(0);
+  const [actionError, setActionError] = useState("");
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     const { data: sessions } = await db.from("combat_sessions").select("*").eq("campaign_id", campaignId).eq("is_active", true).order("created_at", { ascending: false }).limit(1);
+    if (seq !== seqRef.current) return;
     const active = (sessions?.[0] as CombatSession) ?? null;
     if (!active) { setSession(null); setCombatants([]); setLoaded(true); return; }
     const { data } = await db.from("combat_combatants").select("*").eq("combat_session_id", active.id).order("turn_order");
+    if (seq !== seqRef.current) return;
     setSession(active);
     setCombatants((data ?? []) as Combatant[]);
     setLoaded(true);
@@ -46,21 +52,32 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
   const current = session && combatants.length ? combatants[Math.min(session.current_turn_index, combatants.length - 1)] : null;
 
   async function begin() {
-    await db.from("combat_sessions").update({ is_active: false }).eq("campaign_id", campaignId);
-    await db.from("combat_sessions").insert({ campaign_id: campaignId, name: "New Encounter", is_active: true });
+    setActionError("");
+    // Make the new fight first; only once it exists are the old ones closed, so a failed
+    // save never leaves the table without its encounter.
+    const { data: made, error } = await db.from("combat_sessions").insert({ campaign_id: campaignId, name: "New Encounter", is_active: true }).select("id").single();
+    if (error || !made) { setActionError("Couldn't start the encounter. Try again."); return; }
+    await db.from("combat_sessions").update({ is_active: false }).eq("campaign_id", campaignId).neq("id", made.id);
     load();
   }
 
   async function add(values: Partial<Combatant>) {
     if (!session) return;
-    await db.from("combat_combatants").insert({
+    setActionError("");
+    // Read the last place in line from the database: quick adds in a row would all see
+    // the same list here and share a turn.
+    const { data: last } = await db.from("combat_combatants").select("turn_order").eq("combat_session_id", session.id)
+      .order("turn_order", { ascending: false }).limit(1);
+    const turnOrder = Math.max(combatants.length, ((last?.[0]?.turn_order as number | undefined) ?? -1) + 1);
+    const { error } = await db.from("combat_combatants").insert({
       combat_session_id: session.id, campaign_id: campaignId, name: values.name || "Combatant",
       combatant_type: values.combatant_type || "monster", character_id: values.character_id ?? null,
       player_user_id: values.player_user_id ?? null, hp_current: values.hp_current ?? hp,
       hp_max: values.hp_max ?? hp, ac: values.ac ?? ac, speed: values.speed ?? 30,
       initiative_modifier: values.initiative_modifier ?? initiativeMod, dex_score: values.dex_score ?? 10,
-      initiative_roll: 0, turn_order: combatants.length,
+      initiative_roll: 0, turn_order: turnOrder,
     });
+    if (error) setActionError("Couldn't add that combatant. Try again.");
     load();
   }
 
@@ -101,10 +118,12 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
     const rest = combatants.filter((c) => c.id !== id);
     // Keep the turn on the same creature: shift the pointer back if someone before it was removed.
     let idx = session.current_turn_index;
+    let round = session.round_number;
     if (removedIndex >= 0 && removedIndex < idx) idx -= 1;
-    if (idx >= rest.length) idx = 0;
+    // The one acting was last in line: the turn passes to the top, which starts a new round.
+    if (idx >= rest.length) { idx = 0; if (rest.length > 0 && removedIndex === session.current_turn_index) round += 1; }
     await Promise.all(rest.map((c, i) => c.turn_order === i ? null : db.from("combat_combatants").update({ turn_order: i }).eq("id", c.id)));
-    if (idx !== session.current_turn_index) await db.from("combat_sessions").update({ current_turn_index: idx }).eq("id", session.id);
+    if (idx !== session.current_turn_index || round !== session.round_number) await db.from("combat_sessions").update({ current_turn_index: idx, round_number: round }).eq("id", session.id);
     load();
   }
 
@@ -129,6 +148,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
       <div className="text-5xl mb-3"><SwordsIcon aria-hidden="true" className="j-ico" /></div><h3 className="j-h text-xl">The battlefield is quiet</h3>
       <p className="text-sm text-[var(--color-muted)] mt-2 mb-4">Begin an encounter to assemble initiative.</p>
       <button className="j-btn" onClick={begin}>Start Combat</button>
+      {actionError && <p className="j-affliction text-sm mt-3" role="alert">{actionError}</p>}
     </div>
   );
 
@@ -147,6 +167,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
         Show monster HP and AC to players
         {hpToggleError && <span className="text-[var(--color-blood)]">{hpToggleError}</span>}
       </label>
+      {actionError && <div className="j-affliction text-sm" role="alert">{actionError}</div>}
       {current && <div className="j-turn-banner rounded-lg px-4 py-2 text-center"><b>{current.name}</b> is acting now</div>}
       <div className="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)] gap-4">
         <div className="space-y-2">

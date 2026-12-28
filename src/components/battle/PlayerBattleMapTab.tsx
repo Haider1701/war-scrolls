@@ -62,6 +62,8 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
   }, []);
   const revRef = useRef<number | null>(null);
   const picRef = useRef<string | null>(null);
+  // Loads can finish out of order; only the newest one may change what's shown.
+  const seqRef = useRef(0);
 
   const say = (text: string, bad = false) => {
     setMsg({ text, bad });
@@ -74,7 +76,9 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
       setLoading(false);
       return;
     }
+    const seq = ++seqRef.current;
     const v = await playerView(mapId);
+    if (seq !== seqRef.current) return;
     setLoading(false);
     if (!v) {
       setView(null);
@@ -83,9 +87,13 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
     revRef.current = v.map.rev;
     setView(v);
     setPending({});
-    if (v.map.player_image_path !== picRef.current) {
-      picRef.current = v.map.player_image_path;
-      setImageUrl(await pictureUrl(v.map.player_image_path));
+    const path = v.map.player_image_path;
+    if (path !== picRef.current) {
+      const url = await pictureUrl(path);
+      if (seq !== seqRef.current) return;
+      // Remember the picture only once its link came back, so a failed link is tried again.
+      if (url || !path) picRef.current = path;
+      setImageUrl(url);
     }
   }, [mapId]);
 
