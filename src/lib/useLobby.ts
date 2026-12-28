@@ -18,6 +18,7 @@ import {
 } from "@/lib/chatLobby";
 import {
   MAX_ROOM,
+  iceServersFromEnv,
   micErrorMessage,
   VoiceMesh,
   type Signal,
@@ -57,7 +58,9 @@ export function dbVoiceTransport(
         const id = Number(row.id);
         if (seen.has(id) || id <= baseline) return;
         seen.add(id);
-        if (seen.size > 2000) seen.clear();
+        // Forget only notes far behind the newest one. Clearing everything let the poll,
+        // which looks a little behind the newest note, play old offers and byes again.
+        if (seen.size > 2000) for (const old of seen) if (old < lastId - 500) seen.delete(old);
         lastId = Math.max(lastId, id);
         onSignal({ from: row.from_user, kind: row.kind, payload: row.payload });
       };
@@ -516,9 +519,19 @@ export function useLobbyPresence(campaignId: string, userId: string) {
       meshRef.current = null;
       void db.rpc("chat_presence", { _campaign_id: campaignId, _leave: true });
     };
+    // A page brought back from the browser's back/forward cache was hung up when it was
+    // hidden: show it as out of voice, not "in voice" with no call.
+    const back = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      stateRef.current = { voiceId: null, muted: false, deafened: false };
+      setVoiceId(null);
+      setJoining(false);
+    };
     window.addEventListener("pagehide", bye);
+    window.addEventListener("pageshow", back);
     return () => {
       window.removeEventListener("pagehide", bye);
+      window.removeEventListener("pageshow", back);
       bye();
       stateRef.current = { voiceId: null, muted: false, deafened: false };
       setVoiceId(null);
@@ -549,6 +562,7 @@ export function useLobbyPresence(campaignId: string, userId: string) {
       me: userId,
       transport: dbVoiceTransport(campaignId, channelId, userId),
       onChange: bump,
+      iceServers: iceServersFromEnv(import.meta.env as unknown as Record<string, string | undefined>),
     });
     try {
       await mesh.join();
@@ -592,11 +606,14 @@ export function useLobbyPresence(campaignId: string, userId: string) {
     void beat();
   }
 
+  // Deafening also mutes; un-deafening puts the mic back the way it was before.
+  const mutedBeforeDeafen = useRef(false);
   function toggleDeafen() {
     const m = meshRef.current;
     if (!m) return;
+    if (!m.deafened) mutedBeforeDeafen.current = m.muted;
     m.setDeafened(!m.deafened);
-    if (!m.deafened) m.setMuted(false);
+    if (!m.deafened) m.setMuted(mutedBeforeDeafen.current);
     stateRef.current = { ...stateRef.current, muted: m.muted, deafened: m.deafened };
     void beat();
   }
