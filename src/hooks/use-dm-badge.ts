@@ -16,7 +16,7 @@ export function useDmBadge(userId: string, isDm: boolean): number {
     }
     loadCount();
     const ch = supabase
-      .channel("dm-badge-" + userId)
+      .channel("dm-badge-" + userId + "-" + crypto.randomUUID())
       .on("postgres_changes", { event: "*", schema: "public", table: "gm_notifications", filter: `gm_user_id=eq.${userId}` }, loadCount)
       .subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };

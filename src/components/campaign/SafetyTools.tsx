@@ -37,7 +37,7 @@ function useSafetySignals(campaignId: string) {
   useEffect(() => {
     void load();
     const ch = db
-      .channel(`safety-${campaignId}`)
+      .channel(`safety-${campaignId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {
@@ -163,7 +163,7 @@ export function SafetyTools({ campaignId, isDm }: { campaignId: string; isDm: bo
   useEffect(() => {
     void load();
     const ch = db
-      .channel(`safety-lines-${campaignId}`)
+      .channel(`safety-lines-${campaignId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

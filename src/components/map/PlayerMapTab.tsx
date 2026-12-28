@@ -66,7 +66,7 @@ export function PlayerMapTab({
   useEffect(() => {
     if (!map) return;
     const ch = supabase
-      .channel("player-map-pins-" + map.campaign_id)
+      .channel("player-map-pins-" + map.campaign_id + "-" + crypto.randomUUID())
       .on("postgres_changes", { event: "*", schema: "public", table: "map_pins", filter: `campaign_id=eq.${map.campaign_id}` }, (payload: any) => {
         const id = (payload.new ?? payload.old)?.id;
         if (payload.eventType === "INSERT" && id) {

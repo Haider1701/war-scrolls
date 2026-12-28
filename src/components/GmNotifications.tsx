@@ -61,7 +61,7 @@ export function GmNotifications({ userId }: { userId: string }) {
     if (!isGm) return;
     loadNotifs();
     const ch = supabase
-      .channel("gm-notifs-" + userId)
+      .channel("gm-notifs-" + userId + "-" + crypto.randomUUID())
       .on("postgres_changes", { event: "*", schema: "public", table: "gm_notifications", filter: `gm_user_id=eq.${userId}` }, () => loadNotifs())
       .subscribe();
     return () => { supabase.removeChannel(ch); };

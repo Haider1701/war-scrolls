@@ -319,7 +319,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
       c = window.setTimeout(() => void loadCombat(), 300);
     };
     const ch = supabase
-      .channel(`battle-dm-${mapId}`)
+      .channel(`battle-dm-${mapId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "battle_tokens", filter: `map_id=eq.${mapId}` },

@@ -138,7 +138,7 @@ export function CampaignJournal({ campaignId, userId, isDm }: { campaignId: stri
   }, [campaignId, reloadKey]);
   // New recaps show up without reopening the tab.
   useEffect(() => {
-    const ch = supabase.channel(`campaign-journal-${campaignId}`)
+    const ch = supabase.channel(`campaign-journal-${campaignId}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "campaign_journal_entries", filter: `campaign_id=eq.${campaignId}` }, () => setReloadKey((k) => k + 1))
       .subscribe();
     return () => { supabase.removeChannel(ch); };

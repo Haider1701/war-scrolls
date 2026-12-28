@@ -57,7 +57,7 @@ function WhispersCard({ campaignId, userId, members }: { campaignId: string; use
 
   useEffect(() => {
     loadUnread();
-    const ch = supabase.channel(`whisper-unread-${campaignId}`)
+    const ch = supabase.channel(`whisper-unread-${campaignId}-${crypto.randomUUID()}`)
       .on("postgres_changes" as any, { event: "*", schema: "public", table: "campaign_whispers", filter: `campaign_id=eq.${campaignId}` }, () => loadUnread())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -330,7 +330,7 @@ export function CampaignDateLine({ campaignId }: { campaignId: string }) {
       if (alive && !error && data?.world_calendar) setLabel(formatCalendar(sanitizeCalendar(data.world_calendar)));
     });
     load();
-    const ch = supabase.channel(`campaign-date-${campaignId}`)
+    const ch = supabase.channel(`campaign-date-${campaignId}-${crypto.randomUUID()}`)
       .on("postgres_changes" as any, { event: "UPDATE", schema: "public", table: "campaigns", filter: `id=eq.${campaignId}` }, () => load())
       .subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };

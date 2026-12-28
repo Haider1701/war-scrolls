@@ -94,7 +94,7 @@ export function WorldMapPanel({ campaignId, userId }: { campaignId: string; user
   // Realtime pin sync
   useEffect(() => {
     const ch = supabase
-      .channel("dm-map-pins-" + campaignId)
+      .channel("dm-map-pins-" + campaignId + "-" + crypto.randomUUID())
       .on("postgres_changes", { event: "*", schema: "public", table: "map_pins", filter: `campaign_id=eq.${campaignId}` }, (payload: any) => {
         const id = (payload.new ?? payload.old)?.id;
         if (payload.eventType === "INSERT" && id) markFresh(id);

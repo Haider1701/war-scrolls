@@ -45,7 +45,7 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
   useEffect(() => {
     void load();
     const ch = db
-      .channel(`calendar-${campaignId}`)
+      .channel(`calendar-${campaignId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "campaigns", filter: `id=eq.${campaignId}` },

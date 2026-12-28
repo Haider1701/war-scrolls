@@ -22,7 +22,7 @@ export function useSharedBattleMap(campaignIds: string[]) {
     // A newly shown map arrives over realtime. A map being hidden doesn't, so also check every so often.
     const ch = ids.length
       ? supabase
-          .channel(`battle-find-${ids[0]}`)
+          .channel(`battle-find-${ids[0]}-${crypto.randomUUID()}`)
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "battle_maps" },

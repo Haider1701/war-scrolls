@@ -29,7 +29,7 @@ export function useActivePartyMap(campaignIds: string[]) {
   useEffect(() => {
     if (!key) return;
     const ch = supabase
-      .channel("party-minimap-" + key)
+      .channel("party-minimap-" + key + "-" + crypto.randomUUID())
       .on("postgres_changes", { event: "*", schema: "public", table: "campaign_maps" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };

@@ -37,7 +37,7 @@ export function WhisperThread({ campaignId, userId, otherUserId, otherName }: {
 
   useEffect(() => {
     load();
-    const ch = supabase.channel(`whispers-${campaignId}-${otherUserId}`)
+    const ch = supabase.channel(`whispers-${campaignId}-${otherUserId}-${crypto.randomUUID()}`)
       .on("postgres_changes" as any, { event: "*", schema: "public", table: "campaign_whispers", filter: `campaign_id=eq.${campaignId}` }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };

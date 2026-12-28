@@ -64,7 +64,7 @@ export function CampaignTimeline({
   useEffect(() => {
     void load();
     const ch = db
-      .channel(`timeline-${campaignId}`)
+      .channel(`timeline-${campaignId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {
