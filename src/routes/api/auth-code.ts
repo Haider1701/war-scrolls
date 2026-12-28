@@ -54,6 +54,10 @@ export const Route = createFileRoute("/api/auth-code")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // Only the app's own JSON requests (a plain form post from another site can't send this type).
+        if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) {
+          return json({ error: "Unknown request." }, 415);
+        }
         let body: Record<string, unknown>;
         try {
           body = (await request.json()) as Record<string, unknown>;
@@ -62,9 +66,12 @@ export const Route = createFileRoute("/api/auth-code")({
         }
 
         const mail = mailConfigFromEnv(process.env);
-        const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-        if (body["action"] === "link") return linkVerify(request, secret);
-        if (!mail || !secret || !process.env["SUPABASE_URL"]) return json({ fallback: true }, 503);
+        // Codes are hashed with their own secret when one is set (AUTH_CODE_SECRET), so the
+        // database key isn't reused for it. Without it, the old key keeps working.
+        const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+        const secret = process.env["AUTH_CODE_SECRET"] || serviceKey;
+        if (body["action"] === "link") return linkVerify(request, serviceKey);
+        if (!mail || !serviceKey || !secret || !process.env["SUPABASE_URL"]) return json({ fallback: true }, 503);
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as any;
@@ -143,6 +150,12 @@ export const Route = createFileRoute("/api/auth-code")({
             check(r);
             return r.count ?? 0;
           },
+          async countAllSince(sinceIso) {
+            const r = await codes().select("id", { count: "exact", head: true }).gte("created_at", sinceIso);
+            check(r);
+            return r.count ?? 0;
+          },
+          dailyCap: Number(process.env["AUTH_EMAIL_DAILY_CAP"]) > 0 ? Number(process.env["AUTH_EMAIL_DAILY_CAP"]) : undefined,
           async lastSentAt(email, purpose) {
             const rows = check(await codes().select("created_at").eq("email", email).eq("purpose", purpose)
               .order("created_at", { ascending: false }).limit(1)) as { created_at: string }[] | null;

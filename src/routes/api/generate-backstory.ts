@@ -13,8 +13,25 @@ const SYSTEM_PROMPT =
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
+}
+
+/** A text field from the request, or the fallback when it's missing or not text. */
+function field(body: Record<string, unknown>, key: string, fallback: string, max: number): string {
+  const v = body[key];
+  return (typeof v === "string" && v.trim() ? v.trim() : fallback).slice(0, max);
+}
+
+/** Gives a generation back when the AI never answered. Needs the server key; skipped without it. */
+async function refund(url: string, userId: string) {
+  const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!serviceKey) return;
+  try {
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    // Comes with migration 0059; until it's applied this fails quietly and the try stays used.
+    await (admin as any).rpc("refund_backstory_generation", { _user_id: userId });
+  } catch { /* the count stays used */ }
 }
 
 export const Route = createFileRoute("/api/generate-backstory")({
@@ -26,9 +43,12 @@ export const Route = createFileRoute("/api/generate-backstory")({
           return json({ error: "You must be signed in to generate a backstory." }, 401);
         }
 
+        const url = process.env["SUPABASE_URL"];
+        const anonKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+        if (!url || !anonKey) return json({ error: "AI generation is temporarily unavailable." }, 503);
         const supabase = createClient(
-          process.env["SUPABASE_URL"]!,
-          process.env["SUPABASE_PUBLISHABLE_KEY"]!,
+          url,
+          anonKey,
           {
             auth: { persistSession: false, autoRefreshToken: false },
             global: { headers: { Authorization: auth } },
@@ -65,19 +85,21 @@ export const Route = createFileRoute("/api/generate-backstory")({
           );
         }
 
-        let body: Record<string, string> = {};
+        let body: Record<string, unknown> = {};
         try {
-          body = (await request.json()) as Record<string, string>;
+          const parsed: unknown = await request.json();
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "Malformed request." }, 400);
+          body = parsed as Record<string, unknown>;
         } catch {
           return json({ error: "Malformed request." }, 400);
         }
 
-        const race = (body.race || "mysterious wanderer").slice(0, 120);
-        const klass = (body.class || "adventurer").slice(0, 160);
-        const alignment = (body.alignment || "unaligned").slice(0, 60);
-        const tone = (body.tone || "mysterious and complex").slice(0, 60);
-        const style = (body.style || "narrative prose").slice(0, 60);
-        const extra = (body.extra || "").slice(0, 200);
+        const race = field(body, "race", "mysterious wanderer", 120);
+        const klass = field(body, "class", "adventurer", 160);
+        const alignment = field(body, "alignment", "unaligned", 60);
+        const tone = field(body, "tone", "mysterious and complex", 60);
+        const style = field(body, "style", "narrative prose", 60);
+        const extra = field(body, "extra", "", 200);
 
         const userPrompt =
           `Write a ${tone} backstory in ${style} for a ${race} ${klass} with ${alignment} alignment.` +
@@ -86,6 +108,28 @@ export const Route = createFileRoute("/api/generate-backstory")({
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!apiKey) {
           return json({ error: "AI generation is temporarily unavailable." }, 503);
+        }
+
+        // Count it before calling the AI: the database adds one and refuses once
+        // the limit is reached, so requests sent at the same time can't each get an
+        // AI call. If the AI then fails, the generation is given back.
+        const { data: nextUsed, error: countError } = await (supabase as any).rpc(
+          "consume_backstory_generation",
+        );
+        if (countError) {
+          return json({ error: "Could not record this generation. Try again." }, 503);
+        }
+        if (typeof nextUsed !== "number") {
+          return json(
+            {
+              error:
+                "You've used all free generations. Upgrade to Adventurer plan for unlimited generations.",
+              limitReached: true,
+              used: FREE_LIMIT,
+              limit: FREE_LIMIT,
+            },
+            402,
+          );
         }
 
         let upstream: Response;
@@ -107,10 +151,12 @@ export const Route = createFileRoute("/api/generate-backstory")({
             }),
           });
         } catch {
+          await refund(url, user.id);
           return json({ error: "Could not reach the AI service. Try again." }, 502);
         }
 
         if (!upstream.ok || !upstream.body) {
+          await refund(url, user.id);
           if (upstream.status === 429) {
             return json({ error: "The forge is busy — too many requests. Try again shortly." }, 429);
           }
@@ -123,28 +169,6 @@ export const Route = createFileRoute("/api/generate-backstory")({
           return json({ error: "The AI service returned an error. Please retry." }, 502);
         }
 
-        // Count this as a successful generation. The database adds one and
-        // refuses once the limit is reached, so two requests at once can't
-        // both slip past the check above.
-        const { data: nextUsed, error: countError } = await (supabase as any).rpc(
-          "consume_backstory_generation",
-        );
-        if (countError || typeof nextUsed !== "number") {
-          await upstream.body.cancel().catch(() => {});
-          if (countError) {
-            return json({ error: "Could not record this generation. Try again." }, 503);
-          }
-          return json(
-            {
-              error:
-                "You've used all free generations. Upgrade to Adventurer plan for unlimited generations.",
-              limitReached: true,
-              used: FREE_LIMIT,
-              limit: FREE_LIMIT,
-            },
-            402,
-          );
-        }
 
         const decoder = new TextDecoder();
         const encoder = new TextEncoder();

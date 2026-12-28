@@ -41,7 +41,7 @@ const FAILURE: Record<PortraitFailure, { status: number; error: string }> = {
   no_balance: { status: 402, error: "The app's AI balance has run out, so portraits are paused." },
   unavailable: { status: 503, error: "AI portraits are unavailable right now." },
   network: { status: 502, error: "Could not reach the AI service. Try again." },
-  no_picture: { status: 502, error: "No picture came back. Try again, or change the words in \"Their look\"." },
+  no_picture: { status: 502, error: "No picture came back, and this try still counts. Change the words in \"Their look\" and try again." },
 };
 
 export const Route = createFileRoute("/api/generate-portrait")({
@@ -95,9 +95,13 @@ export const Route = createFileRoute("/api/generate-portrait")({
         if (!outcome.ok) {
           // Shows up in the server logs, so a failure can be traced later.
           console.error("generate-portrait failed:", outcome.reason, outcome.detail);
-          await refund(url, userId);
+          // Give the portrait back only when the AI service itself failed. "No picture" is
+          // usually the AI refusing the words in "Their look", which anyone can cause on
+          // purpose, so refunding it would allow paid AI calls without end.
+          const refunded = outcome.reason !== "no_picture";
+          if (refunded) await refund(url, userId);
           const { status, error } = FAILURE[outcome.reason];
-          return json({ error, used: Math.max(0, used - 1), limit: PORTRAIT_LIMIT }, status);
+          return json({ error, used: refunded ? Math.max(0, used - 1) : used, limit: PORTRAIT_LIMIT }, status);
         }
         const b64 = outcome.b64;
         const mime = imageMimeFromBase64(b64);

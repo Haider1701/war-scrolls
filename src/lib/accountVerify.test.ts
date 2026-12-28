@@ -53,5 +53,8 @@ describe("accountIsVerified (server routes)", () => {
     expect(await accountIsVerified(client(true))).toBe(true);
     expect(await accountIsVerified(client(false))).toBe(false);
     expect(await accountIsVerified(client(null, { code: "PGRST202" }))).toBe(true);
+    // Any other error (network, timeout) no longer opens the paid AI tools.
+    expect(await accountIsVerified(client(null, { message: "Failed to fetch" }))).toBe(false);
+    expect(await accountIsVerified(client(null, { code: "57014", message: "canceling statement due to statement timeout" }))).toBe(false);
   });
 });

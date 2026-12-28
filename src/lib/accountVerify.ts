@@ -41,10 +41,23 @@ export function gateFromCheck(data: unknown, error: unknown): "open" | "verify" 
   return data === false ? "verify" : "open";
 }
 
-/** False only when the database says this account hasn't verified its email (see migration 0022). */
+/** True when the error only says is_verified_account() doesn't exist yet (migration 0022 not applied). */
+export function checkIsMissing(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null | undefined;
+  if (!e) return false;
+  return e.code === "PGRST202" || e.code === "42883" || /is_verified_account.*(does not exist|could not find)|could not find the function/i.test(e.message ?? "");
+}
+
+/**
+ * For the app's server routes: true when the account is verified. Before the database
+ * update (the function is missing) it lets everyone through, as before. Any other error,
+ * like a network failure, counts as not verified, so a hiccup can't open paid AI tools
+ * to unverified accounts.
+ */
 export async function accountIsVerified(client: { rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }> }): Promise<boolean> {
   const { data, error } = await client.rpc("is_verified_account");
-  return gateFromCheck(data, error) === "open";
+  if (error) return checkIsMissing(error);
+  return data !== false;
 }
 
 export const VERIFY_FIRST = "Verify your email first. Sign out and back in to get a code.";
