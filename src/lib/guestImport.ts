@@ -53,7 +53,13 @@ export function planGuestImport(tables: Tables, userId: string): ImportPlan {
     if (!rows.length) continue;
     plan.push({
       table: t,
-      rows: rows.map((r) => clean(r, "user_id" in r ? { user_id: userId } : {})),
+      rows: rows.map((r) =>
+        clean(r, {
+          ...("user_id" in r ? { user_id: userId } : {}),
+          // Campaign quests stay behind with the sample campaign, so the link can't come along.
+          ...(t === "character_quests" && "campaign_quest_id" in r ? { campaign_quest_id: null } : {}),
+        }),
+      ),
     });
   }
   for (const t of USER_TABLES) {

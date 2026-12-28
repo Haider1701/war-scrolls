@@ -14,8 +14,17 @@ export type ImportReport = {
   fieldsFound: number;
   applied: string[];
   missing: string[];
+  /** Found in the PDF but couldn't be saved; the sheet keeps what it had for these. */
+  failed: string[];
   mode: "form" | "text";
 };
+
+/** Biggest PDF we read. Official sheets are well under 5 MB. */
+export const MAX_PDF_BYTES = 15 * 1024 * 1024;
+/** Longest text kept from one PDF field (backstories run long, but not this long). */
+export const MAX_FIELD_CHARS = 5000;
+/** Rows kept per section, so a strange PDF can't flood the sheet. */
+const MAX_ROWS = 120;
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -33,7 +42,7 @@ async function readFormFields(bytes: ArrayBuffer): Promise<Fields> {
     try {
       if (typeof f.getText === "function") {
         const v = f.getText();
-        if (v && String(v).trim()) out[name] = String(v).trim();
+        if (v && String(v).trim()) out[name] = String(v).trim().slice(0, MAX_FIELD_CHARS);
       } else if (typeof f.isChecked === "function") {
         out[name] = f.isChecked() ? "on" : "";
       }
@@ -88,7 +97,7 @@ function fieldsFromText(text: string): Fields {
   const f: Fields = {};
   const grab = (re: RegExp, key: string) => {
     const m = text.match(re);
-    if (m?.[1]) f[norm(key)] = m[1].trim();
+    if (m?.[1]) f[norm(key)] = m[1].trim().slice(0, MAX_FIELD_CHARS);
   };
   grab(/character\s*name[:\s]+([A-Z][\w'’\- ]{2,40})/i, "CharacterName");
   grab(/class\s*(?:&|and)?\s*level[:\s]+([\w' \-\/]{3,40})/i, "ClassLevel");
@@ -110,6 +119,9 @@ function fieldsFromText(text: string): Fields {
  * Existing rows for the character are replaced for the sections found.
  */
 export async function importCharacterPdf(file: File, character: Character): Promise<ImportReport> {
+  if (file.size > MAX_PDF_BYTES) {
+    throw new Error(`That PDF is too big to read (the limit is ${Math.round(MAX_PDF_BYTES / 1024 / 1024)} MB).`);
+  }
   const bytes = await file.arrayBuffer();
   let fields = await readFormFields(bytes);
   let mode: ImportReport["mode"] = "form";
@@ -120,10 +132,47 @@ export async function importCharacterPdf(file: File, character: Character): Prom
 
   const applied: string[] = [];
   const missing: string[] = [];
-  const track = (label: string, ok: boolean) => { (ok ? applied : missing).push(label); };
+  const failed: string[] = [];
+  /** Found in the PDF or not. Found sections are listed once their write is known. */
+  const found = new Set<string>();
+  const track = (label: string, ok: boolean) => { if (ok) found.add(label); else missing.push(label); };
+  /** A section's write finished: applied when it worked, failed when it didn't. */
+  const wrote = (label: string, ok: boolean) => { (ok ? applied : failed).push(label); found.delete(label); };
 
   const id = character.id;
   const f = fields;
+
+  /** Updates the character's one row in a table, or makes it. True when it saved. */
+  async function saveOne(table: string, values: Record<string, unknown>): Promise<boolean> {
+    const ex = await db.from(table).select("id").eq("character_id", id).maybeSingle();
+    if (ex.error) return false;
+    const r = ex.data
+      ? await db.from(table).update(values).eq("character_id", id)
+      : await db.from(table).insert({ character_id: id, ...values });
+    return !r.error;
+  }
+
+  /**
+   * Replaces a section's rows: the new rows go in first, and the old ones are removed
+   * only once that worked. If anything fails the sheet keeps its old rows.
+   */
+  async function replaceRows(table: string, rows: Record<string, unknown>[]): Promise<boolean> {
+    const old = await db.from(table).select("id").eq("character_id", id);
+    if (old.error) return false;
+    const ins = await db.from(table).insert(rows.slice(0, MAX_ROWS)).select("id");
+    if (ins.error) return false;
+    const oldIds = ((old.data ?? []) as { id: string }[]).map((r) => r.id);
+    if (oldIds.length) {
+      const del = await db.from(table).delete().in("id", oldIds);
+      if (del.error) {
+        // Put things back as they were rather than leave the section doubled.
+        const newIds = ((ins.data ?? []) as { id: string }[]).map((r) => r.id);
+        if (newIds.length) await db.from(table).delete().in("id", newIds);
+        return false;
+      }
+    }
+    return true;
+  }
 
   // ---- Cover / identity ----
   const name = pick(f, "CharacterName", "CharacterName 2");
@@ -171,7 +220,14 @@ export async function importCharacterPdf(file: File, character: Character): Prom
   if (dsSucc) charPatch.death_save_successes = dsSucc;
   if (dsFail) charPatch.death_save_failures = dsFail;
 
-  if (Object.keys(charPatch).length) await db.from("characters").update(charPatch).eq("id", id);
+  if (Object.keys(charPatch).length) {
+    const { error } = await db.from("characters").update(charPatch).eq("id", id);
+    if (error) {
+      // None of the cover fields saved: list each one that was found as failed.
+      for (const label of [...found]) wrote(label, false);
+    }
+  }
+  for (const label of [...found]) wrote(label, true);
 
   // ---- Ability scores ----
   const abilityMap: Record<string, string> = {
@@ -190,9 +246,7 @@ export async function importCharacterPdf(file: File, character: Character): Prom
     // Same limits as the sheet and the database: players stop at 20 below level 20.
     const cap = character.character_type === "npc" || level >= 20 ? SCORE_CEILING : PLAYER_SCORE_CAP;
     Object.assign(scores, limitScores(scores, cap));
-    const existing = (await db.from("ability_scores").select("id").eq("character_id", id).maybeSingle()).data;
-    if (existing) await db.from("ability_scores").update(scores).eq("character_id", id);
-    else await db.from("ability_scores").insert({ character_id: id, ...scores });
+    wrote("Ability scores", await saveOne("ability_scores", scores));
   }
 
   // ---- Saves & skills ----
@@ -203,23 +257,28 @@ export async function importCharacterPdf(file: File, character: Character): Prom
     Performance: ["Performance"], Persuasion: ["Persuasion"], Religion: ["Religion"],
     "Sleight of Hand": ["SleightofHand"], Stealth: ["Stealth "], Survival: ["Survival"],
   };
+  // The official sheet's proficiency dots: saves, then skills in SKILL_LIST order.
+  const saveBoxes = ["Check Box 11", "Check Box 18", "Check Box 19", "Check Box 20", "Check Box 21", "Check Box 22"];
+  const skillBoxes = Array.from({ length: 18 }, (_, i) => `Check Box ${23 + i}`);
+  const prof = (charPatch.proficiency_bonus as number) || profBonusForLevel(level);
   const rows: any[] = [];
   let anySkill = false;
-  for (const s of SAVE_LIST) {
+  SAVE_LIST.forEach((s, i) => {
     const raw = pick(f, `ST ${s.name}`);
     if (raw) anySkill = true;
-    rows.push({ character_id: id, name: s.name, kind: "save", modifier: num(raw, 0), proficient: /^\+/.test(raw) && num(raw, 0) > 0 });
-  }
-  for (const s of SKILL_LIST) {
+    const modifier = num(raw, 0);
+    rows.push({ character_id: id, name: s.name, kind: "save", modifier,
+      proficient: isProficient(f, saveBoxes[i], modifier, scores[s.ability], anyScore, prof) });
+  });
+  SKILL_LIST.forEach((s, i) => {
     const raw = pick(f, ...(skillFieldNames[s.name] ?? [s.name]));
     if (raw) anySkill = true;
-    rows.push({ character_id: id, name: s.name, kind: "skill", modifier: num(raw, 0), proficient: false });
-  }
+    const modifier = num(raw, 0);
+    rows.push({ character_id: id, name: s.name, kind: "skill", modifier,
+      proficient: isProficient(f, skillBoxes[i], modifier, scores[s.ability], anyScore, prof) });
+  });
   track("Saving throws & skills", anySkill);
-  if (anySkill) {
-    await db.from("skills").delete().eq("character_id", id);
-    await db.from("skills").insert(rows);
-  }
+  if (anySkill) wrote("Saving throws & skills", await replaceRows("skills", rows));
 
   // ---- Attacks ----
   const attacks: any[] = [];
@@ -239,19 +298,14 @@ export async function importCharacterPdf(file: File, character: Character): Prom
     });
   }
   track("Weapons & attacks", attacks.length > 0);
-  if (attacks.length) {
-    await db.from("attacks").delete().eq("character_id", id);
-    await db.from("attacks").insert(attacks);
-  }
+  if (attacks.length) wrote("Weapons & attacks", await replaceRows("attacks", attacks));
 
   // ---- Currency ----
   const coin = { cp: num(pick(f, "CP")), sp: num(pick(f, "SP")), ep: num(pick(f, "EP")), gp: num(pick(f, "GP")), pp: num(pick(f, "PP")) };
   const anyCoin = Object.values(coin).some((v) => v > 0);
   track("Coin purse", anyCoin);
   if (anyCoin) {
-    const existing = (await db.from("currency").select("id").eq("character_id", id).maybeSingle()).data;
-    if (existing) await db.from("currency").update(coin).eq("character_id", id);
-    else await db.from("currency").insert({ character_id: id, ...coin });
+    wrote("Coin purse", await saveOne("currency", coin));
   }
 
   // ---- Equipment ----
@@ -263,14 +317,13 @@ export async function importCharacterPdf(file: File, character: Character): Prom
     .slice(0, 60);
   track("Equipment", equipLines.length > 0);
   if (equipLines.length) {
-    await db.from("equipment").delete().eq("character_id", id);
-    await db.from("equipment").insert(
+    wrote("Equipment", await replaceRows("equipment",
       equipLines.map((line) => {
         const m = line.match(/^(?:(\d+)\s*x?\s*)?(.+?)(?:\s*x\s*(\d+))?$/i);
-        const qty = parseInt(m?.[1] ?? m?.[3] ?? "1", 10) || 1;
-        return { character_id: id, name: (m?.[2] ?? line).trim(), quantity: qty, emoji_icon: "" };
+        const qty = Math.min(parseInt(m?.[1] ?? m?.[3] ?? "1", 10) || 1, 9999);
+        return { character_id: id, name: (m?.[2] ?? line).trim().slice(0, 120), quantity: qty, emoji_icon: "" };
       }),
-    );
+    ));
   }
 
   // ---- Traits ----
@@ -283,9 +336,7 @@ export async function importCharacterPdf(file: File, character: Character): Prom
   const anyTrait = Object.values(traits).some(Boolean);
   track("Personality, ideals, bonds & flaws", anyTrait);
   if (anyTrait) {
-    const existing = (await db.from("traits").select("id").eq("character_id", id).maybeSingle()).data;
-    if (existing) await db.from("traits").update(traits).eq("character_id", id);
-    else await db.from("traits").insert({ character_id: id, ...traits });
+    wrote("Personality, ideals, bonds & flaws", await saveOne("traits", traits));
   }
 
   // ---- Spells ----
@@ -304,23 +355,31 @@ export async function importCharacterPdf(file: File, character: Character): Prom
     });
   }
   track("Spell list", spellRows.length > 0);
-  if (spellRows.length) {
-    await db.from("spells").delete().eq("character_id", id);
-    await db.from("spells").insert(spellRows);
-  }
+  if (spellRows.length) wrote("Spell list", await replaceRows("spells", spellRows));
 
   const spellAbility = pick(f, "Spellcasting Ability 2", "SpellcastingAbility 2", "Spellcasting Class 2");
   const dc = num(pick(f, "SpellSaveDC  2", "SpellSaveDC 2", "SpellSaveDC"), 0);
   const atk = num(pick(f, "SpellAtkBonus 2", "SpellAtkBonus"), 0);
   if (spellAbility || dc || atk) {
     const meta = { spellcasting_ability: spellAbility, spell_save_dc: dc, spell_attack_bonus: atk };
-    const existing = (await db.from("spell_meta").select("id").eq("character_id", id).maybeSingle()).data;
-    if (existing) await db.from("spell_meta").update(meta).eq("character_id", id);
-    else await db.from("spell_meta").insert({ character_id: id, ...meta });
-    applied.push("Spellcasting stats");
+    wrote("Spellcasting stats", await saveOne("spell_meta", meta));
   } else {
     missing.push("Spellcasting stats");
   }
 
-  return { fieldsFound: Object.keys(f).length, applied, missing, mode };
+  return { fieldsFound: Object.keys(f).length, applied, missing, failed, mode };
+}
+
+/**
+ * Whether a save or skill is proficient. The sheet's own dot wins when the PDF has it;
+ * otherwise a modifier at least ability modifier + proficiency bonus means proficient.
+ * (A "+" sign alone says nothing: a +3 Dexterity save is just a good Dexterity.)
+ */
+export function isProficient(
+  f: Fields, box: string | undefined, modifier: number, score: number | undefined, haveScores: boolean, prof: number,
+): boolean {
+  if (box && norm(box) in f) return f[norm(box)] === "on";
+  if (!haveScores || score === undefined) return false;
+  const abilityMod = Math.floor((score - 10) / 2);
+  return prof > 0 && modifier - abilityMod >= prof;
 }
