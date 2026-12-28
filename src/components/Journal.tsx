@@ -246,7 +246,15 @@ export function Journal({
   useEffect(() => {
     const ch = supabase.channel(`journal-char-${character.id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "characters", filter: `id=eq.${character.id}` }, (p: any) => {
-        setCharacter((c) => ({ ...c, pending_level_up: p.new.pending_level_up, level_up_approved_by_dm: p.new.level_up_approved_by_dm }));
+        // Copy every play field the DM can change from the party screen or rewards, so the
+        // open sheet (and a level-up from it) starts from the newest numbers. Text fields
+        // stay as they are, so a change being typed here isn't overwritten.
+        const n = p.new ?? {};
+        const keys = ["pending_level_up", "level_up_approved_by_dm", "hp_current", "hp_max", "temp_hp", "status_conditions",
+          "concentration_spell", "death_save_successes", "death_save_failures", "hit_dice_used", "experience_points",
+          "inspiration", "exhaustion_level", "condition_timers", "features", "class_level", "class_level_2"];
+        const patch = Object.fromEntries(keys.filter((k) => k in n).map((k) => [k, n[k]]));
+        setCharacter((c) => ({ ...c, ...patch }));
       }).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [character.id]);
