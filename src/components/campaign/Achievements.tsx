@@ -43,7 +43,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
   useEffect(() => {
     void load();
     const ch = db
-      .channel(`badges-${campaignId}`)
+      .channel(`badges-${campaignId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

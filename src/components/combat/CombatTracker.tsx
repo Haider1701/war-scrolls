@@ -35,7 +35,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    const ch = supabase.channel(`combat-dm-${campaignId}`)
+    const ch = supabase.channel(`combat-dm-${campaignId}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "combat_sessions", filter: `campaign_id=eq.${campaignId}` }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "combat_combatants", filter: `campaign_id=eq.${campaignId}` }, load)
       .subscribe();

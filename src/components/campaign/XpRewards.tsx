@@ -77,7 +77,7 @@ export function XpRewards({
   useEffect(() => {
     void load();
     const ch = db
-      .channel(`rewards-${campaignId}`)
+      .channel(`rewards-${campaignId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

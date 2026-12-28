@@ -105,7 +105,7 @@ export function PlayerBattleMapTab({ userId, campaignIds }: Props) {
       t = window.setTimeout(() => void refresh(), 250);
     };
     const ch = supabase
-      .channel(`battle-player-${mapId}`)
+      .channel(`battle-player-${mapId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "battle_maps", filter: `id=eq.${mapId}` },

@@ -272,7 +272,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
 
   useEffect(() => {
     const ch = supabase
-      .channel("dm-dash-members-" + userId)
+      .channel("dm-dash-members-" + userId + "-" + crypto.randomUUID())
       .on("postgres_changes", { event: "*", schema: "public", table: "campaign_members" }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "campaigns", filter: `dm_user_id=eq.${userId}` }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "campaign_co_dms", filter: `user_id=eq.${userId}` }, () => load())

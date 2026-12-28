@@ -39,7 +39,7 @@ export function PlayerJournalPanel({ campaignIds, userId }: { campaignIds: strin
   // New recaps from the DM appear without reopening the tab.
   useEffect(() => {
     if (!campaignIds.length) return;
-    const ch = supabase.channel(`player-journal-${key}`)
+    const ch = supabase.channel(`player-journal-${key}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "campaign_journal_entries" }, (payload: any) => {
         const row = payload.new ?? payload.old;
         if (!row?.campaign_id || campaignIds.includes(row.campaign_id)) void load();

@@ -440,6 +440,9 @@ export function useLobbyPresence(campaignId: string, userId: string) {
   const [error, setError] = useState<string | null>(null);
   const [, bump] = useReducer((x: number) => x + 1, 0);
   const meshRef = useRef<VoiceMesh | null>(null);
+  // Each join gets a number. Leaving, closing or switching campaign moves the number on,
+  // so a join still waiting on the mic prompt knows to hang up when the prompt is answered.
+  const joinGenRef = useRef(0);
   const typingRef = useRef<{ key: string | null; sent: number }>({ key: null, sent: 0 });
   const stateRef = useRef({ voiceId, muted: false, deafened: false });
   // Before the lobby's database update is in, stay quiet instead of asking every few seconds.
@@ -508,6 +511,7 @@ export function useLobbyPresence(campaignId: string, userId: string) {
   // Leaving the page or the campaign: hang up and show as away.
   useEffect(() => {
     const bye = () => {
+      joinGenRef.current++;
       void meshRef.current?.leave();
       meshRef.current = null;
       void db.rpc("chat_presence", { _campaign_id: campaignId, _leave: true });
@@ -518,6 +522,7 @@ export function useLobbyPresence(campaignId: string, userId: string) {
       bye();
       stateRef.current = { voiceId: null, muted: false, deafened: false };
       setVoiceId(null);
+      setJoining(false);
     };
   }, [campaignId]);
 
@@ -537,8 +542,9 @@ export function useLobbyPresence(campaignId: string, userId: string) {
       setError(`This voice room is full (${MAX_ROOM} people). Try another room.`);
       return;
     }
-    setJoining(true);
     if (meshRef.current) await leaveVoice();
+    setJoining(true);
+    const gen = ++joinGenRef.current;
     const mesh = new VoiceMesh({
       me: userId,
       transport: dbVoiceTransport(campaignId, channelId, userId),
@@ -547,8 +553,15 @@ export function useLobbyPresence(campaignId: string, userId: string) {
     try {
       await mesh.join();
     } catch (e) {
+      if (gen !== joinGenRef.current) return; // left while the mic prompt was up
       setJoining(false);
       setError(micErrorMessage(e));
+      return;
+    }
+    if (gen !== joinGenRef.current) {
+      // The player left, closed the page or switched campaign while the mic prompt was
+      // up: hang up straight away so the mic isn't live with nobody watching.
+      await mesh.leave();
       return;
     }
     meshRef.current = mesh;
@@ -560,6 +573,8 @@ export function useLobbyPresence(campaignId: string, userId: string) {
   }
 
   async function leaveVoice() {
+    joinGenRef.current++;
+    setJoining(false);
     const mesh = meshRef.current;
     meshRef.current = null;
     stateRef.current = { voiceId: null, muted: false, deafened: false };

@@ -61,7 +61,7 @@ export function DmRollRequestCard({ campaignId }: { campaignId: string }) {
   useEffect(() => {
     void load();
     const ch = db
-      .channel(`roll-answers-${campaignId}`)
+      .channel(`roll-answers-${campaignId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

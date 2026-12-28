@@ -24,19 +24,36 @@ const CATCH_UP_MS = 4000;
 /** Broadcast topic that tells the table "the DM's board changed, read it again". */
 const pingTopic = (campaignId: string) => `table-sounds-ping-${campaignId}`;
 
-// The DM's device keeps one ping channel per campaign.
-const pingChannels = new Map<string, any>();
+/**
+ * Tells the table the DM's board changed. A broadcast has to use the same topic as the
+ * players' listeners, and the client hands back the same channel object for a topic it
+ * already has. So the DM's device never keeps a second subscribed channel on that topic
+ * (that broke its own listener, and the listener's clean-up then killed the sender):
+ * if this device is listening already, the ping goes out on that channel; otherwise a
+ * throwaway channel sends it over HTTP and is removed again.
+ */
 function pingTable(campaignId: string) {
-  let ch = pingChannels.get(campaignId);
-  if (!ch) {
-    ch = supabase.channel(pingTopic(campaignId)).subscribe();
-    pingChannels.set(campaignId, ch);
-  }
+  const topic = pingTopic(campaignId);
+  const client = supabase as any;
+  const existing = (client.getChannels?.() ?? []).find((c: any) => c?.topic === `realtime:${topic}`);
   // The ping carries nothing: players read the row themselves, through row security,
   // so a ping from anyone else can only make them read it once more.
-  void Promise.resolve(ch.send({ type: "broadcast", event: "changed", payload: {} })).catch(
-    () => {},
-  );
+  if (existing) {
+    void Promise.resolve(existing.send({ type: "broadcast", event: "changed", payload: {} })).catch(() => {});
+    return;
+  }
+  const ch = client.channel(topic);
+  const sent = typeof ch.httpSend === "function"
+    ? ch.httpSend("changed", {})
+    : ch.send({ type: "broadcast", event: "changed", payload: {} });
+  void Promise.resolve(sent)
+    .catch(() => {})
+    .finally(() => {
+      // A listener may have picked this channel up and subscribed while the ping was in
+      // flight; then it's theirs now and stays.
+      if (ch.state && ch.state !== "closed") return;
+      void Promise.resolve(client.removeChannel(ch)).catch(() => {});
+    });
 }
 
 /** Writes the DM's board for the table (row security lets only the DM team write). */

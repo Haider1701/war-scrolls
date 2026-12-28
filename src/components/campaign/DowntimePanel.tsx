@@ -59,7 +59,7 @@ export function DowntimePanel({
   useEffect(() => {
     void load();
     const ch = db
-      .channel(`downtime-${campaignId}`)
+      .channel(`downtime-${campaignId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

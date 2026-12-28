@@ -114,7 +114,7 @@ export function PlayerQuestPanel({ campaignIds, characterId, readOnly }: { campa
   useEffect(() => {
     if (!campaignIds.length) return;
     const key = crypto.randomUUID();
-    const channel = supabase.channel(`quests-player-${key}`)
+    const channel = supabase.channel(`quests-player-${key}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "quests" }, () => void load())
       .on("postgres_changes", { event: "*", schema: "public", table: "quest_objectives" }, () => void load())
       .subscribe();

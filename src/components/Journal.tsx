@@ -220,7 +220,7 @@ export function Journal({
         if (alive) setHasMap((data ?? []).length > 0);
       };
       await check();
-      channel = supabase.channel(`journal-map-${character.id}`).on("postgres_changes", { event: "*", schema: "public", table: "campaign_maps" }, check).subscribe();
+      channel = supabase.channel(`journal-map-${character.id}-${crypto.randomUUID()}`).on("postgres_changes", { event: "*", schema: "public", table: "campaign_maps" }, check).subscribe();
     })();
     return () => { alive = false; if (channel) supabase.removeChannel(channel); };
   }, [userId, character.id]);
@@ -237,14 +237,14 @@ export function Journal({
         if (alive) setHasCombat((data ?? []).length > 0);
       };
       await check();
-      channel = supabase.channel(`journal-combat-${character.id}`).on("postgres_changes", { event: "*", schema: "public", table: "combat_sessions" }, check).subscribe();
+      channel = supabase.channel(`journal-combat-${character.id}-${crypto.randomUUID()}`).on("postgres_changes", { event: "*", schema: "public", table: "combat_sessions" }, check).subscribe();
     })();
     return () => { alive = false; if (channel) supabase.removeChannel(channel); };
   }, [userId, character.id]);
 
   // Live: DM granting/revoking a level up
   useEffect(() => {
-    const ch = supabase.channel(`journal-char-${character.id}`)
+    const ch = supabase.channel(`journal-char-${character.id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "characters", filter: `id=eq.${character.id}` }, (p: any) => {
         setCharacter((c) => ({ ...c, pending_level_up: p.new.pending_level_up, level_up_approved_by_dm: p.new.level_up_approved_by_dm }));
       }).subscribe();
