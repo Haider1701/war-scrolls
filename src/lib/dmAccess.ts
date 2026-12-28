@@ -8,8 +8,15 @@ export const DM_CHANGED_EVENT = "ember:dm-changed";
 
 const JOIN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+/** A random number in [0, 1) from the browser's secure random source. */
+function secureRandom(): number {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return buf[0] / 0x1_0000_0000;
+}
+
 /** 6-character join code without look-alike letters (no 0/O/1/I). */
-export function makeJoinCode(random: () => number = Math.random): string {
+export function makeJoinCode(random: () => number = secureRandom): string {
   let out = "";
   for (let i = 0; i < 6; i++) out += JOIN_ALPHABET[Math.floor(random() * JOIN_ALPHABET.length)];
   return out;

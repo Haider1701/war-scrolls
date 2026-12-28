@@ -154,12 +154,12 @@ export function CampaignsPanel({
       setJoinError(String(error.message).includes("duplicate") ? "You already joined this campaign." : error.message);
       return;
     }
+    // A wrong code comes back as no membership (the database counts wrong codes).
+    if (!membershipId) { setJoinError("No campaign with that code."); return; }
     const preview = joinPreview;
     setJoinCode(""); setJoinPreview(null);
     await refresh();
-    if (membershipId) {
-      setSharePrompt({ membershipId: String(membershipId), campaignName: preview.name, dmName: preview.dmName });
-    }
+    setSharePrompt({ membershipId: String(membershipId), campaignName: preview.name, dmName: preview.dmName });
   }
 
   async function setMembershipCharacter(id: string, characterId: string | null) {
