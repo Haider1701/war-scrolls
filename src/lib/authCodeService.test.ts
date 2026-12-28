@@ -36,9 +36,17 @@ function fakeWorld(nextCodes: number[] = [123456]) {
     },
     async latestCode(email, purpose) {
       const list = rows.filter((r) => r.email === email && r.purpose === purpose);
-      return list[list.length - 1] ?? null;
+      const last = list[list.length - 1];
+      // A copy, like a real database read: it goes stale while other requests run.
+      return last ? { ...last } : null;
     },
-    async setAttempts(id, attempts) { rows.find((r) => r.id === id)!.attempts = attempts; },
+    async claimAttempt(id) {
+      // One step, like the database's compare-and-set update.
+      const r = rows.find((x) => x.id === id);
+      if (!r || r.consumed_at || r.attempts >= 5) return null;
+      r.attempts += 1;
+      return r.attempts;
+    },
     async consumeCodes(email, purpose) {
       rows.filter((r) => r.email === email && r.purpose === purpose && !r.consumed_at).forEach((r) => { r.consumed_at = new Date(clock).toISOString(); });
     },
@@ -87,6 +95,33 @@ describe("sign-up", () => {
     expect(w.marked).toEqual(["u1"]);
     // The same code can't be used twice.
     expect((await w.svc.verify("new@player.com", "signup", "654321", undefined)).status).toBe(400);
+  });
+  it("a second sign-up can't change the password of an unverified account", async () => {
+    const w = fakeWorld([111222, 333444]);
+    await w.svc.signup("victim@a.co", "victim1", "1.1.1.1");
+    w.tick(61_000);
+    // Someone else signs up with the same email and their own password.
+    expect((await w.svc.signup("victim@a.co", "attacker1", "2.2.2.2")).status).toBe(200);
+    expect(w.users[0].password).toBe("victim1");
+    // The owner of the inbox enters the newest code; their password stands.
+    expect((await w.svc.verify("victim@a.co", "signup", "333444", "victim1")).status).toBe(200);
+    expect(w.users[0].password).toBe("victim1");
+    expect(w.users[0].confirmed).toBe(true);
+  });
+  it("the inbox owner's verify sets the password they typed at their latest sign-up", async () => {
+    const w = fakeWorld([111222, 333444]);
+    await w.svc.signup("hero@a.co", "first11", null);
+    w.tick(61_000);
+    await w.svc.signup("hero@a.co", "second2", null);
+    expect(w.users[0].password).toBe("first11");
+    expect((await w.svc.verify("hero@a.co", "signup", "333444", "second2")).status).toBe(200);
+    expect(w.users[0].password).toBe("second2");
+  });
+  it("a rate-limited sign-up creates no account", async () => {
+    const w = fakeWorld();
+    for (let i = 0; i < 20; i++) expect((await w.svc.signup(`p${i}@a.co`, "secret1", "9.9.9.9")).status).toBe(200);
+    expect((await w.svc.signup("late@a.co", "secret1", "9.9.9.9")).status).toBe(429);
+    expect(w.users.find((u) => u.email === "late@a.co")).toBeUndefined();
   });
   it("refuses an email that already has a verified account", async () => {
     const w = fakeWorld();
@@ -171,6 +206,17 @@ describe("limits", () => {
     for (let i = 0; i < 4; i++) expect((await w.svc.verify("hero@a.co", "recovery", "000000", "newpass1")).body["error"]).toMatch(/wrong/);
     expect((await w.svc.verify("hero@a.co", "recovery", "000000", "newpass1")).body["error"]).toMatch(/Too many wrong tries/);
     expect((await w.svc.verify("hero@a.co", "recovery", "424242", "newpass1")).status).toBe(400);
+    expect(w.users[0].password).toBe("old");
+  });
+  it("holds the 5-try limit against parallel guesses", async () => {
+    const w = fakeWorld([424242]);
+    w.users.push({ id: "x", email: "hero@a.co", password: "old", confirmed: true });
+    await w.svc.send("hero@a.co", "recovery", null);
+    // 50 guesses at once, the right one among them near the end.
+    const guesses = Array.from({ length: 50 }, (_, i) => (i === 40 ? "424242" : String(100000 + i)));
+    const results = await Promise.all(guesses.map((g) => w.svc.verify("hero@a.co", "recovery", g, "attacker1")));
+    expect(results.filter((r) => r.status === 200)).toHaveLength(0);
+    expect(w.rows[0].attempts).toBe(5);
     expect(w.users[0].password).toBe("old");
   });
   it("expires codes after 10 minutes", async () => {
