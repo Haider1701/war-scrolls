@@ -157,7 +157,7 @@ export function AuthScreen({ initialMode = "in", onBack, fromGuest = false }: {
     }
     setLoading(true);
     const addr = email.trim();
-    const res = await codeApi({ action: "verify", email: addr, purpose: reset ? "recovery" : "signup", code, ...(reset ? { password: newPw } : {}) });
+    const res = await codeApi({ action: "verify", email: addr, purpose: reset ? "recovery" : "signup", code, ...(reset ? { password: newPw } : password ? { password } : {}) });
     if (res === "fallback" || res.status !== 200) {
       setLoading(false);
       setErr(res === "fallback" ? "Couldn't check that code. Try again in a moment." : (res.data.error ?? "Couldn't check that code. Try again in a moment."));

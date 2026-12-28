@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createAuthCodeService, type AuthCodeDeps, type CodeRow, type Purpose } from "@/lib/authCodeService";
+import { createAuthCodeService, MAX_ATTEMPTS, type AuthCodeDeps, type CodeRow, type Purpose } from "@/lib/authCodeService";
 import { buildCodeEmail, mailConfigFromEnv, sendWithBrevo } from "@/lib/authCodeEmail";
 import { decodeJwtPayload, sessionProvesEmail } from "@/lib/accountVerify";
 
@@ -97,6 +97,13 @@ export const Route = createFileRoute("/api/auth-code")({
               ...(attrs.password ? { password: attrs.password } : {}),
               ...(attrs.confirm ? { email_confirm: true } : {}),
             });
+            // Setting the password it already has is fine: just confirm the email.
+            if (error && attrs.password && /same|different/i.test(error.message ?? "")) {
+              if (!attrs.confirm) return;
+              const again = await supabaseAdmin.auth.admin.updateUserById(id, { email_confirm: true });
+              if (again.error) throw again.error;
+              return;
+            }
             if (error) throw error;
           },
           async markVerified(id) {
@@ -114,8 +121,19 @@ export const Route = createFileRoute("/api/auth-code")({
               .order("created_at", { ascending: false }).limit(1)) as CodeRow[] | null;
             return rows?.[0] ?? null;
           },
-          async setAttempts(id, attempts) {
-            check(await codes().update({ attempts }).eq("id", id));
+          async claimAttempt(id) {
+            // Compare-and-set: the update only lands if nobody else changed the count
+            // since we read it (Postgres re-checks the WHERE under the row lock), so
+            // parallel guesses each use up their own try.
+            for (let i = 0; i < 20; i++) {
+              const rows = check(await codes().select("attempts, consumed_at").eq("id", id).limit(1)) as { attempts: number; consumed_at: string | null }[] | null;
+              const cur = rows?.[0];
+              if (!cur || cur.consumed_at || cur.attempts >= MAX_ATTEMPTS) return null;
+              const done = check(await codes().update({ attempts: cur.attempts + 1 })
+                .eq("id", id).eq("attempts", cur.attempts).is("consumed_at", null).select("id")) as { id: string }[] | null;
+              if (done && done.length > 0) return cur.attempts + 1;
+            }
+            return null; // too much contention on one code: treat it as used up
           },
           async consumeCodes(email, purpose) {
             check(await codes().update({ consumed_at: new Date().toISOString() }).eq("email", email).eq("purpose", purpose).is("consumed_at", null));

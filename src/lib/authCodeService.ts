@@ -31,7 +31,12 @@ export interface AuthCodeDeps {
   markVerified(id: string): Promise<void>;
   insertCode(row: { email: string; purpose: Purpose; code_hash: string; expires_at: string; ip: string | null }): Promise<void>;
   latestCode(email: string, purpose: Purpose): Promise<CodeRow | null>;
-  setAttempts(id: string, attempts: number): Promise<void>;
+  /**
+   * Uses up one try on a code, atomically: two requests at the same time can't both
+   * see the same count. Returns the tries used after this one, or null when the code
+   * already had MAX_ATTEMPTS tries (or is gone).
+   */
+  claimAttempt(id: string): Promise<number | null>;
   consumeCodes(email: string, purpose: Purpose): Promise<void>;
   countSince(field: "email" | "ip", value: string, sinceIso: string): Promise<number>;
   lastSentAt(email: string, purpose: Purpose): Promise<string | null>;
@@ -81,8 +86,8 @@ const fail = (status: number, error: string, extra: Record<string, unknown> = {}
 const WRONG_CODE = "That code is wrong or has expired. Check the newest email, or send a new code.";
 
 export function createAuthCodeService(deps: AuthCodeDeps) {
-  /** Checks the limits, then makes, stores and emails a new code. */
-  async function issue(email: string, purpose: Purpose, ip: string | null): Promise<Result> {
+  /** The send limits for an address and network. Returns a failure when one is hit. */
+  async function limitHit(email: string, purpose: Purpose, ip: string | null): Promise<Result | null> {
     const now = deps.now();
     const last = await deps.lastSentAt(email, purpose);
     if (last) {
@@ -96,6 +101,14 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     if (ip && (await deps.countSince("ip", ip, hourAgo)) >= MAX_PER_IP_HOUR) {
       return fail(429, "Too many codes were sent from this network. Try again in an hour.", { retryAfter: 3600 });
     }
+    return null;
+  }
+
+  /** Checks the limits, then makes, stores and emails a new code. */
+  async function issue(email: string, purpose: Purpose, ip: string | null): Promise<Result> {
+    const limited = await limitHit(email, purpose, ip);
+    if (limited) return limited;
+    const now = deps.now();
     const code = makeCode(deps.randomInt);
     await deps.insertCode({
       email, purpose, ip,
@@ -113,9 +126,13 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     if (!validPassword(password)) return fail(400, "Password must be 6 to 72 characters.");
     const user = await deps.findUser(email);
     if (user?.confirmed) return fail(409, "An account with that email already exists. Try signing in.");
-    // An unverified account can't be used yet, so the newest sign-up sets its password.
-    if (user) await deps.updateUser(user.id, { password });
-    else await deps.createUser(email, password);
+    // Limits come first, so a blocked request changes nothing.
+    const limited = await limitHit(email, "signup", ip);
+    if (limited) return limited;
+    // A sign-up never changes the password of an account that already exists, even an
+    // unverified one: anyone could type that email. The new password is set only when
+    // the code from the inbox comes back with it (see verify).
+    if (!user) await deps.createUser(email, password);
     return issue(email, "signup", ip);
   }
 
@@ -138,16 +155,22 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     const code = typeof rawCode === "string" ? rawCode.replace(/\D/g, "") : "";
     if (code.length !== 6) return fail(400, "Enter the 6-digit code from the email.");
     if (purpose === "recovery" && !validPassword(password)) return fail(400, "Password must be 6 to 72 characters.");
+    // Sign-up may send the password typed at sign-up; it is set once the code checks out.
+    if (purpose === "signup" && password !== undefined && password !== null && !validPassword(password)) {
+      return fail(400, "Password must be 6 to 72 characters.");
+    }
 
     const row = await deps.latestCode(email, purpose);
     if (!row || row.consumed_at || Date.parse(row.expires_at) <= deps.now() || row.attempts >= MAX_ATTEMPTS) {
       return fail(400, WRONG_CODE);
     }
+    // Every check uses up a try before the code is compared, atomically, so parallel
+    // guesses can't all slip in under the limit.
+    const used = await deps.claimAttempt(row.id);
+    if (used === null) return fail(400, "Too many wrong tries. Send a new code.");
     const expected = await hashCode(deps.secret, email, purpose, code);
     if (!sameHash(expected, row.code_hash)) {
-      const attempts = row.attempts + 1;
-      await deps.setAttempts(row.id, attempts);
-      return attempts >= MAX_ATTEMPTS
+      return used >= MAX_ATTEMPTS
         ? fail(400, "Too many wrong tries. Send a new code.")
         : fail(400, WRONG_CODE);
     }
@@ -155,7 +178,12 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     if (!user) return fail(400, WRONG_CODE);
     await deps.consumeCodes(email, purpose);
     // A reset code also proves the player owns the email, so it verifies it too.
-    if (purpose === "signup") await deps.updateUser(user.id, { confirm: true });
+    if (purpose === "signup") {
+      // The newest password typed at sign-up wins, but only for an account that isn't
+      // verified yet, and only now that the inbox has proved who is asking.
+      const setPw = !user.confirmed && validPassword(password) ? { password } : {};
+      await deps.updateUser(user.id, { ...setPw, confirm: true });
+    }
     else await deps.updateUser(user.id, { password: password as string, confirm: !user.confirmed || undefined });
     // Either code proves the player owns the email.
     if (!user.confirmed) await deps.markVerified(user.id);
