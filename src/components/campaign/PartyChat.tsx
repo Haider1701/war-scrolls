@@ -10,8 +10,8 @@ import {
 } from "@/lib/partyChat";
 import { BeerIcon, EyeOffIcon, MailIcon, MessageSquareIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
-import { ChatMessageBody, EmojiButton, GifButton } from "@/components/chat/ChatMedia";
-import { gifMessage, insertAt, messagePreview, type ChatGif } from "@/lib/chatMedia";
+import { AttachButton, ChatMessageBody, EmojiButton, GifButton, removeChatFile } from "@/components/chat/ChatMedia";
+import { insertAt, messagePreview } from "@/lib/chatMedia";
 
 const db = supabase as any;
 const PAGE = 200;
@@ -145,12 +145,6 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
     requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(next.cursor, next.cursor); });
   }
 
-  async function sendGif(gif: ChatGif) {
-    const body = gifMessage(gif);
-    if (!body) { toast("That GIF couldn't be sent."); return; }
-    await post(body);
-  }
-
   /** Sends one message to the open conversation; true when it was saved. */
   async function post(body: string): Promise<boolean> {
     if (sending) return false;
@@ -169,6 +163,7 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
     const table = open === PARTY ? "campaign_chat_messages" : "campaign_whispers";
     const { error } = await db.from(table).delete().eq("id", m.id);
     if (error) { toast(friendlyError(error, "delete that message")); return; }
+    void removeChatFile(m.body);
     if (open === PARTY) setParty((cur) => cur.filter((x) => x.id !== m.id));
     else setWhispers((cur) => cur.filter((x) => x.id !== m.id));
   }
@@ -249,8 +244,10 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
           </div>
           <form className="flex gap-2 mt-3 items-end" onSubmit={send}>
             <div className="chat-tools">
+              <AttachButton campaignId={campaignId} userId={userId} recipientId={open === PARTY ? null : open}
+                onSend={post} onError={toast} disabled={sending} />
               <EmojiButton onPick={addEmoji} disabled={sending} />
-              <GifButton onPick={sendGif} disabled={sending} />
+              <GifButton onSend={post} disabled={sending} />
             </div>
             <label className="sr-only" htmlFor={`chat-${campaignId}`}>{open === PARTY ? "Message the party" : `Secret message to ${chatName(other, people)}`}</label>
             <textarea ref={inputRef} id={`chat-${campaignId}`} className="j-input flex-1 min-h-[48px]" rows={2} maxLength={MAX_MESSAGE}

@@ -6,7 +6,7 @@ import { giphyRequestUrl, toGifResults } from "@/lib/gifSearch";
 function json(body: unknown, status = 200) { return Response.json(body, { status, headers: { "cache-control": "no-store" } }); }
 
 /**
- * GIF search for chat. The GIPHY key (secret GIPHY_API_KEY) stays on this
+ * GIF and sticker search for chat (?type=stickers for stickers). The GIPHY key (secret GIPHY_API_KEY) stays on this
  * server and never reaches anyone's browser. Signed-in, verified accounts only.
  * With no key set it answers { configured: false } so the chat can say GIFs
  * aren't set up yet instead of breaking.
@@ -41,8 +41,9 @@ export const Route = createFileRoute("/api/gifs")({
         const params = new URL(request.url).searchParams;
         const q = params.get("q") ?? "";
         const offset = Number.parseInt(params.get("offset") ?? "0", 10) || 0;
+        const kind = params.get("type") === "stickers" ? "stickers" : "gifs";
         try {
-          const res = await fetch(giphyRequestUrl(apiKey, q, offset), { headers: { accept: "application/json" } });
+          const res = await fetch(giphyRequestUrl(apiKey, q, offset, 24, kind), { headers: { accept: "application/json" } });
           if (res.status === 401 || res.status === 403) return json({ configured: false, gifs: [], error: "The GIPHY key was not accepted." });
           if (res.status === 429) return json({ error: "Too many GIF searches right now. Try again in a minute." }, 429);
           if (!res.ok) return json({ error: "GIPHY didn't answer. Try again." }, 502);

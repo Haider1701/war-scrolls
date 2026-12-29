@@ -6,11 +6,13 @@ export type GifResult = { id: string; title: string; preview: string; url: strin
 
 type GiphyImage = { url?: unknown; width?: unknown; height?: unknown };
 
-export function giphyRequestUrl(apiKey: string, query: string, offset: number, limit = 24): string {
+export type GiphyKind = "gifs" | "stickers";
+
+export function giphyRequestUrl(apiKey: string, query: string, offset: number, limit = 24, kind: GiphyKind = "gifs"): string {
   const q = query.trim().slice(0, 50);
   const params = new URLSearchParams({ api_key: apiKey, limit: String(limit), offset: String(Math.max(0, Math.min(offset, 4900))), rating: "pg-13" });
   if (q) params.set("q", q);
-  return `https://api.giphy.com/v1/gifs/${q ? "search" : "trending"}?${params.toString()}`;
+  return `https://api.giphy.com/v1/${kind}/${q ? "search" : "trending"}?${params.toString()}`;
 }
 
 export function toGifResults(payload: unknown): GifResult[] {

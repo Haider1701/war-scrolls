@@ -26,8 +26,8 @@ import {
 } from "@/lib/useLobby";
 import { MAX_ROOM } from "@/lib/voiceMesh";
 import * as accountStorage from "@/lib/accountStorage";
-import { ChatMessageBody, EmojiButton, GifButton } from "@/components/chat/ChatMedia";
-import { gifMessage, insertAt, messagePreview, parseGif, type ChatGif } from "@/lib/chatMedia";
+import { AttachButton, ChatMessageBody, EmojiButton, GifButton, removeChatFile } from "@/components/chat/ChatMedia";
+import { insertAt, isMediaMessage, messagePreview } from "@/lib/chatMedia";
 import { CrownIcon, LockIcon, LockOpenIcon, MailIcon, MegaphoneIcon, MenuIcon, MicIcon, PencilIcon, SmileIcon, Trash2Icon, TriangleAlertIcon, Volume2Icon, VolumeIcon, VolumeXIcon, XIcon } from "lucide-react";
 
 const MAX_BODY = 2000;
@@ -216,6 +216,7 @@ export function ChatLobbyView({
         ) : (
           <ChannelView
             key={active}
+            campaignId={campaignId}
             data={data}
             presence={presence}
             channelKey={active}
@@ -599,6 +600,7 @@ function VoiceBar({
 }
 
 function ChannelView({
+  campaignId,
   data,
   presence,
   channelKey,
@@ -607,6 +609,7 @@ function ChannelView({
   isDm,
   seenAt,
 }: {
+  campaignId: string;
   data: LobbyData;
   presence: LobbyPresenceState;
   channelKey: string;
@@ -666,15 +669,6 @@ function ChannelView({
     });
   }
 
-  async function sendGif(gif: ChatGif) {
-    const body = gifMessage(gif);
-    if (!body) {
-      toast("That GIF couldn't be sent.");
-      return;
-    }
-    await post(body);
-  }
-
   /** Sends one message to this channel (as a reply when one is picked); true when saved. */
   async function post(body: string): Promise<boolean> {
     if (sending || locked) return false;
@@ -700,8 +694,10 @@ function ChannelView({
   }
 
   async function remove(id: string) {
+    const body = msgById.get(id)?.body;
     const err = await data.remove(id);
     if (err) toast(err);
+    else if (body) void removeChatFile(body);
     setConfirmDel(null);
   }
 
@@ -922,7 +918,7 @@ function ChannelView({
                               ↩
                             </button>
                           )}
-                          {mine && !parseGif(m.body) &&
+                          {mine && !isMediaMessage(m.body) &&
                             Date.now() - new Date(m.created_at).getTime() < 24 * 3600_000 && (
                               <button
                                 type="button"
@@ -976,8 +972,9 @@ function ChannelView({
           )}
           <div className="lb-composer-row">
             <div className="chat-tools">
+              <AttachButton campaignId={campaignId} userId={userId} onSend={post} onError={toast} disabled={sending} />
               <EmojiButton onPick={addEmoji} disabled={sending} />
-              <GifButton onPick={sendGif} disabled={sending} />
+              <GifButton onSend={post} disabled={sending} />
             </div>
             <label className="sr-only" htmlFor={`lb-in-${channelKey}`}>
               Message #{label}
