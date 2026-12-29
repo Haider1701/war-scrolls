@@ -267,6 +267,13 @@
       "when": 1799529600000,
       "tag": "0058_party_status_lockdown",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1799616000000,
+      "tag": "0059_permission_fixes",
+      "breakpoints": true
     }
   ]
 }
