@@ -63,7 +63,7 @@ export function CalendarEvents({ campaignId, isDm }: { campaignId: string; isDm:
 
   if (missing)
     return (
-      <p className="j-card text-sm italic text-[var(--color-muted)]">
+      <p className="text-sm italic text-[var(--color-muted)]">
         Calendar events appear once the database update is applied.
       </p>
     );

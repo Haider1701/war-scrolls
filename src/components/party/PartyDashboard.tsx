@@ -125,7 +125,7 @@ export function PartyDashboard({ campaignId, userId, isDm, onGrantLevelUp, onVie
       </div>
 
       {rows.length === 0 ? (
-        <div className="j-card italic text-center text-[var(--color-muted)] py-8">No adventurers have joined with a character yet.</div>
+        <div className="j-empty">No adventurers have joined with a character yet.</div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((r) => (

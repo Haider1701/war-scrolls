@@ -134,7 +134,7 @@ export function CampaignTimeline({
 
   if (missing)
     return (
-      <p className="j-card text-sm italic text-[var(--color-muted)]">
+      <p className="text-sm italic text-[var(--color-muted)]">
         The timeline appears once the database update is applied.
       </p>
     );

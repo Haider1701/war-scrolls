@@ -89,7 +89,7 @@ export function DmHomebrewPanel({ campaignId, userId }: { campaignId: string; us
     setNotice(aErr ? friendlyError(aErr, "add it to the fight") : `Added ${e.name} ${same + 1} to the initiative tracker. Roll initiative there.`);
   }
 
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><div className="text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
@@ -98,7 +98,7 @@ export function DmHomebrewPanel({ campaignId, userId }: { campaignId: string; us
     </div>
     {(error || notice) && <div className={error ? "j-affliction text-sm" : "j-card !py-2 text-sm"} role={error ? "alert" : "status"}>{error || notice}</div>}
     <div className="flex flex-wrap items-center gap-2"><KindFilter kind={kind} setKind={setKind} entries={entries}/><input className="j-input !w-auto flex-1 min-w-[10rem] !py-1" aria-label="Search homebrew" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)}/></div>
-    {shown.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">{entries.length ? "Nothing matches." : "Nothing made yet. Start with an item, a spell or a monster."}</div> :
+    {shown.length === 0 ? <div className="j-empty">{entries.length ? "Nothing matches." : "Nothing made yet. Start with an item, a spell or a monster."}</div> :
       <ul className="space-y-2">{shown.map((e) => <li key={e.id} className="j-card !py-2">
         <div className="flex flex-wrap items-center gap-2">
           <button className="flex-1 min-w-[10rem] text-left" onClick={() => setOpenId(openId === e.id ? null : e.id)} aria-expanded={openId === e.id}>
@@ -205,12 +205,12 @@ export function PlayerHomebrewPanel({ campaignIds, characterId }: { campaignIds:
     if (err) setNotice(friendlyError(err, "add the spell"));
     else { setNotice(`Added ${e.name} to your spells.`); setAdded((a) => [...a, e.id]); }
   }
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><div className="j-card text-sm text-[var(--color-muted)]">Your DM's homebrew isn't switched on yet.</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><div className="text-sm text-[var(--color-muted)]">Your DM's homebrew isn't switched on yet.</div></section>;
   return <section className="space-y-4">
     <div><h3 className="j-h text-xl"><FlaskConicalIcon aria-hidden="true" className="j-ico" /> Homebrew</h3><p className="text-xs text-[var(--color-muted)]">Items, spells and creatures your DM made for this world.</p></div>
     {(error || notice) && <div className={error ? "j-affliction text-sm" : "j-card !py-2 text-sm"} role={error ? "alert" : "status"}>{error || notice}</div>}
     <KindFilter kind={kind} setKind={setKind} entries={entries}/>
-    {shown.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">Your DM hasn't shared any homebrew yet.</div> :
+    {shown.length === 0 ? <div className="j-empty">Your DM hasn't shared any homebrew yet.</div> :
       <ul className="space-y-2">{shown.map((e) => <li key={e.id} className="j-card !py-2">
         <div className="flex flex-wrap items-center gap-2">
           <button className="flex-1 min-w-[10rem] text-left" onClick={() => setOpenId(openId === e.id ? null : e.id)} aria-expanded={openId === e.id}>

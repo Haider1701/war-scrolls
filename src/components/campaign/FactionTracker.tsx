@@ -93,7 +93,7 @@ export function FactionTracker({ campaignId, isDm }: { campaignId: string; isDm:
 
   if (missing)
     return (
-      <div className="j-card text-sm italic text-[var(--color-muted)]">
+      <div className="text-sm italic text-[var(--color-muted)]">
         Factions appear once the app's database update is applied.
       </div>
     );
@@ -133,7 +133,7 @@ export function FactionTracker({ campaignId, isDm }: { campaignId: string; isDm:
         </p>
       )}
       {factions.length === 0 && (
-        <div className="j-card py-6 text-center text-sm italic text-[var(--color-muted)]">
+        <div className="j-empty">
           {isDm ? "No factions yet." : "Your DM hasn't shared any factions yet."}
         </div>
       )}

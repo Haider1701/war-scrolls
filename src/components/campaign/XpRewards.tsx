@@ -95,7 +95,7 @@ export function XpRewards({
   }, [campaignId, load]);
 
   if (missing)
-    return <p className="j-card text-sm italic text-[var(--color-muted)]">{NEEDS_UPDATE}</p>;
+    return <p className="text-sm italic text-[var(--color-muted)]">{NEEDS_UPDATE}</p>;
 
   const chosen = party.filter((m) => picked[m.character_id]);
   const each =

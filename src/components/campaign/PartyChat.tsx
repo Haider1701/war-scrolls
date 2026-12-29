@@ -151,7 +151,7 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
   }
 
   if (state === "loading") return <div className="py-8 text-center text-[var(--color-muted)]">Opening the chat…</div>;
-  if (state === "off") return <div className="j-card text-sm italic text-[var(--color-muted)]">Party chat: {NOT_SET_UP}</div>;
+  if (state === "off") return <div className="text-sm italic text-[var(--color-muted)]">Party chat: {NOT_SET_UP}</div>;
   if (state === "error") {
     return (
       <div className="j-card space-y-2 text-sm">
@@ -294,7 +294,7 @@ export function PlayerChatTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  if (!current) return <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">Join a campaign to chat with your party.</div>;
+  if (!current) return <div className="j-empty">Join a campaign to chat with your party.</div>;
   return (
     <div className="space-y-3">
       {campaignIds.length > 1 && (

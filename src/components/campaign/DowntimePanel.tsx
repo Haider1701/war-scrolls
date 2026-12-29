@@ -78,7 +78,7 @@ export function DowntimePanel({
 
   if (missing)
     return (
-      <p className="j-card text-sm italic text-[var(--color-muted)]">
+      <p className="text-sm italic text-[var(--color-muted)]">
         Downtime appears once the database update is applied.
       </p>
     );

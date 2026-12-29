@@ -167,7 +167,7 @@ export function RulesLookup({ initialQuery = "" }: { initialQuery?: string }) {
           </p>
         </div>
       ) : hits.length === 0 && !loading ? (
-        <div className="j-card text-center text-sm italic text-[var(--color-muted)] py-6">
+        <div className="j-empty">
           Nothing found for "{query}". Try a shorter word.
         </div>
       ) : (

@@ -35,14 +35,14 @@ export function CompanionsTab({ characterId, readOnly }: { characterId: string; 
     if (e) setError(friendlyError(e, "remove that")); else void load();
   }
 
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><PawPrintIcon aria-hidden="true" className="j-ico" /> Companions</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><PawPrintIcon aria-hidden="true" className="j-ico" /> Companions</h3><div className="text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><PawPrintIcon aria-hidden="true" className="j-ico" /> Companions & Mounts</h3><p className="text-xs text-[var(--color-muted)]">Your horse, familiar, pet or hireling, with their own hit points. Your DM sees them when you share your sheet.</p></div>
       {!readOnly && <button className="j-btn" onClick={() => setAdding(true)}><PlusIcon aria-hidden="true" className="j-ico" /> Add</button>}
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
-    {rows.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">No companions yet. Add a horse, a familiar or a loyal hound.</div> :
+    {rows.length === 0 ? <div className="j-empty">No companions yet. Add a horse, a familiar or a loyal hound.</div> :
       <div className="grid gap-3 sm:grid-cols-2">{rows.map((c) => <article key={c.id} className={`j-card space-y-2 ${c.is_active ? "" : "opacity-60"}`}>
         <div className="flex items-start gap-2">
           <div className="text-3xl leading-none" aria-hidden>{c.emoji || <PawPrintIcon aria-hidden="true" className="j-ico" />}</div>

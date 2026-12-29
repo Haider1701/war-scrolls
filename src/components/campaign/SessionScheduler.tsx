@@ -79,13 +79,13 @@ export function SessionScheduler({ campaignId, userId, isDm, myName, campaignNam
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><CalendarDaysIcon aria-hidden="true" className="j-ico" /> {campaignName ? `${campaignName}: ` : ""}Next Session</h3><p className="text-xs text-[var(--color-muted)]">{isDm ? "Suggest a few times. Everyone answers, then you pick one." : "Tell your group which times work for you. Times show in your own time zone."}</p></div>
       {isDm && !notReady && <button className="j-btn" onClick={() => setCreating(true)}><PlusIcon aria-hidden="true" className="j-ico" /> Suggest times</button>}
     </div>
-    {notReady && <div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div>}
+    {notReady && <div className="text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div>}
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
     {nextSession?.chosen_at && <div className="j-card flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><div className="text-[10px] uppercase text-[var(--color-muted)]">Next session</div><div className="j-h text-lg j-glow-text">{formatSessionTime(nextSession.chosen_at)}</div><div className="text-xs text-[var(--color-muted)]">{nextSession.title}</div></div>
       <a className="j-btn j-btn-ghost !py-1 text-xs" href={calendarLink(`${campaignName ?? "D&D"}: ${nextSession.title}`, nextSession.chosen_at)} target="_blank" rel="noreferrer"><CalendarIcon aria-hidden="true" className="j-ico" /> Add to Google Calendar</a>
     </div>}
-    {loaded && !notReady && polls.length === 0 && <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">{isDm ? "No date polls yet. Suggest a few times to get started." : "No date poll yet. Your DM will suggest some times."}</div>}
+    {loaded && !notReady && polls.length === 0 && <div className="j-empty">{isDm ? "No date polls yet. Suggest a few times to get started." : "No date poll yet. Your DM will suggest some times."}</div>}
     {polls.map((poll) => <PollCard key={poll.id} poll={poll} votes={votes.filter((v) => v.poll_id === poll.id)} userId={userId} isDm={isDm} onAnswer={answer} onPick={pick} onRemove={remove} />)}
     {creating && <NewPollDialog campaignId={campaignId} onClose={() => setCreating(false)} onCreated={(pollId) => { setCreating(false); void load(); toast("Times sent to your group"); if (pollId) notifyDiscord(campaignId, "poll", pollId, toast); }} />}
   </section>;

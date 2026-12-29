@@ -90,7 +90,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
   const value = useMemo(() => lootValue(items), [items]);
   const shown = items.filter((i) => filter === "all" || (filter === "stash" ? !i.holder_character_id : !!i.holder_character_id));
 
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><CoinsIcon aria-hidden="true" className="j-ico" /> Party Loot</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><CoinsIcon aria-hidden="true" className="j-ico" /> Party Loot</h3><div className="text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
@@ -104,7 +104,7 @@ export function PartyLootPanel({ campaignId, userId, isDm, campaignName }: { cam
       {(["all", "stash", "held"] as const).map((f) => <button key={f} className={`j-btn !py-1 !px-3 ${filter === f ? "" : "j-btn-ghost"}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f === "all" ? `All (${items.length})` : f === "stash" ? "In the stash" : "Handed out"}</button>)}
       <span className="ml-auto text-[var(--color-muted)]">Items worth {value.total} gp · stash {value.stash} gp</span>
     </div>
-    {shown.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">{items.length ? "Nothing here." : "No loot yet. Add the treasure you find."}</div> :
+    {shown.length === 0 ? <div className="j-empty">{items.length ? "Nothing here." : "No loot yet. Add the treasure you find."}</div> :
       <ul className="space-y-2">{shown.map((item) => <li key={item.id} className="j-card !py-2 flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[10rem]">
           <div className="font-semibold break-words">{item.name} <span className="text-[var(--color-muted)] font-normal">×{item.quantity}</span></div>

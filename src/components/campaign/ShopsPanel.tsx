@@ -67,14 +67,14 @@ export function DmShopsPanel({ campaignId }: { campaignId: string }) {
     if (e) setError(friendlyError(e, "delete the shop")); else void reload();
   }
 
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><ShoppingCartIcon aria-hidden="true" className="j-ico" /> Shops</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><ShoppingCartIcon aria-hidden="true" className="j-ico" /> Shops</h3><div className="text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0"><h3 className="j-h text-xl"><ShoppingCartIcon aria-hidden="true" className="j-ico" /> Shops & Merchants</h3><p className="text-xs text-[var(--color-muted)]">Stock a shop and open it. Players buy with their own character's coins, and it goes straight into their inventory.</p></div>
       <button className="j-btn" onClick={() => setEditing("new")}><PlusIcon aria-hidden="true" className="j-ico" /> New shop</button>
     </div>
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
-    {shops.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">No shops yet. Make one from a ready-made list in one tap.</div> :
+    {shops.length === 0 ? <div className="j-empty">No shops yet. Make one from a ready-made list in one tap.</div> :
       shops.map((shop) => <DmShopCard key={shop.id} shop={shop} items={items.filter((i) => i.shop_id === shop.id)} onToggle={() => void toggleOpen(shop)} onEdit={() => setEditing(shop)} onDelete={() => void removeShop(shop)} onChanged={reload} onError={setError} />)}
     {sales.length > 0 && <details className="j-card"><summary className="cursor-pointer j-h text-sm"><ReceiptIcon aria-hidden="true" className="j-ico" /> What players bought and sold ({sales.length})</summary>
       <ul className="mt-2 space-y-1 text-xs">{sales.map((s) => <li key={s.id}><span className="text-[var(--color-muted)]">{new Date(s.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span> · <b>{s.character_name}</b> {s.kind === "buy" ? "bought" : "sold"} {s.item_name} ×{s.quantity} for {formatPrice(Number(s.total_cp))}</li>)}</ul>
@@ -207,12 +207,12 @@ export function PlayerShopsPanel({ campaignIds, characterId, readOnly }: { campa
     void loadMine(); void reload();
   }
 
-  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><ShoppingCartIcon aria-hidden="true" className="j-ico" /> Shops</h3><div className="j-card text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
+  if (notReady) return <section className="space-y-3"><h3 className="j-h text-xl"><ShoppingCartIcon aria-hidden="true" className="j-ico" /> Shops</h3><div className="text-sm text-[var(--color-muted)]">{NOT_SET_UP}</div></section>;
   return <section className="space-y-4">
     <div><h3 className="j-h text-xl"><ShoppingCartIcon aria-hidden="true" className="j-ico" /> Shops</h3><p className="text-xs text-[var(--color-muted)]">Shops your DM has opened. You pay from your own coins: <b className="j-glow-text">{coins ? formatCoins(coins) : "…"}</b></p></div>
     {msg && <div className="j-card text-sm" role="status"><CircleCheckIcon aria-hidden="true" className="j-ico" /> {msg}</div>}
     {error && <div className="j-affliction text-sm" role="alert">{error}</div>}
-    {open.length === 0 ? <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">No shops are open right now.</div> :
+    {open.length === 0 ? <div className="j-empty">No shops are open right now.</div> :
       open.map((shop) => <PlayerShopCard key={shop.id} shop={shop} campaignName={campaignIds.length > 1 ? names[shop.campaign_id] : undefined} items={items.filter((i) => i.shop_id === shop.id)} wallet={wallet} gear={gear} busy={busy} readOnly={!!readOnly} onBuy={buy} onSell={sell} />)}
   </section>;
 }
