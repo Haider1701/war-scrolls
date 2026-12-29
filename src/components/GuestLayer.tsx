@@ -45,32 +45,34 @@ export function GuestLayer({
   return (
     <>
       <div
-        className="relative z-[70] flex flex-wrap min-[360px]:flex-nowrap sm:flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-3 gap-y-1 px-2 sm:px-3 py-1.5 text-sm border-b border-[rgba(255,106,0,0.3)] bg-[rgba(20,12,4,0.92)] backdrop-blur"
+        className="relative z-[70] flex flex-wrap min-[360px]:flex-nowrap items-center justify-center gap-x-1.5 sm:gap-x-3 gap-y-1 px-2 sm:px-3 py-1.5 text-sm whitespace-nowrap border-b border-[rgba(255,106,0,0.3)] bg-[rgba(20,12,4,0.92)] backdrop-blur"
         role="region"
         aria-label="Guest mode"
         data-testid="guest-bar"
       >
-        <span className="text-[var(--color-muted)]">
-          <span className="hidden sm:inline">
+        {/* One line on every screen: tablets get shorter words so the bar never wraps to two rows. */}
+        <span className="min-w-0 truncate text-[var(--color-muted)]">
+          <span className="hidden lg:inline">
             You're exploring as a guest. Your work stays on this device.
           </span>
+          <span className="hidden sm:inline lg:hidden">Guest: your work stays on this device.</span>
           <span className="sm:hidden">Guest</span>
         </span>
-        <button className="j-btn j-btn-primary !py-0.5 !px-2 sm:!px-3 text-sm" onClick={onSignUp}>
-          <span className="hidden sm:inline">Save it: create free account</span>
-          <span className="sm:hidden">Save: free account</span>
+        <button className="j-btn j-btn-primary shrink-0 !py-0.5 !px-2 sm:!px-3 text-sm" onClick={onSignUp}>
+          <span className="hidden lg:inline">Save it: create free account</span>
+          <span className="lg:hidden">Save: free account</span>
         </button>
-        <button className="j-btn j-btn-ghost !py-0.5 !px-2 sm:!px-3 text-sm" onClick={onSignIn}>
+        <button className="j-btn j-btn-ghost shrink-0 !py-0.5 !px-2 sm:!px-3 text-sm" onClick={onSignIn}>
           Sign in
         </button>
         <button
-          className="j-btn j-btn-ghost !py-0.5 !px-2 sm:!px-3 text-sm"
+          className="j-btn j-btn-ghost shrink-0 !py-0.5 !px-2 sm:!px-3 text-sm"
           onClick={() => setConfirmLeave(true)}
           aria-label="Leave guest mode"
           title="Leave guest mode"
         >
-          <span className="hidden sm:inline">Leave guest mode</span>
-          <span className="sm:hidden" aria-hidden>
+          <span className="hidden lg:inline">Leave guest mode</span>
+          <span className="lg:hidden" aria-hidden>
             <XIcon aria-hidden="true" className="j-ico" />
           </span>
         </button>

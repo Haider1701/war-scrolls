@@ -6,7 +6,8 @@ import { loadSpells, searchSpells, type ApiSpell } from "@/lib/spellSearch";
 import { SpellCardModal } from "@/components/SpellCardModal";
 import { HelpTip } from "@/components/HelpTip";
 import type { HelpKey } from "@/lib/fieldHelp";
-import { LayersIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, LayersIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { spellSummary, toggleOpen } from "@/lib/spellCards";
 import { GlyphLabel } from "@/components/ui/Glyph";
 
 const db = supabase as any;
@@ -30,6 +31,8 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
   const [abilities, setAbilities] = useState<any>(null);
   const [profBonus, setProfBonus] = useState<number>(2);
   const [cardsOpen, setCardsOpen] = useState(false);
+  // Spells show as short cards; these are the ones opened with a tap.
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     (async () => {
@@ -96,7 +99,12 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
     const { data } = await db.from("spells").insert({
       character_id: characterId, spell_level: level, name: "New Spell",
     }).select().single();
-    if (data) { setSpells([...spells, data]); setAdding(null); }
+    if (data) {
+      setSpells([...spells, data]);
+      setAdding(null);
+      // A new spell opens straight away so its details can be filled in.
+      setOpenIds((cur) => new Set(cur).add(data.id));
+    }
   }
   async function updateSpell(s: Spell, patch: Partial<Spell>) {
     setSpells(spells.map((x) => x.id === s.id ? { ...x, ...patch } : x));
@@ -169,46 +177,17 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-3">
+            <div className="grid md:grid-cols-2 gap-3 items-start">
               {(grouped[lvl] ?? []).map((s) => (
-                <div key={s.id} className="j-card">
-                  {readOnly ? (
-                    <>
-                      <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.1rem" }}>{s.name}</div>
-                      <div className="italic text-[var(--color-muted)] text-sm mb-2">{s.school}</div>
-                      <div className="text-xs text-[var(--color-muted)] grid grid-cols-2 gap-x-3 mb-2">
-                        {s.casting_time && <div><strong className="text-[var(--color-flame)]">Cast:</strong> {s.casting_time}</div>}
-                        {s.range && <div><strong className="text-[var(--color-flame)]">Range:</strong> {s.range}</div>}
-                        {s.components && <div><strong className="text-[var(--color-flame)]">Comp:</strong> {s.components}</div>}
-                        {s.duration && <div><strong className="text-[var(--color-flame)]">Dur:</strong> {s.duration}</div>}
-                      </div>
-                      <div style={{ fontSize: "0.95rem", lineHeight: 1.6 }}>{s.description}</div>
-                      {s.upcast_note && <div className="italic text-[var(--color-flame)] text-sm mt-2"><em>At higher levels:</em> {s.upcast_note}</div>}
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex justify-between gap-2">
-                        <input aria-label="Spell name" className="j-input j-glow-text" style={{ fontFamily: "var(--font-uncial)" }} value={s.name} onChange={(e) => updateSpell(s, { name: e.target.value })} />
-                        <button className="text-[var(--color-blood)] text-xs" onClick={() => removeSpell(s.id)} aria-label={`Remove spell ${s.name ?? ""}`} title="Remove spell"><XIcon aria-hidden="true" className="j-ico" /></button>
-                      </div>
-                      <select aria-label="School of magic" className="j-input mt-1 italic text-sm bg-[var(--color-coal)]" value={s.school} onChange={(e) => updateSpell(s, { school: e.target.value })}>
-                        <option value="">(school)</option>
-                        {SCHOOLS.map((x) => <option key={x}>{x}</option>)}
-                      </select>
-                      <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
-                        <input aria-label="Casting time" className="j-input" placeholder="Casting time" value={s.casting_time} onChange={(e) => updateSpell(s, { casting_time: e.target.value })} />
-                        <input aria-label="Range" className="j-input" placeholder="Range" value={s.range} onChange={(e) => updateSpell(s, { range: e.target.value })} />
-                        <input aria-label="Components" className="j-input" placeholder="Components" value={s.components} onChange={(e) => updateSpell(s, { components: e.target.value })} />
-                        <input aria-label="Duration" className="j-input" placeholder="Duration" value={s.duration} onChange={(e) => updateSpell(s, { duration: e.target.value })} />
-                      </div>
-                      <textarea aria-label="Description" className="j-textarea mt-2" rows={3} placeholder="Description"
-                        style={{ fontSize: "0.95rem" }}
-                        value={s.description} onChange={(e) => updateSpell(s, { description: e.target.value })} />
-                      <input aria-label="Upcast note (optional)" className="j-input mt-1 italic" placeholder="Upcast note (optional)"
-                        value={s.upcast_note} onChange={(e) => updateSpell(s, { upcast_note: e.target.value })} />
-                    </>
-                  )}
-                </div>
+                <SpellEntry
+                  key={s.id}
+                  spell={s}
+                  readOnly={readOnly}
+                  open={openIds.has(s.id)}
+                  onToggle={() => setOpenIds((cur) => toggleOpen(cur, s.id))}
+                  onChange={(patch) => updateSpell(s, patch)}
+                  onRemove={() => removeSpell(s.id)}
+                />
               ))}
               {(grouped[lvl] ?? []).length === 0 && (
                 <div className="text-[var(--color-muted)] italic">No spells at this level</div>
@@ -221,6 +200,124 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
       {!readOnly && (
         <button className="j-btn" onClick={() => addSpell((levels[levels.length-1] ?? 0) + 1)}><PlusIcon aria-hidden="true" className="j-ico" /> Next Level</button>
       )}
+    </div>
+  );
+}
+
+/**
+ * One spell as a short card: name, school and a line with casting time, range and
+ * duration. Tapping it opens the full spell, or the edit form when the sheet can be changed.
+ */
+function SpellEntry({ spell: s, readOnly, open, onToggle, onChange, onRemove }: {
+  spell: Spell;
+  readOnly: boolean;
+  open: boolean;
+  onToggle: () => void;
+  onChange: (patch: Partial<Spell>) => void;
+  onRemove: () => void;
+}) {
+  const bodyId = `spell-body-${s.id}`;
+  const summary = spellSummary(s);
+  return (
+    <div className={`j-card !p-0 overflow-hidden ${open ? "md:col-span-2" : ""}`}>
+      <button
+        type="button"
+        className="j-tap w-full text-left flex items-start gap-2 px-4 py-3"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={onToggle}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block j-glow-text truncate" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.05rem" }}>
+            {s.name?.trim() || "Unnamed spell"}
+          </span>
+          {(s.school || summary) && (
+            <span className="block text-xs text-[var(--color-muted)] truncate">
+              {s.school && <em>{s.school}</em>}
+              {s.school && summary && " · "}
+              {summary}
+            </span>
+          )}
+        </span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          className={`j-ico shrink-0 mt-1 text-[var(--color-muted)] transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && (
+        <div id={bodyId} className="px-4 pb-4 border-t border-[rgba(255,106,0,0.15)] pt-3">
+          {readOnly ? (
+            <>
+              <div className="text-xs grid grid-cols-2 gap-x-3 gap-y-2 mb-3">
+                <SpellFact label="Casting time" value={s.casting_time} />
+                <SpellFact label="Range" value={s.range} />
+                <SpellFact label="Components" value={s.components} />
+                <SpellFact label="Duration" value={s.duration} />
+              </div>
+              {s.description && <div style={{ fontSize: "0.95rem", lineHeight: 1.6 }}>{s.description}</div>}
+              {s.upcast_note && <div className="italic text-[var(--color-flame)] text-sm mt-2"><em>At higher levels:</em> {s.upcast_note}</div>}
+            </>
+          ) : (
+            <div className="space-y-2">
+              <SpellInput label="Spell name" value={s.name} onChange={(v) => onChange({ name: v })} big />
+              <label className="block">
+                <span className={SPELL_LABEL}>School</span>
+                <select className="j-input w-full italic text-sm bg-[var(--color-coal)]" value={s.school} onChange={(e) => onChange({ school: e.target.value })}>
+                  <option value="">(school)</option>
+                  {SCHOOLS.map((x) => <option key={x}>{x}</option>)}
+                </select>
+              </label>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <SpellInput label="Casting time" placeholder="1 action" value={s.casting_time} onChange={(v) => onChange({ casting_time: v })} />
+                <SpellInput label="Range" placeholder="60 feet" value={s.range} onChange={(v) => onChange({ range: v })} />
+                <SpellInput label="Components" placeholder="V, S, M" value={s.components} onChange={(v) => onChange({ components: v })} />
+                <SpellInput label="Duration" placeholder="Instantaneous" value={s.duration} onChange={(v) => onChange({ duration: v })} />
+              </div>
+              <label className="block">
+                <span className={SPELL_LABEL}>Description</span>
+                <textarea className="j-textarea w-full" rows={3} style={{ fontSize: "0.95rem" }}
+                  value={s.description} onChange={(e) => onChange({ description: e.target.value })} />
+              </label>
+              <SpellInput label="At higher levels (optional)" value={s.upcast_note} onChange={(v) => onChange({ upcast_note: v })} italic />
+              <div className="flex justify-end pt-1">
+                <button type="button" className="j-btn j-btn-ghost !py-1 !px-2 text-xs text-[var(--color-blood)]" onClick={onRemove}>
+                  <Trash2Icon aria-hidden="true" className="j-ico" /> Remove spell
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const SPELL_LABEL = "block text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-0.5";
+
+function SpellInput({ label, value, onChange, placeholder, big, italic }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; big?: boolean; italic?: boolean;
+}) {
+  return (
+    <label className="block min-w-0">
+      <span className={SPELL_LABEL}>{label}</span>
+      <input
+        className={`j-input w-full ${big ? "j-glow-text" : ""} ${italic ? "italic" : ""}`}
+        style={big ? { fontFamily: "var(--font-uncial)" } : undefined}
+        placeholder={placeholder}
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
+function SpellFact({ label, value }: { label: string; value: string }) {
+  if (!value?.trim()) return null;
+  return (
+    <div className="min-w-0">
+      <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{label}</div>
+      <div className="text-[var(--color-ink)]">{value}</div>
     </div>
   );
 }

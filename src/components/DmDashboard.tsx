@@ -48,7 +48,7 @@ import { useSelectedTabVisible } from "@/hooks/use-selected-tab-visible";
 
 import { lazyNamed } from "@/lib/lazyNamed";
 import { PageSidebar } from "@/components/nav/PageSidebar";
-import { groupTabs, navOrder, saveNavLayout, useNavLayout } from "@/lib/navLayout";
+import { groupIndexOf, groupTabs, navOrder, saveNavLayout, useNavLayout } from "@/lib/navLayout";
 import { ArrowLeftIcon, ArrowUpIcon, CastleIcon, CheckIcon, CircleCheckIcon, CircleHelpIcon, CircleXIcon, ClipboardIcon, DoorOpenIcon, DramaIcon, EyeIcon, HandshakeIcon, HourglassIcon, KeyIcon, LinkIcon, LockIcon, MailIcon, PencilIcon, PlusIcon, RotateCwIcon, SearchIcon, ShieldIcon, SparklesIcon, SwordIcon, SwordsIcon, UserIcon, UsersIcon, XIcon } from "lucide-react";
 import { Glyph, GlyphLabel } from "@/components/ui/Glyph";
 
@@ -169,6 +169,13 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
   const [codeOpen, setCodeOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const tabRowRef = useRef<HTMLDivElement>(null);
+  const groupRowRef = useRef<HTMLDivElement>(null);
+  // Read after the first paint, since guest mode lives in this browser's storage.
+  const [guest, setGuest] = useState(false);
+  useEffect(() => { setGuest(isGuest()); }, []);
+  // Phones and tablets show the sections in groups; this is a group tapped open
+  // before one of its sections is picked.
+  const [pickedGroup, setPickedGroup] = useState<number | null>(null);
   const toast = useToast();
   const sideNav = useNavLayout() === "side";
   const setView = (next: DmView) => {
@@ -288,6 +295,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
     [rows, selectedCampaignId],
   );
   useSelectedTabVisible(tabRowRef, `${selected?.campaign.id ?? ""}:${view}`);
+  useSelectedTabVisible(groupRowRef, `${selected?.campaign.id ?? ""}:${view}:${pickedGroup ?? ""}`);
 
   // Sheet reviews for the open campaign. Read again whenever the roster reloads,
   // so "Changed since approved" shows up after a player edits their sheet.
@@ -633,7 +641,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                           </div>
                         </div>
                       </button>
-                      <button
+                      {!guest && <button
                         type="button"
                         className="flex items-center gap-1 mt-2 text-[10px] text-[var(--color-muted)]"
                         onClick={() => copyCode(campaign.join_code)}
@@ -643,7 +651,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                         <span className="ml-1 opacity-70 hover:opacity-100" aria-live="polite">
                           {copiedCode === campaign.join_code ? <><CheckIcon aria-hidden="true" className="j-ico" /> copied</> : <><ClipboardIcon aria-hidden="true" className="j-ico" /> copy</>}
                         </span>
-                      </button>
+                      </button>}
                     </div>
                   );
                 })}
@@ -754,6 +762,8 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                     <p className="text-sm text-[var(--color-muted)] italic mt-1 line-clamp-2 md:line-clamp-none" title={selected.campaign.description}>{selected.campaign.description}</p>
                   )}
                    <div className={`${MAP_VIEWS.includes(view) ? "hidden" : "flex"} items-center gap-2 mt-2 text-xs text-[var(--color-muted)] flex-wrap`}>
+                    {/* Guests can't invite anyone, so they don't see the join code or invite buttons. */}
+                    {!guest && (<>
                     <span>Join code:</span>
                     <code className="tracking-widest text-[var(--color-ink)] px-2 py-0.5 rounded" style={{ background: "rgba(255,106,0,0.08)" }}>
                       {selected.campaign.join_code}
@@ -765,14 +775,54 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                       {copiedCode === selected.campaign.join_code ? <><CheckIcon aria-hidden="true" className="j-ico" /> Copied</> : <><ClipboardIcon aria-hidden="true" className="j-ico" /> Copy</>}
                     </button>
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={() => { if (allowForGuest("join")) copyCode(`${window.location.origin}/?join=${selected.campaign.join_code}`); }}><LinkIcon aria-hidden="true" className="j-ico" /> Invite Link</button>
+                    </>)}
                      <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={() => setSearchOpen(true)} aria-label="Search this campaign (Ctrl+K)" title="Search quests, lore and handouts (Ctrl+K)"><SearchIcon aria-hidden="true" className="j-ico" /> Search</button>
-                     {selected.isOwner && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={regenerateCode}><RotateCwIcon aria-hidden="true" className="j-ico" /> Regenerate</button>}
+                     {selected.isOwner && !guest && <button className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={regenerateCode}><RotateCwIcon aria-hidden="true" className="j-ico" /> Regenerate</button>}
                   </div>
                    </div>
                 </div>
 
                 {/* Section tabs */}
-                 <div ref={tabRowRef} className={`flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)] ${sideNav ? "md:hidden" : ""}`} role="tablist" aria-label="Campaign sections" onKeyDown={onTabListKeyDown}>
+                 {/* Phones and tablets: pick a group, then one of its sections, so 22 tabs never run off the screen. */}
+                 {(() => {
+                   const viewGroup = Math.max(0, groupIndexOf(DM_SIDE_GROUPS, view));
+                   const shown = DM_SIDE_GROUPS[pickedGroup ?? viewGroup] ?? DM_SIDE_GROUPS[viewGroup];
+                   return (
+                     <div className={`space-y-2 ${sideNav ? "md:hidden" : "lg:hidden"}`}>
+                       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Section groups">
+                         {DM_SIDE_GROUPS.map((g, i) => (
+                           <button
+                             key={g.title}
+                             type="button"
+                             className="j-chip j-tap text-xs"
+                             aria-pressed={shown === g}
+                             onClick={() => setPickedGroup(i === viewGroup ? null : i)}
+                           >
+                             {g.title}
+                             {i === viewGroup && shown !== g && <span aria-hidden="true"> •</span>}
+                           </button>
+                         ))}
+                       </div>
+                       <div ref={groupRowRef} className="flex gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]" role="tablist" aria-label={`${shown.title} sections`} onKeyDown={onTabListKeyDown}>
+                         {shown.items.map(({ id, label }) => (
+                           <button
+                             key={id}
+                             onClick={() => { setPickedGroup(null); setView(id as DmView); }}
+                             role="tab"
+                             aria-selected={view === id}
+                             tabIndex={view === id || (!shown.items.some((t) => t.id === view) && id === shown.items[0].id) ? 0 : -1}
+                             className={`j-tab ${view === id ? "active" : ""}`}
+                           >
+                             <GlyphLabel text={label} />
+                           </button>
+                         ))}
+                       </div>
+                     </div>
+                   );
+                 })()}
+
+                 {/* Laptops with tabs on top: the full row. */}
+                 <div ref={tabRowRef} className={`hidden ${sideNav ? "" : "lg:flex"} gap-1 overflow-x-auto border-b border-[rgba(255,106,0,.2)]`} role="tablist" aria-label="Campaign sections" onKeyDown={onTabListKeyDown}>
                    {DM_VIEW_TABS.map(([id, label]) => (
                     <button
                       key={id}
@@ -888,7 +938,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                       className="rounded-xl p-4 text-xs italic text-[var(--color-muted)]"
                       style={{ background: "rgba(20,15,10,0.5)", border: "1px dashed rgba(255,106,0,0.2)" }}
                     >
-                      No players yet. Share the join code above to invite adventurers.
+                      {guest ? "No players yet. Inviting players needs a free account." : "No players yet. Share the join code above to invite adventurers."}
                     </div>
                   )}
                   <div className="grid gap-3 md:grid-cols-2">
