@@ -207,23 +207,29 @@ export function CreateWizard({
   }
   function removeImage(i: number) {
     setImages((prev) => prev.filter((_, j) => j !== i));
-    if (primaryIdx >= images.length - 1) setPrimaryIdx(0);
+    // Keep the same picture as the main one: removing one before it shifts it up by one,
+    // and removing the main one makes the first picture the main one.
+    if (i === primaryIdx) setPrimaryIdx(0);
+    else if (i < primaryIdx) setPrimaryIdx(primaryIdx - 1);
   }
 
   async function uploadImages(characterId: string) {
     let primaryUrl = "";
     for (let i = 0; i < images.length; i++) {
       const img = images[i];
-      const path = `${userId}/${characterId}/images/${Date.now()}_${i}_${img.file.name}`;
+      // Only the file's type goes into the storage path, never its name (which the player chose).
+      const ext = (img.file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? "img").toLowerCase();
+      const path = `${userId}/${characterId}/images/${Date.now()}_${i}.${ext}`;
       const { error: ue } = await supabase.storage.from("character-portraits").upload(path, img.file, { upsert: true });
       if (ue) continue;
       const { data: signed } = await supabase.storage.from("character-portraits").createSignedUrl(path, 60 * 60 * 24 * 365);
       const url = signed?.signedUrl ?? "";
       if (!url) continue;
       const isPrim = i === primaryIdx;
-      await db.from("character_images").insert({
+      const { error: ie } = await db.from("character_images").insert({
         character_id: characterId, image_url: url, is_primary: isPrim, sort_order: i,
       });
+      if (ie) continue;
       if (isPrim) primaryUrl = url;
     }
     if (primaryUrl) await db.from("characters").update({ image_url: primaryUrl }).eq("id", characterId);

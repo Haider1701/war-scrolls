@@ -67,8 +67,10 @@ export function StatsTab({ character, onChange, readOnly }: {
   }
 
   async function setHP(field: "hp_current" | "hp_max" | "armor_class" | "speed", val: number) {
+    const before = character[field];
     onChange({ ...character, [field]: val });
-    await db.from("characters").update({ [field]: val }).eq("id", character.id);
+    const { error } = await db.from("characters").update({ [field]: val }).eq("id", character.id);
+    if (error) { onChange({ ...character, [field]: before }); toast(friendlyError(error, "save that")); }
   }
 
   async function toggleProf(kind: "skill" | "save", name: string) {
@@ -78,12 +80,14 @@ export function StatsTab({ character, onChange, readOnly }: {
     if (existing) {
       const next = { ...existing, proficient: !existing.proficient };
       setSkillProf({ ...skillProf, [key]: next });
-      await db.from("skills").update({ proficient: next.proficient }).eq("id", existing.id);
+      const { error } = await db.from("skills").update({ proficient: next.proficient }).eq("id", existing.id);
+      if (error) { setSkillProf({ ...skillProf, [key]: existing }); toast(friendlyError(error, "change that proficiency")); }
     } else {
-      const { data } = await db.from("skills").insert({
+      const { data, error } = await db.from("skills").insert({
         character_id: character.id, name, kind, proficient: true, modifier: 0,
       }).select().single();
       if (data) setSkillProf({ ...skillProf, [key]: data });
+      else if (error) toast(friendlyError(error, "change that proficiency"));
     }
   }
 
@@ -93,15 +97,19 @@ export function StatsTab({ character, onChange, readOnly }: {
       attack_bonus: "+0", damage_dice: "1d6", damage_type: "",
     }).select().single();
     if (data) setAttacks([...attacks, data]);
+    else toast(friendlyError(null, "add a weapon"));
   }
   async function updateAttack(a: Attack, patch: Partial<Attack>) {
     const next = { ...a, ...patch };
-    setAttacks(attacks.map((x) => x.id === a.id ? next : x));
-    await db.from("attacks").update(patch).eq("id", a.id);
+    setAttacks((list) => list.map((x) => x.id === a.id ? next : x));
+    const { error } = await db.from("attacks").update(patch).eq("id", a.id);
+    if (error) { setAttacks((list) => list.map((x) => x.id === a.id ? a : x)); toast(friendlyError(error, "save that weapon")); }
   }
   async function removeAttack(id: string) {
+    const before = attacks;
     setAttacks(attacks.filter((a) => a.id !== id));
-    await db.from("attacks").delete().eq("id", id);
+    const { error } = await db.from("attacks").delete().eq("id", id);
+    if (error) { setAttacks(before); toast(friendlyError(error, "remove that weapon")); }
   }
 
   if (!abilities) return <div className="text-[var(--color-muted)] italic p-6">Kindling…</div>;

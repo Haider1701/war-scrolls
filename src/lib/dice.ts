@@ -72,6 +72,9 @@ export function rollFormula(formula: string, mode: RollMode = "normal"): RollRes
 
   const rolls: DieRoll[] = [];
   let modifier = 0;
+  // Advantage and disadvantage are for d20 rolls. In "1d20+1d6" only the d20 rolls twice;
+  // a formula with no d20 at all keeps the mode the player picked.
+  const hasD20 = /d20(?!\d)/i.test(cleaned);
   let sum = 0;
   const parts: string[] = [];
   let m: RegExpExecArray | null;
@@ -82,10 +85,11 @@ export function rollFormula(formula: string, mode: RollMode = "normal"): RollRes
       const sign = m[1] === "-" ? -1 : 1;
       const count = Math.min(100, Math.max(1, parseInt(m[2] || "1", 10)));
       const sides = Math.min(1000, Math.max(2, parseInt(m[3], 10)));
-      const r = rollWithMode(sides, 0, mode, count);
+      const termMode: RollMode = hasD20 && sides !== 20 ? "normal" : mode;
+      const r = rollWithMode(sides, 0, termMode, count);
       rolls.push({ die: sides, value: r.picked });
       sum += sign * r.picked;
-      const body = mode === "normal" ? `${count}d${sides}(${r.picked})` : r.display;
+      const body = termMode === "normal" ? `${count}d${sides}(${r.picked})` : r.display;
       parts.push(`${sign < 0 ? "-" : parts.length ? "+" : ""}${body}`);
     } else if (m[5]) {
       const sign = m[4] === "-" ? -1 : 1;

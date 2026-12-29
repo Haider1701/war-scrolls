@@ -33,7 +33,7 @@ export function DmQuestPanel({ campaignId }: { campaignId: string }) {
     return () => { void supabase.removeChannel(channel); };
   }, [campaignId, load]);
 
-  async function saveQuest(draft: { id?: string; title: string; description: string; reward: string; objectives: string[] }) {
+  async function saveQuest(draft: QuestDraft) {
     if (!draft.title.trim()) return;
     setBusy(true);
     let id = draft.id;
@@ -46,9 +46,27 @@ export function DmQuestPanel({ campaignId }: { campaignId: string }) {
       id = data.id;
     }
     if (id) {
-      await db.from("quest_objectives").delete().eq("quest_id", id);
-      const rows = draft.objectives.map((text, index) => text.trim() ? { quest_id: id, text: text.trim(), sort_order: index } : null).filter(Boolean);
-      if (rows.length) await db.from("quest_objectives").insert(rows);
+      // Objectives are matched by id, so editing the quest keeps which ones are done.
+      const keep = draft.objectives.map((o, index) => ({ ...o, text: o.text.trim(), sort_order: index })).filter((o) => o.text);
+      const before = quests.find((q) => q.id === id)?.objectives ?? [];
+      const gone = before.filter((o) => !keep.some((k) => k.id === o.id)).map((o) => o.id);
+      const problems: string[] = [];
+      if (gone.length) {
+        const { error } = await db.from("quest_objectives").delete().in("id", gone);
+        if (error) problems.push(error.message);
+      }
+      for (const o of keep.filter((k) => k.id)) {
+        const old = before.find((b) => b.id === o.id);
+        if (old && old.text === o.text && old.sort_order === o.sort_order) continue;
+        const { error } = await db.from("quest_objectives").update({ text: o.text, sort_order: o.sort_order }).eq("id", o.id);
+        if (error) problems.push(error.message);
+      }
+      const added = keep.filter((k) => !k.id).map((o) => ({ quest_id: id, text: o.text, sort_order: o.sort_order }));
+      if (added.length) {
+        const { error } = await db.from("quest_objectives").insert(added);
+        if (error) problems.push(error.message);
+      }
+      if (problems.length) { alert(`Some objectives couldn't be saved: ${problems[0]}`); }
     }
     await load(); setBusy(false); setEditing(null);
   }
@@ -86,17 +104,19 @@ export function DmQuestPanel({ campaignId }: { campaignId: string }) {
   </section>;
 }
 
-function QuestEditor({ quest, busy, onClose, onSave }: { quest: Quest | null; busy: boolean; onClose: () => void; onSave: (d: { id?: string; title: string; description: string; reward: string; objectives: string[] }) => void }) {
+type QuestDraft = { id?: string; title: string; description: string; reward: string; objectives: { id?: string; text: string }[] };
+
+function QuestEditor({ quest, busy, onClose, onSave }: { quest: Quest | null; busy: boolean; onClose: () => void; onSave: (d: QuestDraft) => void }) {
   const [title, setTitle] = useState(quest?.title ?? "");
   const [description, setDescription] = useState(quest?.description ?? "");
   const [reward, setReward] = useState(quest?.reward ?? "");
-  const [objectives, setObjectives] = useState(quest?.objectives.map((o) => o.text) ?? [""]);
+  const [objectives, setObjectives] = useState<{ id?: string; text: string }[]>(quest?.objectives.map((o) => ({ id: o.id, text: o.text })) ?? [{ text: "" }]);
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(8,5,2,.78)] p-3" role="dialog" aria-modal="true" aria-label={quest ? "Edit quest" : "New quest"}><div className="j-page w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 space-y-3">
     <div className="flex items-center"><h3 className="j-h text-xl flex-1">{quest ? "Edit Quest" : "New Quest"}</h3><button className="j-btn j-btn-ghost j-icon-btn" onClick={onClose} aria-label="Close"><XIcon aria-hidden="true" className="j-ico" /></button></div>
     <label className="block text-xs text-[var(--color-muted)]">Title<input autoFocus className="j-input mt-1" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120}/></label>
     <label className="block text-xs text-[var(--color-muted)]">Description<textarea className="j-textarea mt-1" rows={4} value={description} onChange={(e) => setDescription(e.target.value)}/></label>
     <label className="block text-xs text-[var(--color-muted)]">Reward (optional)<input className="j-input mt-1" value={reward} onChange={(e) => setReward(e.target.value)} maxLength={240}/></label>
-    <div className="space-y-2"><div className="text-xs text-[var(--color-muted)]">Objectives</div>{objectives.map((value, i) => <div key={i} className="flex gap-2"><input className="j-input" placeholder={`Objective ${i + 1}`} value={value} onChange={(e) => setObjectives((items) => items.map((x, n) => n === i ? e.target.value : x))}/><button className="j-btn j-btn-ghost" onClick={() => setObjectives((items) => items.filter((_, n) => n !== i))} aria-label="Remove objective">−</button></div>)}<button className="j-btn j-btn-ghost !py-1" onClick={() => setObjectives((x) => [...x, ""])}><PlusIcon aria-hidden="true" className="j-ico" /> Objective</button></div>
+    <div className="space-y-2"><div className="text-xs text-[var(--color-muted)]">Objectives</div>{objectives.map((value, i) => <div key={value.id ?? `new-${i}`} className="flex gap-2"><input className="j-input" placeholder={`Objective ${i + 1}`} value={value.text} onChange={(e) => setObjectives((items) => items.map((x, n) => n === i ? { ...x, text: e.target.value } : x))}/><button className="j-btn j-btn-ghost" onClick={() => setObjectives((items) => items.filter((_, n) => n !== i))} aria-label="Remove objective">−</button></div>)}<button className="j-btn j-btn-ghost !py-1" onClick={() => setObjectives((x) => [...x, { text: "" }])}><PlusIcon aria-hidden="true" className="j-ico" /> Objective</button></div>
     <div className="flex justify-end gap-2"><button className="j-btn j-btn-ghost" onClick={onClose}>Cancel</button><button className="j-btn" disabled={busy || !title.trim()} onClick={() => onSave({ ...(quest ? { id: quest.id } : {}), title, description, reward, objectives })}>{busy ? "Saving…" : "Save Quest"}</button></div>
   </div></div>;
 }

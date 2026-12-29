@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { Character } from "@/lib/types";
 import { abilityMod, formatMulticlass, parseLevel, profBonusForLevel, totalLevel } from "@/lib/types";
@@ -20,6 +20,9 @@ export function CoverTab({ character, onChange, readOnly }: {
 }) {
   const [wisdom, setWisdom] = useState<number>(10);
   const [perceptionProf, setPerceptionProf] = useState(false);
+  // Nothing is worked out (or saved) until the real scores have loaded.
+  const [loaded, setLoaded] = useState(false);
+  const prevPP = useRef<number | null>(null);
 
   // Pull live wisdom + perception proficiency so we can compute passive perception
   useEffect(() => {
@@ -32,6 +35,7 @@ export function CoverTab({ character, onChange, readOnly }: {
       if (cancelled) return;
       setWisdom(a.data?.wisdom ?? 10);
       setPerceptionProf(!!s.data?.proficient);
+      setLoaded(true);
     })();
     return () => { cancelled = true; };
   }, [character.id]);
@@ -42,13 +46,26 @@ export function CoverTab({ character, onChange, readOnly }: {
   const derivedPP = 10 + abilityMod(wisdom) + (perceptionProf ? derivedProf : 0);
 
   useEffect(() => {
-    if (character.proficiency_bonus !== derivedProf || character.passive_perception !== derivedPP) {
-      const patch = { proficiency_bonus: derivedProf, passive_perception: derivedPP };
+    // Never before the scores load (it would save placeholder numbers), and never in a
+    // read-only view (the DM looking at a player's sheet).
+    if (!loaded || readOnly) return;
+    const patch: Partial<Character> = {};
+    if (character.proficiency_bonus !== derivedProf) patch.proficiency_bonus = derivedProf;
+    // Passive perception follows WIS and proficiency only while it holds the worked-out
+    // number (or the starting 10). A number the player set for Expertise, Observant and
+    // the like stays as they typed it.
+    const stored = character.passive_perception;
+    const followsFormula = stored === 10 || stored === prevPP.current;
+    if (followsFormula && stored !== derivedPP) patch.passive_perception = derivedPP;
+    prevPP.current = followsFormula || stored === derivedPP ? derivedPP : prevPP.current;
+    if (Object.keys(patch).length) {
       onChange({ ...character, ...patch });
-      db.from("characters").update(patch).eq("id", character.id);
+      void db.from("characters").update(patch).eq("id", character.id).then(({ error }: { error: unknown }) => {
+        if (error) console.warn("Couldn't save the worked-out cover numbers", error);
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [derivedProf, derivedPP]);
+  }, [loaded, readOnly, derivedProf, derivedPP]);
 
   function setField<K extends keyof Character>(k: K, v: Character[K]) {
     onChange({ ...character, [k]: v });

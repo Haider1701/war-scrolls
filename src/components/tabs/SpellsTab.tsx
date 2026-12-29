@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { Spell, SpellMeta } from "@/lib/types";
 import { abilityMod, profBonusForLevel, totalLevel } from "@/lib/types";
@@ -54,16 +54,27 @@ export function SpellsTab({ characterId, readOnly }: { characterId: string; read
   const derivedDC = 8 + profBonus + abilityModNum;
   const derivedAtk = profBonus + abilityModNum;
 
-  // Persist derived DC / Atk so saved record stays consistent
+  // Keep the saved DC / attack bonus in step with the ability and proficiency, but only
+  // while they hold the worked-out numbers (or a starting default). A number the player
+  // set for an item bonus or a feature stays. Never in a read-only view.
+  const prevDerived = useRef<{ dc: number; atk: number } | null>(null);
   useEffect(() => {
-    if (!meta || !abilityKey) return;
-    if (meta.spell_save_dc !== derivedDC || meta.spell_attack_bonus !== derivedAtk) {
-      const patch = { spell_save_dc: derivedDC, spell_attack_bonus: derivedAtk };
+    if (!meta || !abilityKey || readOnly || !abilities) return;
+    const prev = prevDerived.current;
+    const dcAuto = [13, 8].includes(meta.spell_save_dc) || meta.spell_save_dc === prev?.dc;
+    const atkAuto = [5, 0].includes(meta.spell_attack_bonus) || meta.spell_attack_bonus === prev?.atk;
+    prevDerived.current = { dc: derivedDC, atk: derivedAtk };
+    const patch: Partial<SpellMeta> = {};
+    if (dcAuto && meta.spell_save_dc !== derivedDC) patch.spell_save_dc = derivedDC;
+    if (atkAuto && meta.spell_attack_bonus !== derivedAtk) patch.spell_attack_bonus = derivedAtk;
+    if (Object.keys(patch).length) {
       setMeta({ ...meta, ...patch });
-      db.from("spell_meta").update(patch).eq("character_id", characterId);
+      void db.from("spell_meta").update(patch).eq("character_id", characterId).then(({ error }: { error: unknown }) => {
+        if (error) console.warn("Couldn't save the worked-out spell numbers", error);
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [derivedDC, derivedAtk, abilityKey]);
+  }, [derivedDC, derivedAtk, abilityKey, readOnly, abilities]);
 
   async function updateMeta(patch: Partial<SpellMeta>) {
     if (!meta) return;

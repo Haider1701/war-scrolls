@@ -434,7 +434,8 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
 
   async function regenerateCode() {
     if (!selected) return;
-    await db.from("campaigns").update({ join_code: makeJoinCode() }).eq("id", selected.campaign.id);
+    const { error } = await db.from("campaigns").update({ join_code: makeJoinCode() }).eq("id", selected.campaign.id);
+    if (error) toast("Couldn't make a new join code. Try again.");
     load();
   }
 

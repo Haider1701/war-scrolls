@@ -33,3 +33,17 @@ describe("rollFormula", () => {
     expect(r.total).toBe(r.picked + 2);
   });
 });
+
+describe("advantage only doubles the d20", () => {
+  it("rolls the d6 once in 1d20+1d6 with advantage", () => {
+    for (let i = 0; i < 50; i++) {
+      const r = rollFormula("1d20+1d6", "adv")!;
+      expect(r.breakdown).toMatch(/1d6\(\d\)/);
+      expect(r.breakdown).toMatch(/\[ADV\]/);
+    }
+  });
+  it("keeps the mode for a formula with no d20", () => {
+    const r = rollFormula("2d6", "adv")!;
+    expect(r.breakdown).toMatch(/\[ADV\]/);
+  });
+});

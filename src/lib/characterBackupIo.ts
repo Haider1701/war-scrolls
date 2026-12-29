@@ -18,6 +18,11 @@ export async function exportCharacter(characterId: string): Promise<Backup> {
     many("npcs"), many("equipment"), many("npc_relationships"),
   ]);
   if (c.error || !c.data) throw new BackupError("Couldn't read this character. Check your connection and try again.");
+  // A part that couldn't be read would make a backup that silently lacks it.
+  const parts: [string, { error?: unknown }][] = [["ability scores", a], ["spellcasting", sm], ["coin", cur], ["traits", tr], ["notes", fn],
+    ["skills", sk], ["attacks", at], ["spells", sp], ["sessions", se], ["NPCs", np], ["equipment", eq], ["NPC relationships", rel]];
+  const unread = parts.filter(([, r]) => r.error).map(([name]) => name);
+  if (unread.length) throw new BackupError(`Couldn't read this character's ${unread.join(", ")}. Check your connection and try again.`);
   return buildBackup({
     character: c.data, ability_scores: a.data, spell_meta: sm.data, currency: cur.data, traits: tr.data, free_notes: fn.data,
     skills: sk.data ?? [], attacks: at.data ?? [], spells: sp.data ?? [], sessions: se.data ?? [], npcs: np.data ?? [],
@@ -55,12 +60,25 @@ export async function restoreCharacter(userId: string, b: Backup): Promise<strin
   const ins = await insert("characters", [charRow], "id");
   if (ins.error || !ins.data?.[0]?.id) throw new BackupError("The character couldn't be restored. Check your connection and try again.");
   const id = ins.data[0].id as string;
+  try {
+    await restoreParts(id, b, type);
+  } catch (e) {
+    // All or nothing: a half-restored sheet looks fine but is missing parts, so remove it.
+    await db.from("characters").delete().eq("id", id);
+    throw e;
+  }
+  return id;
+}
+
+async function restoreParts(id: string, b: Backup, type: "player" | "npc") {
+  const failed = new Set<string>();
+  const check = <T extends { error?: unknown }>(name: string, res: T): T => { if (res.error) failed.add(name); return res; };
   const own = (r: Row | null) => (r ? [{ ...r, character_id: id }] : []);
   const ownAll = (rs: Row[]) => rs.map((r) => ({ ...r, character_id: id }));
   const strip = (r: Row) => { const { _id, _session_id, _npc_id, ...rest } = r; return rest; };
 
   // The sheet's one-row tables. The create wizard always makes these, so make empty ones when missing.
-  await Promise.all([
+  const results = await Promise.all([
     // Scores outside the limits (1 to 20 for players below level 20) are brought inside them,
     // the same check the database makes.
     insert("ability_scores", own(limitScores(b.ability_scores ?? {}, sheetScoreCap({
@@ -77,24 +95,28 @@ export async function restoreCharacter(userId: string, b: Backup): Promise<strin
     insert("spells", ownAll(b.spells)),
     insert("equipment", ownAll(b.equipment)),
   ]);
+  ["ability scores", "spellcasting", "coin", "traits", "notes", "skills", "attacks", "spells", "equipment"]
+    .forEach((name, i) => check(name, results[i]));
 
   // Sessions first, so NPCs can point at their new session ids.
   const sessionMap = new Map<string, string>();
   for (const s of b.sessions) {
-    const r = await insert("sessions", [{ ...strip(s), character_id: id }], "id");
+    const r = check("sessions", await insert("sessions", [{ ...strip(s), character_id: id }], "id"));
     if (s._id && r.data?.[0]?.id) sessionMap.set(s._id as string, r.data[0].id as string);
   }
   const npcMap = new Map<string, string>();
   for (const n of b.npcs) {
     const session_id = n._session_id ? sessionMap.get(n._session_id as string) ?? null : null;
-    const r = await insert("npcs", [{ ...strip(n), character_id: id, session_id }], "id");
+    const r = check("NPCs", await insert("npcs", [{ ...strip(n), character_id: id, session_id }], "id"));
     if (n._id && r.data?.[0]?.id) npcMap.set(n._id as string, r.data[0].id as string);
   }
   const rels = b.npc_relationships
     .map((r) => ({ ...strip(r), character_id: id, npc_id: r._npc_id ? npcMap.get(r._npc_id as string) : undefined }))
     .filter((r) => r.npc_id);
-  await insert("npc_relationships", rels);
-  return id;
+  check("NPC relationships", await insert("npc_relationships", rels));
+  if (failed.size) {
+    throw new BackupError(`Couldn't save the ${[...failed].join(", ")}, so nothing was saved. Check your connection and try again.`);
+  }
 }
 
 /** Start a browser download of the backup file. */
