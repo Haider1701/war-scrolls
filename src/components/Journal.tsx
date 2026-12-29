@@ -498,10 +498,11 @@ export function Journal({
             aria-label="Search this journal (Ctrl+K)"
             title="Search spells, NPCs, sessions, notes and more (Ctrl+K)"
           ><SearchIcon aria-hidden="true" className="j-ico" /><span className="hidden md:inline ml-1">Search</span></button>
-          <SideSwitch current="player" compact badge={dmBadge} />
-          <button className="j-btn shrink-0 mr-1 !px-3 md:!px-[18px]" onClick={() => setCodexOpen(true)} aria-label="Codex" title="Open the Codex">
+          <button className="j-btn shrink-0 !px-3 md:!px-[18px]" onClick={() => setCodexOpen(true)} aria-label="Codex" title="Open the Codex">
             <span aria-hidden="true" className="md:hidden"><BookOpenIcon aria-hidden="true" className="j-ico" /></span><span className="hidden md:inline">Codex</span>
           </button>
+          {/* The Player/DM switch sits right before the menu button, as on the DM side. */}
+          <SideSwitch current="player" compact badge={dmBadge} />
           <button
             ref={burgerRef}
             className="j-burger shrink-0"

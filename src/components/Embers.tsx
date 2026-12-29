@@ -17,9 +17,10 @@ export function Embers({ count = 22 }: { count?: number }) {
     [count],
   );
 
-  if (theme === "tome") return null;
-
+  // Every theme has its own particles: falling violet motes for Shadow Rogue and
+  // drifting golden dust for Ancient Tome.
   const cls =
+    theme === "tome"   ? "ember ember-tome"   :
     theme === "shadow" ? "ember ember-shadow" :
     theme === "druid"  ? "ember ember-druid"  :
     theme === "frost"  ? "ember ember-frost"  :

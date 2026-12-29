@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elapsedMs, formatClock, formatShort, isRunning, type LiveSession } from "./liveSession";
+import { elapsedMs, formatClock, formatShort, isLiveNow, isRunning, type LiveSession } from "./liveSession";
 
 const base: LiveSession = {
   id: "s1",
@@ -54,5 +54,17 @@ describe("formatClock / formatShort", () => {
     expect(isRunning(base)).toBe(true);
     expect(isRunning({ ...base, ended_at: base.started_at })).toBe(false);
     expect(isRunning(null)).toBe(false);
+  });
+});
+
+describe("isLiveNow", () => {
+  it("counts an open session that is not on a break", () => {
+    expect(isLiveNow(base, at("2026-12-17T11:00:00.000Z"))).toBe(true);
+  });
+  it("leaves out a break, an ended session and a session left open for half a day", () => {
+    expect(isLiveNow({ ...base, paused_at: "2026-12-17T10:30:00.000Z" }, at("2026-12-17T11:00:00.000Z"))).toBe(false);
+    expect(isLiveNow({ ...base, ended_at: "2026-12-17T10:30:00.000Z" }, at("2026-12-17T11:00:00.000Z"))).toBe(false);
+    expect(isLiveNow(base, at("2026-12-18T00:00:00.000Z"))).toBe(false);
+    expect(isRunning(base)).toBe(true);
   });
 });

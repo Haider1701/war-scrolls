@@ -74,10 +74,11 @@ export function NpcPage({
           <div className="j-h text-xl truncate"><DramaIcon aria-hidden="true" className="j-ico" /> NPC Codex</div>
           <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--color-muted)] text-[var(--color-muted)]">NPC</span>
           <div className="flex-1" />
-          <SideSwitch current="player" compact />
           <button className="j-btn j-btn-ghost" onClick={() => setReadOnly(!readOnly)}>
             {readOnly ? "Edit Mode" : "Preview Mode"}
           </button>
+          {/* Same place as on every other screen: last before the account button. */}
+          <SideSwitch current="player" compact />
           <button className="j-btn j-btn-ghost" onClick={onSignOut}>Sign Out</button>
         </div>
       </header>

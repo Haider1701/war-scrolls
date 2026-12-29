@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/db";
-import { elapsedMs, formatClock, isRunning, useLiveSession, useNow } from "@/lib/liveSession";
+import { elapsedMs, formatClock, isLiveNow, isRunning, useLiveSession, useNow } from "@/lib/liveSession";
 import { PlayIcon } from "lucide-react";
 
 const db = supabase as any;
@@ -11,16 +11,17 @@ export function DmLiveButton({ campaignId, onOpen }: { campaignId: string; onOpe
   const { session } = useLiveSession(ids);
   const now = useNow(1000);
   const running = isRunning(session);
+  const live = isLiveNow(session, now);
   return (
     <button
       className={`j-btn ${running ? "" : "lt-go"} !py-1.5 !px-3 text-sm lt-live-pill`}
       onClick={onOpen}
-      aria-label={running ? `Open the live table. Session running for ${formatClock(elapsedMs(session, now))}` : "Open the live table to run this campaign"}
+      aria-label={running ? `Open the live table. Session ${live ? "running" : "paused"} at ${formatClock(elapsedMs(session, now))}` : "Open the live table to run this campaign"}
     >
       {running ? (
         <>
-          <span className="lt-clock-dot" aria-hidden />
-          <span>Live</span>
+          {live && <span className="lt-clock-dot" aria-hidden />}
+          <span>{live ? "Live" : "Paused"}</span>
           <span className="tabular-nums">{formatClock(elapsedMs(session, now))}</span>
           <span className="hidden sm:inline">· Open table</span>
         </>
@@ -39,7 +40,8 @@ export function PlayerLiveBanner({ campaignIds, onJoin }: { campaignIds: string[
   const { session } = useLiveSession(campaignIds);
   const now = useNow(1000);
   const [name, setName] = useState("");
-  const live = isRunning(session) ? session : null;
+  // A break, or a session the DM left open and walked away from, isn't shown as being played.
+  const live = isLiveNow(session, now) ? session : null;
   const liveCampaign = live?.campaign_id ?? null;
   useEffect(() => {
     if (!liveCampaign) return;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/db";
 import { DmBattleMapPanel } from "@/components/battle/DmBattleMapPanel";
 import { PlayerBattleMapTab } from "@/components/battle/PlayerBattleMapTab";
@@ -77,6 +77,9 @@ const GROUP_LABEL: Record<PanelGroup, string> = { table: "At the table", mood: "
 const PANEL_KEY = "ember.liveTable.panel";
 const WIDE_KEY = "ember.liveTable.wide";
 const SETUP_KEY = "ember.liveTable.setupHidden";
+/** The DM's clock pauses after this long with the page hidden, or with no player online. */
+const AWAY_PAUSE_MS = 10 * 60_000;
+const ALONE_PAUSE_MS = 15 * 60_000;
 function readStored<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
@@ -275,6 +278,51 @@ export function LiveTable({
     }
     void reload();
   }
+
+  // The clock should not keep running when nobody is playing. For the DM's table:
+  // pause it when the DM leaves the table or the page, and when no player has been
+  // online for a while. The DM starts it again with "Back to the game".
+  const liveRef = useRef<LiveSession | null>(null);
+  liveRef.current = session;
+  const pauseIfRunning = useCallback((why?: string) => {
+    const s = liveRef.current;
+    if (!isDm || !s || s.ended_at || s.paused_at) return;
+    liveRef.current = { ...s, paused_at: new Date().toISOString() };
+    void liveAction(campaignId, "pause").then((r) => {
+      if (r.error) return;
+      setSession(r.session);
+      if (why) toast(why);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDm, campaignId]);
+  useEffect(() => {
+    if (!isDm) return;
+    let hiddenTimer: number | undefined;
+    const onVis = () => {
+      window.clearTimeout(hiddenTimer);
+      if (document.visibilityState === "hidden") hiddenTimer = window.setTimeout(() => pauseIfRunning(), AWAY_PAUSE_MS);
+    };
+    const onHide = () => pauseIfRunning();
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      window.clearTimeout(hiddenTimer);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", onHide);
+      // Leaving the table (closing it or going to another page) pauses the clock.
+      pauseIfRunning();
+    };
+  }, [isDm, pauseIfRunning]);
+  const othersOnline = presence.online ? [...presence.online].filter((id) => id !== userId).length : null;
+  const clockOn = isRunning(session) && !session.paused_at;
+  useEffect(() => {
+    if (!isDm || !clockOn || othersOnline !== 0) return;
+    const t = window.setTimeout(
+      () => pauseIfRunning("The clock is paused because no players are at the table."),
+      ALONE_PAUSE_MS,
+    );
+    return () => window.clearTimeout(t);
+  }, [isDm, clockOn, othersOnline, pauseIfRunning]);
 
   const running = isRunning(session);
   const shown = session ?? lastEnded;

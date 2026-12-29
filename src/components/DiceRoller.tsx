@@ -189,16 +189,20 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
 
   const dismiss = () => { clear(); setActive(null); setSpin(null); };
 
+  // The roll shows in a panel at the side of the screen (along the bottom on phones),
+  // so the sheet stays in view while you read the result. Tap or press × to close it.
   const dot = useMemo(() => (
-    active ? (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
-        <div className="pointer-events-auto j-page p-6 md:p-8 max-w-sm w-[90%] relative j-fade text-center cursor-pointer" onClick={dismiss}>
-          <div className="j-spine" />
-          <div className="pl-4">
-            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">{active.title}</div>
+    active || spin !== null ? (
+      <aside className="dice-panel" role="status" aria-live="polite" aria-label="Dice roll">
+        <div className="dice-panel-head">
+          <span className="dice-panel-title">{active ? active.title : "Rolling…"}</span>
+          <button type="button" className="dice-panel-close" aria-label="Close the roll" onClick={dismiss}>×</button>
+        </div>
+        {active ? (
+          <div className="dice-panel-body cursor-pointer" onClick={dismiss}>
             {active.lines.map((l, i) => (
-              <div key={i} className={l.big ? "j-h text-4xl md:text-5xl my-2" : "text-lg my-1"} style={l.big ? { color: look.skin.text, textShadow: `0 0 14px ${look.skin.glow}` } : undefined}>
-                {l.label && <span className="text-[var(--color-muted)] text-sm mr-2"><GlyphLabel text={l.label} /></span>}
+              <div key={i} className={l.big ? "dice-panel-big" : "dice-panel-line"} style={l.big ? { color: look.skin.text, textShadow: `0 0 14px ${look.skin.glow}` } : undefined}>
+                {l.label && <span className="dice-panel-label"><GlyphLabel text={l.label} /></span>}
                 {l.pair ? (
                   <span className="inline-flex items-center gap-3 tabular-nums">
                     <span className={l.pair.mode === "adv" ? "text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.6)]" : "text-[var(--color-blood)] drop-shadow-[0_0_10px_rgba(190,40,40,0.6)]"}>
@@ -207,29 +211,22 @@ export function DiceRollerProvider({ children }: { children: ReactNode }) {
                     <span className="line-through opacity-40 text-[var(--color-muted)] text-[0.7em]">{l.pair.dropped}</span>
                   </span>
                 ) : (
-                  <span className={l.crit === "hit" ? "j-glow-text drop-shadow-[0_0_10px_var(--color-flame)]" : l.crit === "miss" ? "text-[var(--color-blood)]" : "j-glow-text"}>
+                  <span className={l.crit === "hit" ? "j-glow-text drop-shadow-[0_0_10px_var(--color-flame)]" : l.crit === "miss" ? "text-[var(--color-blood)]" : l.big ? "" : "j-glow-text"}>
                     {l.value}
                   </span>
                 )}
               </div>
             ))}
-            {active.note && <div className="text-[11px] text-[var(--color-muted)] mt-2">{active.note}</div>}
-            <div className="text-[10px] text-[var(--color-muted)] italic mt-3">tap to dismiss</div>
+            {active.note && <div className="dice-panel-note">{active.note}</div>}
           </div>
-        </div>
-      </div>
-    ) : spin !== null ? (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
-        <div className="j-page p-8 relative j-fade text-center">
-          <div className="j-spine" />
-          <div className="pl-4">
-            <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)]">rolling…</div>
+        ) : (
+          <div className="dice-panel-body text-center">
             {look.tumble
-              ? <div className="my-4"><Die3D value={spin} skin={look.skin} rolling /></div>
-              : <div className="j-h text-6xl my-2 tabular-nums" style={{ color: look.skin.text, textShadow: `0 0 12px ${look.skin.glow}` }}>{spin}</div>}
+              ? <div className="my-3 flex justify-center"><Die3D value={spin ?? 20} skin={look.skin} rolling /></div>
+              : <div className="dice-panel-big tabular-nums" style={{ color: look.skin.text, textShadow: `0 0 12px ${look.skin.glow}` }}>{spin}</div>}
           </div>
-        </div>
-      </div>
+        )}
+      </aside>
     ) : null
   ), [active, spin, look]);
 
