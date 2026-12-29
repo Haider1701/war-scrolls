@@ -305,7 +305,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
 
         {step === 1 && (
           <div className="space-y-4">
-            <div className="j-card text-center">
+            <div className="text-center">
               <div className="j-h text-3xl"><ArrowUpIcon aria-hidden="true" className="j-ico" /> Leveling up from {curTotal} to {curTotal + 1}</div>
               <div className="text-sm text-[var(--color-muted)] mt-1">{character.name}</div>
             </div>
@@ -320,7 +320,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
                 ))}
               </div>
             ) : (
-              <div className="j-card text-sm">Class: <span className="text-[var(--color-flame)]">{character.class_level || "—"}</span></div>
+              <div className="text-sm">Class: <span className="text-[var(--color-flame)]">{character.class_level || "—"}</span></div>
             )}
             {!cls && <div className="text-xs text-[var(--color-blood)]">Set your class on the Cover tab first.</div>}
             {cls && atCap && <div className="text-xs text-[var(--color-blood)]">You're already at level 20, the highest level.</div>}
@@ -345,7 +345,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
               </button>
             </div>
             {hpMode && !rolling && (
-              <div className="j-card text-center">HP will increase by <b className="text-[var(--color-flame)]">{hpGainTotal}</b>. New total: <b className="text-[var(--color-flame)]">{character.hp_max + hpGainTotal}</b></div>
+              <div className="text-center">HP will increase by <b className="text-[var(--color-flame)]">{hpGainTotal}</b>. New total: <b className="text-[var(--color-flame)]">{character.hp_max + hpGainTotal}</b></div>
             )}
           </div>
         )}
@@ -393,12 +393,12 @@ export function LevelUpModal({ character, onClose, onApplied }: {
         {step === 4 && (
           <div className="space-y-3">
             {newSlotList.length > 0 && (
-              <div className="j-card">
+              <div>
                 <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">New spell slots</div>
                 {newSlotList.map((s) => <div key={s.level}><SparklesIcon aria-hidden="true" className="j-ico" /> Level {s.level} slot ×{s.added} <span className="text-xs text-[var(--color-muted)]">(now {s.total})</span></div>)}
               </div>
             )}
-            <div className="j-card">
+            <div>
               <div className="text-sm mb-2">
                 {spellCount > 0 ? <>Choose <b>{spellCount}</b> new spell{spellCount > 1 ? "s" : ""} ({pickedLeveled}/{spellCount})</> : <>Your class prepares spells — optionally add some to your spellbook.</>}
                 {cantripCount > 0 && <> · Choose <b>{cantripCount}</b> cantrip ({pickedCantrips}/{cantripCount})</>}

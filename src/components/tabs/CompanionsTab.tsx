@@ -50,9 +50,9 @@ export function CompanionsTab({ characterId, readOnly }: { characterId: string; 
           {!readOnly && <button className="j-btn j-btn-ghost !py-1 !px-2 j-icon-btn" onClick={() => void remove(c)} aria-label={`Remove ${c.name}`}><Trash2Icon aria-hidden="true" className="j-ico" /></button>}
         </div>
         <div className="grid grid-cols-3 gap-2 text-center text-xs">
-          <div className="j-card !py-1"><div className="j-h text-lg">{c.ac}</div>AC</div>
-          <div className="j-card !py-1"><div className={`j-h text-lg ${c.hp === 0 ? "text-[var(--color-blood)]" : ""}`}>{c.hp}/{c.hp_max}</div>HP</div>
-          <div className="j-card !py-1"><div className="j-h text-sm">{c.speed || "—"}</div>Speed</div>
+          <div className="j-stat !py-1"><div className="j-h text-lg">{c.ac}</div>AC</div>
+          <div className="j-stat !py-1"><div className={`j-h text-lg ${c.hp === 0 ? "text-[var(--color-blood)]" : ""}`}>{c.hp}/{c.hp_max}</div>HP</div>
+          <div className="j-stat !py-1"><div className="j-h text-sm">{c.speed || "—"}</div>Speed</div>
         </div>
         {!readOnly && <div className="flex flex-wrap gap-1">
           {[-5, -1].map((d) => <button key={d} className="j-btn j-btn-ghost !py-0.5 !px-2 text-xs" onClick={() => void patch(c, { hp: clampHp(c.hp + d, c.hp_max) })}>{d} HP</button>)}

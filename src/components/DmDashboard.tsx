@@ -879,19 +879,12 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                  {view === "hub" && <CampaignHub campaignId={selected.campaign.id} userId={userId} isDm />}
                  {view === "tools" && <DmToolsPanel campaignId={selected.campaign.id} userId={userId} members={selected.members} />}
                  {view === "settings" && (selected.isOwner
-                   ? <div className="space-y-4"><section className="j-card space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Players can't read them; your co-DMs can.</p></section><CampaignHelpersCard campaignId={selected.campaign.id} /><DiscordSettings campaignId={selected.campaign.id} /></div>
+                   ? <div className="space-y-4"><section className="space-y-2"><h3 className="j-h text-lg">Campaign Settings</h3><p className="text-sm text-[var(--color-muted)]">Your DM notes are on the <button className="underline text-[var(--color-flame)]" onClick={() => setView("roster")}>Player Roster</button> tab. Players can't read them; your co-DMs can.</p></section><CampaignHelpersCard campaignId={selected.campaign.id} /><DiscordSettings campaignId={selected.campaign.id} /></div>
                    : <CoDmSettings campaignId={selected.campaign.id} userId={userId} onLeft={() => { openCampaign(null); void load(); }} />)}
 
                 {view === "roster" && (<>
                 {/* Campaign Overview */}
-                <section
-                  className="rounded-2xl p-4 md:p-5"
-                  style={{
-                    background: "linear-gradient(135deg, rgba(30,22,14,0.7), rgba(18,14,10,0.7))",
-                    border: "1px solid rgba(255,106,0,0.2)",
-                    boxShadow: "0 2px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)",
-                  }}
-                >
+                <section>
                   <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-3">Campaign Overview</div>
                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
                     <StatBubble label="Players" value={selected.members.length} icon="👥" />
@@ -991,16 +984,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
 
 function StatBubble({ label, value, icon, accent }: { label: string; value: number; icon: string; accent?: boolean }) {
   return (
-    <div
-      className="rounded-xl p-3 text-center"
-      style={{
-        background: accent
-          ? "linear-gradient(135deg, rgba(255,106,0,0.18), rgba(255,106,0,0.06))"
-          : "rgba(8,6,4,0.55)",
-        border: `1px solid ${accent ? "rgba(255,106,0,0.4)" : "rgba(255,106,0,0.15)"}`,
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.04)",
-      }}
-    >
+    <div className={`j-stat !p-3 ${accent ? "j-stat-accent" : ""}`}>
       <div className="text-lg"><Glyph g={icon} /></div>
       <div className="j-glow-text text-xl leading-tight">{value}</div>
       <div className="text-[9px] uppercase tracking-wider text-[var(--color-muted)] mt-0.5"><GlyphLabel text={label} /></div>
@@ -1195,15 +1179,15 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
         </div>
 
         <div className="grid grid-cols-3 gap-2 mt-4">
-          <div className="j-card text-center">
+          <div className="j-stat">
             <div className="text-[10px] uppercase text-[var(--color-muted)]">HP</div>
             <div className="j-glow-text text-lg">{c.hp_current}/{c.hp_max}</div>
           </div>
-          <div className="j-card text-center">
+          <div className="j-stat">
             <div className="text-[10px] uppercase text-[var(--color-muted)]">AC</div>
             <div className="j-glow-text text-lg">{c.armor_class}</div>
           </div>
-          <div className="j-card text-center">
+          <div className="j-stat">
             <div className="text-[10px] uppercase text-[var(--color-muted)]">Speed</div>
             <div className="j-glow-text text-lg">{c.speed}</div>
           </div>
@@ -1216,7 +1200,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
               {abilRow.map(({ key, label }) => {
                 const score = (abils as any)[key] as number;
                 return (
-                  <div key={key} className="j-card text-center !p-2">
+                  <div key={key} className="j-stat !p-2">
                     <div className="text-[10px] text-[var(--color-muted)]"><GlyphLabel text={label} /></div>
                     <div className="j-glow-text">{fmtMod(abilityMod(score))}</div>
                     <div className="text-[10px] text-[var(--color-muted)]">{score}</div>
@@ -1231,7 +1215,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
           <div className="mt-4 grid md:grid-cols-2 gap-4">
             <div>
               <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Saving Throws</div>
-              <div className="j-card text-sm space-y-1">
+              <div className="text-sm space-y-1">
                 {bundle.skills.filter((s) => s.kind === "save").map((s) => (
                   <div key={s.id} className="flex justify-between">
                     <span>{s.proficient ? "● " : "○ "}{s.name}</span>
@@ -1242,7 +1226,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
             </div>
             <div>
               <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Skills</div>
-              <div className="j-card text-sm space-y-1 max-h-64 overflow-y-auto">
+              <div className="text-sm space-y-1 max-h-64 overflow-y-auto">
                 {bundle.skills.filter((s) => s.kind === "skill").map((s) => (
                   <div key={s.id} className="flex justify-between">
                     <span>{s.proficient ? "● " : "○ "}{s.name}</span>
@@ -1257,7 +1241,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
         {bundle && bundle.attacks.length > 0 && (
           <div className="mt-4">
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Attacks</div>
-            <div className="j-card text-sm space-y-1">
+            <div className="text-sm space-y-1">
               {bundle.attacks.map((a) => (
                 <div key={a.id} className="flex justify-between gap-2">
                   <span className="truncate"><SwordIcon aria-hidden="true" className="j-ico" /> {a.weapon_name}</span>
@@ -1273,7 +1257,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">
               Spells {bundle.spellMeta && <>· DC {bundle.spellMeta.spell_save_dc} · Atk {fmtMod(bundle.spellMeta.spell_attack_bonus)}</>}
             </div>
-            <div className="j-card text-sm space-y-1 max-h-64 overflow-y-auto">
+            <div className="text-sm space-y-1 max-h-64 overflow-y-auto">
               {bundle.spells.map((s) => (
                 <div key={s.id} className="border-b border-[rgba(255,106,0,0.1)] last:border-0 py-1">
                   <div className="flex justify-between gap-2">
@@ -1297,7 +1281,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
             {bundle.equipment.length > 0 && (
               <div>
                 <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Equipment</div>
-                <div className="j-card text-sm space-y-1 max-h-48 overflow-y-auto">
+                <div className="text-sm space-y-1 max-h-48 overflow-y-auto">
                   {bundle.equipment.map((e) => (
                     <div key={e.id}><Glyph g={e.emoji_icon} /> {e.name} × {e.quantity}</div>
                   ))}
@@ -1307,7 +1291,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
             {bundle.currency && (
               <div>
                 <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Coin Purse</div>
-                <div className="j-card text-sm grid grid-cols-5 gap-1 text-center">
+                <div className="text-sm grid grid-cols-5 gap-1 text-center">
                   <div><div className="text-[10px] text-[var(--color-muted)]">CP</div>{bundle.currency.cp}</div>
                   <div><div className="text-[10px] text-[var(--color-muted)]">SP</div>{bundle.currency.sp}</div>
                   <div><div className="text-[10px] text-[var(--color-muted)]">EP</div>{bundle.currency.ep}</div>
@@ -1322,7 +1306,7 @@ function ReadOnlySheetModal({ character, onClose }: { character: Character; onCl
         {(bundle?.traits || c.backstory) && (
           <div className="mt-4">
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Roleplay</div>
-            <div className="j-card text-sm space-y-2">
+            <div className="text-sm space-y-2">
               {bundle?.traits?.personality && <div><b>Personality:</b> {bundle.traits.personality}</div>}
               {bundle?.traits?.ideal && <div><b>Ideal:</b> {bundle.traits.ideal}</div>}
               {bundle?.traits?.bond && <div><b>Bond:</b> {bundle.traits.bond}</div>}
