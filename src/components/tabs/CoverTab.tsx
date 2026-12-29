@@ -131,8 +131,8 @@ export function CoverTab({ character, onChange, readOnly }: {
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
         {/* Class & Level (with multiclass) */}
-        <div className="j-card md:col-span-3">
-          <div className="flex items-center justify-between mb-1"><div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center gap-1.5">Class & Level <HelpTip k="class_level" /></div><LevelUpButton character={character} readOnly={readOnly} onApplied={onChange} /></div>
+        <div className="j-card col-span-2 md:col-span-3">
+          <div className="flex items-center justify-between gap-2 mb-1"><div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] flex items-center gap-1.5">Class & Level <HelpTip k="class_level" /></div><LevelUpButton character={character} readOnly={readOnly} onApplied={onChange} /></div>
           {readOnly ? (
             <div className="j-glow-text" style={{ fontFamily: "var(--font-uncial)", fontSize: "1.1rem" }}>
               {classDisplay || <span className="text-[var(--color-muted)] italic">unset</span>}
