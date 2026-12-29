@@ -9,6 +9,9 @@ export const RESEND_WAIT_MS = 60 * 1000; // one email per address per minute
 export const MAX_PER_EMAIL_HOUR = 5; // emails per address per hour
 export const MAX_PER_IP_HOUR = 20; // emails per network per hour
 export const MAX_ATTEMPTS = 5; // wrong guesses before a code stops working
+/** Emails a day from the whole app. Below the email service's free daily quota (300),
+ * so a few networks can't use it all up and stop every other player's codes. */
+export const MAX_EMAILS_PER_DAY = 250;
 
 export type CodeRow = {
   id: string;
@@ -39,6 +42,10 @@ export interface AuthCodeDeps {
   claimAttempt(id: string): Promise<number | null>;
   consumeCodes(email: string, purpose: Purpose): Promise<void>;
   countSince(field: "email" | "ip", value: string, sinceIso: string): Promise<number>;
+  /** Codes sent by the whole app since then. */
+  countAllSince(sinceIso: string): Promise<number>;
+  /** Daily cap for the whole app; defaults to MAX_EMAILS_PER_DAY. */
+  dailyCap?: number;
   lastSentAt(email: string, purpose: Purpose): Promise<string | null>;
   sendEmail(to: string, code: string, purpose: Purpose): Promise<void>;
   secret: string;
@@ -100,6 +107,10 @@ export function createAuthCodeService(deps: AuthCodeDeps) {
     }
     if (ip && (await deps.countSince("ip", ip, hourAgo)) >= MAX_PER_IP_HOUR) {
       return fail(429, "Too many codes were sent from this network. Try again in an hour.", { retryAfter: 3600 });
+    }
+    const dayAgo = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+    if ((await deps.countAllSince(dayAgo)) >= (deps.dailyCap ?? MAX_EMAILS_PER_DAY)) {
+      return fail(503, "We can't send more codes today. Try again tomorrow, or sign in with a link from your email.", { retryAfter: 3600 });
     }
     return null;
   }

@@ -6,7 +6,7 @@ import { generateChatCompletion } from "@lovable.dev/ai-gateway";
 const AI_MODEL = "openai/gpt-6-astra";
 const NPC_FIELDS = ["name", "race", "role", "personality", "quirk", "secret", "voice_tip", "plot_hook"] as const;
 type Mode = "npc" | "recap";
-function json(body: unknown, status = 200) { return Response.json(body, { status }); }
+function json(body: unknown, status = 200) { return Response.json(body, { status, headers: { "cache-control": "no-store" } }); }
 
 export const Route = createFileRoute("/api/dm-ai")({
   server: {

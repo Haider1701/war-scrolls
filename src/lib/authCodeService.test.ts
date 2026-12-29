@@ -53,6 +53,9 @@ function fakeWorld(nextCodes: number[] = [123456]) {
     async countSince(field, value, since) {
       return rows.filter((r) => r[field] === value && r.created_at >= since).length;
     },
+    async countAllSince(since) {
+      return rows.filter((r) => r.created_at >= since).length;
+    },
     async lastSentAt(email, purpose) {
       const list = rows.filter((r) => r.email === email && r.purpose === purpose);
       return list[list.length - 1]?.created_at ?? null;
@@ -218,6 +221,15 @@ describe("limits", () => {
     expect(results.filter((r) => r.status === 200)).toHaveLength(0);
     expect(w.rows[0].attempts).toBe(5);
     expect(w.users[0].password).toBe("old");
+  });
+  it("stops sending once the whole app hits its daily cap", async () => {
+    const w = fakeWorld();
+    w.deps.dailyCap = 3;
+    for (let i = 0; i < 3; i++) w.users.push({ id: `d${i}`, email: `d${i}@a.co`, password: "old", confirmed: true });
+    w.users.push({ id: "d9", email: "d9@a.co", password: "old", confirmed: true });
+    for (let i = 0; i < 3; i++) expect((await w.svc.send(`d${i}@a.co`, "recovery", `10.0.0.${i}`)).status).toBe(200);
+    expect((await w.svc.send("d9@a.co", "recovery", "10.0.0.9")).status).toBe(503);
+    expect(w.sent).toHaveLength(3);
   });
   it("expires codes after 10 minutes", async () => {
     const w = fakeWorld([313131]);
