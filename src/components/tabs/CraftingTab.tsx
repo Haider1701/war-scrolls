@@ -67,7 +67,14 @@ export function CraftingTab({ characterId, readOnly }: { characterId: string; re
             <div className="text-xs text-[var(--color-muted)]">{r.tool ? `${r.tool}, ` : ""}DC {r.dc} · {r.days} day{r.days === 1 ? "" : "s"} · {r.costCp ? formatPrice(r.costCp) : "free"}</div></div>
           {r.custom && !readOnly && <button className="j-btn j-btn-ghost !py-1 !px-2 j-icon-btn" aria-label={`Delete ${r.name}`} onClick={() => saveCustom(custom.filter((c) => c.id !== r.id))}><Trash2Icon aria-hidden="true" className="j-ico" /></button>}
         </div>
-        {mats.length > 0 && <ul className="text-xs">{mats.map((m) => <li key={m.name} className={m.have >= m.need ? "" : "text-[var(--color-blood)]"}>{m.have >= m.need ? <CheckIcon aria-hidden="true" className="j-ico" /> : <XIcon aria-hidden="true" className="j-ico" />} {m.need} × {m.name} (you have {m.have})</li>)}</ul>}
+        {/* Each material on one line: what's needed on the left, what you have on the right
+            (red when it's short), so a missing material lines up instead of filling the line. */}
+        {mats.length > 0 && <ul className="text-xs space-y-0.5">{mats.map((m) => <li key={m.name} className="flex items-center justify-between gap-2">
+          <span className="min-w-0 truncate">{m.need} × {m.name}</span>
+          <span className={`shrink-0 text-right ${m.have >= m.need ? "text-[var(--color-muted)]" : "text-[var(--color-blood)]"}`}>
+            {m.have >= m.need ? <CheckIcon aria-hidden="true" className="j-ico" /> : <XIcon aria-hidden="true" className="j-ico" />} {m.have >= m.need ? `have ${m.have}` : `missing ${m.need - m.have}`}
+          </span>
+        </li>)}</ul>}
         {!readOnly && <button className="j-btn w-full !py-1" disabled={!can.ok} title={can.reason} onClick={() => setOpen(r)}>{can.ok ? "Craft" : can.reason}</button>}
       </article>;
     })}</div>

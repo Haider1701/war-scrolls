@@ -64,6 +64,19 @@ export function CharacterSelect({
         </p>
         <div className="j-divider-ornate mb-6">✦ ✦ ✦</div>
 
+        {/* New Character sits at the top, so it's the first thing on the page. */}
+        {!allAtLimit && (
+          <div className="text-center mb-8">
+            <button className="j-btn" onClick={onCreate}><PlusIcon aria-hidden="true" className="j-ico" /> New Character</button>
+            <p className="text-xs text-[var(--color-muted)] italic mt-2">You will choose Player or NPC next.</p>
+          </div>
+        )}
+        {allAtLimit && (
+          <div className="text-center mb-8 text-[var(--color-muted)] italic">
+            All slots full. Delete a character to make room.
+          </div>
+        )}
+
         <Section
           title="Your Player Characters"
           accent="player"
@@ -109,17 +122,6 @@ export function CharacterSelect({
           limitNote={`${MAX_NPCS} NPC maximum`}
         />
 
-        {!allAtLimit && (
-          <div className="text-center mt-6">
-            <button className="j-btn" onClick={onCreate}><PlusIcon aria-hidden="true" className="j-ico" /> New Character</button>
-            <p className="text-xs text-[var(--color-muted)] italic mt-2">You will choose Player or NPC next.</p>
-          </div>
-        )}
-        {allAtLimit && (
-          <div className="text-center mt-6 text-[var(--color-muted)] italic">
-            All slots full. Delete a character to make room.
-          </div>
-        )}
         <div className="max-w-md mx-auto mt-8">
           {codeOpen
             ? <div className="j-card"><JoinWithCodeCard userId={userId} /></div>

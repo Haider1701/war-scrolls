@@ -56,6 +56,17 @@ export function isRunning(s: LiveSession | null | undefined): s is LiveSession {
   return !!s && !s.ended_at;
 }
 
+/** A session left open this long is treated as forgotten, not as being played. */
+export const STALE_SESSION_MS = 12 * 60 * 60_000;
+
+/**
+ * Being played right now: open, not on a break, and not left open for half a day.
+ * isRunning() still says whether the row is open (only one can be open per campaign).
+ */
+export function isLiveNow(s: LiveSession | null | undefined, now = Date.now()): s is LiveSession {
+  return isRunning(s) && !s.paused_at && now - ms(s.started_at) < STALE_SESSION_MS;
+}
+
 export async function runningSession(campaignIds: string[]): Promise<{ session: LiveSession | null; error: "off" | "error" | null }> {
   if (!campaignIds.length) return { session: null, error: null };
   const { data, error } = await db

@@ -299,14 +299,14 @@ export function LevelUpModal({ character, onClose, onApplied }: {
         {step === 2 && (
           <div className="space-y-4">
             <div className="grid md:grid-cols-2 gap-3">
-              <button className={`j-card text-left transition ${hpMode === "roll" ? "ring-2 ring-[var(--color-ember)]" : ""}`} onClick={rollHp}>
+              <button className={`j-card j-choice text-left ${hpMode === "roll" ? "ring-2 ring-[var(--color-ember)]" : ""}`} onClick={rollHp}>
                 <div className="j-h text-lg"><DicesIcon aria-hidden="true" className="j-ico" /> Roll for HP</div>
                 <div className="text-xs text-[var(--color-muted)]">d{hd} + CON ({conMod >= 0 ? "+" : ""}{conMod})</div>
                 {hpMode === "roll" && rolled !== null && (
                   <div className={`j-h text-4xl mt-2 text-center ${rolling ? "lvl-dice-spin" : ""}`}>{rolled}</div>
                 )}
               </button>
-              <button className={`j-card text-left transition ${hpMode === "avg" ? "ring-2 ring-[var(--color-ember)]" : ""}`} onClick={() => setHpMode("avg")}>
+              <button className={`j-card j-choice text-left ${hpMode === "avg" ? "ring-2 ring-[var(--color-ember)]" : ""}`} onClick={() => setHpMode("avg")}>
                 <div className="j-h text-lg"><ChartColumnIcon aria-hidden="true" className="j-ico" /> Take Average</div>
                 <div className="text-xs text-[var(--color-muted)]">{cls || "Class"}: {avg} + CON mod ({conMod >= 0 ? "+" : ""}{conMod})</div>
                 {hpMode === "avg" && <div className="j-h text-4xl mt-2 text-center">{avg}</div>}

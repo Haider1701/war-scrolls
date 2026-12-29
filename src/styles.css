@@ -577,7 +577,12 @@ html[data-theme="tome"] .j-page * { color: #2d1a06; }
 html[data-theme="tome"] .j-card { background: rgba(255,240,200,0.5); color: #2d1a06; }
 html[data-theme="tome"] .j-btn { background: linear-gradient(180deg, #d8b566, #a07830); color: #2d1a06; border-color: #8a6a3a; }
 html[data-theme="tome"] .j-btn:hover { box-shadow: 0 3px 8px -2px rgba(0,0,0,0.4); color: #1a1002; }
-html[data-theme="tome"] .ember { display: none; }
+/* Ancient Tome: slow golden dust motes instead of embers. */
+.ember-tome {
+  background: radial-gradient(circle, #fff3c4, #d8a83c 55%, transparent);
+  box-shadow: 0 0 6px rgba(216,168,60,0.55);
+  animation-duration: 20s !important;
+}
 html[data-theme="tome"] .j-spine { background: linear-gradient(90deg, #5a3f18, #8a6a3a); }
 
 /* Shadow Rogue theme */
@@ -600,7 +605,6 @@ html[data-theme="shadow"] .j-page { box-shadow: 0 0 0 1px rgba(0,0,0,0.5) inset,
 html[data-theme="shadow"] .j-btn { background: linear-gradient(180deg, #2a0e3f, #12051d); border-color: rgba(200,125,255,0.5); color: var(--color-flame-2); }
 html[data-theme="shadow"] .j-btn:hover { box-shadow: 0 0 18px -2px var(--color-ember), inset 0 0 12px rgba(155,48,255,0.25); }
 html[data-theme="shadow"] .j-spine { background: linear-gradient(90deg, #08000e, #1c0a2a); border-right-color: rgba(200,125,255,0.6); box-shadow: 4px 0 18px -6px rgba(155,48,255,0.6); }
-html[data-theme="shadow"] .ember { display: none; }
 .ember-shadow {
   bottom: auto; top: -10px;
   background: radial-gradient(circle, #d9a3ff, #9b30ff 60%, transparent);
@@ -643,6 +647,80 @@ html[data-theme="druid"] .j-spine { background: linear-gradient(90deg, #061006, 
   background: radial-gradient(circle, #ffffff, #a8ecff 60%, transparent);
   box-shadow: 0 0 6px rgba(200,240,255,0.7);
 }
+
+/* A card that is a button you pick (level-up HP choice and the like): it lifts and
+   glows on hover and keyboard focus, so it reads as something to press. */
+.j-choice {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.j-choice:hover, .j-choice:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--color-ember);
+  box-shadow: 0 0 22px -6px var(--color-ember);
+  background-color: color-mix(in srgb, var(--color-ember) 8%, transparent);
+}
+.j-choice:active { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .j-choice:hover, .j-choice:focus-visible { transform: none; }
+}
+
+/* ============ Dice roll panel ============
+   Slides in at the right edge of the screen (along the bottom on phones) instead of a
+   book page over the middle, so the sheet stays readable while the result shows. */
+.dice-panel {
+  position: fixed;
+  z-index: 100;
+  right: 16px;
+  top: 50%;
+  width: min(320px, calc(100vw - 32px));
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-page-2) 92%, black), color-mix(in srgb, var(--color-coal) 94%, black));
+  color: var(--color-ink);
+  border: 1px solid color-mix(in srgb, var(--color-ember) 55%, transparent);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px -12px rgba(0,0,0,0.85), 0 0 30px -10px var(--color-ember);
+  backdrop-filter: blur(6px);
+  animation: dice-panel-in 0.22s ease-out;
+  overflow: hidden;
+}
+@keyframes dice-panel-in {
+  from { opacity: 0; transform: translate(24px, -50%); }
+  to   { opacity: 1; transform: translate(0, -50%); }
+}
+.dice-panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px 8px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ember) 25%, transparent);
+  background: color-mix(in srgb, var(--color-ember) 10%, transparent);
+}
+.dice-panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--color-muted); }
+.dice-panel-close {
+  width: 28px; height: 28px; border-radius: 999px; line-height: 1; font-size: 18px;
+  color: var(--color-muted); background: transparent; border: 1px solid transparent;
+}
+.dice-panel-close:hover, .dice-panel-close:focus-visible { color: var(--color-flame); border-color: var(--color-ember); }
+.dice-panel-body { padding: 12px 16px 16px; }
+.dice-panel-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; margin: 4px 0; }
+.dice-panel-label { color: var(--color-muted); font-size: 12px; }
+.dice-panel-big {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  font-family: var(--font-uncial); font-size: 44px; line-height: 1.1; margin: 6px 0 2px;
+}
+.dice-panel-big > :only-child { margin-left: auto; margin-right: auto; }
+.dice-panel-note { font-size: 11px; color: var(--color-muted); margin-top: 8px; }
+@media (max-width: 640px) {
+  .dice-panel {
+    top: auto; bottom: 12px; right: 12px; left: 12px; width: auto;
+    transform: none; animation-name: dice-panel-up;
+  }
+  @keyframes dice-panel-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .dice-panel { animation: none; } }
+html[data-theme="tome"] .dice-panel { background: linear-gradient(180deg, #3a2a10, #1a1208); }
 
 /* Settings drawer slide-in */
 @keyframes j-drawer-in {

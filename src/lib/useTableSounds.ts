@@ -56,6 +56,47 @@ function pingTable(campaignId: string) {
     });
 }
 
+/**
+ * One ping listener per campaign on this device, shared by everyone who wants it.
+ * The topic has to be the same one the DM sends on, and the client hands back the
+ * channel it already has for a topic. A second listener (the table opened again
+ * before the old one finished closing) then added its callback to a channel that was
+ * already subscribed, which throws and took the whole page down.
+ */
+const pingListeners = new Map<string, { ch: any; fns: Set<() => void> }>();
+function listenForPings(campaignId: string, fn: () => void): () => void {
+  const topic = pingTopic(campaignId);
+  let entry = pingListeners.get(topic);
+  if (!entry) {
+    const fns = new Set<() => void>();
+    const client = supabase as any;
+    // A throwaway sender channel from pingTable() may still hold the topic: clear it first.
+    const stale = (client.getChannels?.() ?? []).find((c: any) => c?.topic === `realtime:${topic}`);
+    if (stale) void Promise.resolve(client.removeChannel(stale)).catch(() => {});
+    let ch: any;
+    try {
+      ch = client
+        .channel(topic)
+        .on("broadcast", { event: "changed" }, () => fns.forEach((f) => f()))
+        .subscribe();
+    } catch (e) {
+      // Live pings are a nicety: the regular read of the row still picks changes up.
+      console.warn("Table sounds ping listener failed", e);
+      return () => {};
+    }
+    entry = { ch, fns };
+    pingListeners.set(topic, entry);
+  }
+  entry.fns.add(fn);
+  const mine = entry;
+  return () => {
+    mine.fns.delete(fn);
+    if (mine.fns.size || pingListeners.get(topic) !== mine) return;
+    pingListeners.delete(topic);
+    void Promise.resolve(supabase.removeChannel(mine.ch)).catch(() => {});
+  };
+}
+
 /** Writes the DM's board for the table (row security lets only the DM team write). */
 export const sendTableSounds: SendSounds = async (patch) => {
   const res = await db.from("campaign_live_sounds").upsert(patch, { onConflict: "campaign_id" });
@@ -156,10 +197,7 @@ export function useTableSounds(campaignId: string): TableSounds {
         else if (status !== "CLOSED")
           console.warn(`Table sounds live updates: ${status}`, err ?? "");
       });
-    const ping = supabase
-      .channel(pingTopic(campaignId))
-      .on("broadcast" as any, { event: "changed" }, () => follower.check())
-      .subscribe();
+    const stopPing = listenForPings(campaignId, () => follower.check());
 
     const back = () => {
       if (document.visibilityState === "visible") follower.check();
@@ -174,7 +212,7 @@ export function useTableSounds(campaignId: string): TableSounds {
       window.removeEventListener("focus", back);
       window.removeEventListener("online", back);
       void supabase.removeChannel(changes);
-      void supabase.removeChannel(ping);
+      stopPing();
     };
   }, [campaignId]);
 
