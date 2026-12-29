@@ -114,3 +114,8 @@ export function groupTabs<T extends NavItem>(
 export function navOrder(groups: NavGroup[]): string[] {
   return groups.flatMap((g) => g.items.map((i) => i.id));
 }
+
+/** Which group holds a tab (its place in the list), or -1 when no group does. */
+export function groupIndexOf(groups: NavGroup[], id: string): number {
+  return groups.findIndex((g) => g.items.some((i) => i.id === id));
+}

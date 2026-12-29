@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  groupIndexOf,
   groupTabs,
   navOrder,
   readNavCollapsed,
@@ -77,5 +78,19 @@ describe("saved layout", () => {
     expect(readNavCollapsed(820)).toBe(false);
     saveNavCollapsed(true);
     expect(readNavCollapsed(1366)).toBe(true);
+  });
+});
+
+describe("groupIndexOf", () => {
+  const groups = groupTabs(
+    [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "c", label: "C" }],
+    [{ title: "One", ids: ["a"] }, { title: "Two", ids: ["b", "c"] }],
+  );
+  it("finds the group that holds a tab", () => {
+    expect(groupIndexOf(groups, "a")).toBe(0);
+    expect(groupIndexOf(groups, "c")).toBe(1);
+  });
+  it("gives -1 for a tab no group holds", () => {
+    expect(groupIndexOf(groups, "zzz")).toBe(-1);
   });
 });
