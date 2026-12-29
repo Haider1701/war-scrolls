@@ -1127,9 +1127,16 @@ function Editor({
   const fitMap = useCallback(() => {
     const el = scrollRef.current;
     if (!el || typeof window === "undefined") return;
+    // Fit the room left on screen under the map's top edge, so the whole map
+    // shows without scrolling. If the page is scrolled past it, fall back to
+    // the space under the sticky bar.
     const bar = barRef.current?.getBoundingClientRect().height ?? 0;
+    const top = el.getBoundingClientRect().top;
     const w = el.clientWidth - 2;
-    const h = Math.max(240, window.innerHeight - bar - 120);
+    const room = top > bar ? window.innerHeight - top - 16 : window.innerHeight - bar - 32;
+    // On phones the header leaves little room, so allow a short scroll there
+    // rather than a tiny map.
+    const h = Math.max(200, room, window.innerHeight * 0.55);
     const target = Math.floor(Math.min(w / cols, h / rows));
     const base = cellPxFor(cols, rows, 1);
     if (target < 1 || !base) return;
@@ -1223,7 +1230,7 @@ function Editor({
             <Glyph g={t.icon} /> <GlyphLabel text={t.label} />
           </button>
         ))}
-        <span className="ml-auto flex shrink-0 items-center gap-1 pl-1">
+        <span className="mb-zoom ml-auto flex shrink-0 items-center gap-1 pl-1">
           <button
             className="j-chip !px-2 !py-1 text-xs whitespace-nowrap"
             onClick={fitMap}
@@ -1256,7 +1263,7 @@ function Editor({
           ref={scrollRef}
           className="relative overflow-auto rounded border border-[rgba(255,106,0,0.25)] bg-black/60 max-h-[calc(100dvh-var(--mb-bar)-5rem)] min-h-[200px] w-full"
         >
-          <div className="relative" style={{ width: cols * px, height: rows * px }}>
+          <div className="relative mx-auto" style={{ width: cols * px, height: rows * px }}>
             <canvas ref={groundRef} className="absolute inset-0" aria-hidden="true" />
             <canvas
               ref={topRef}
@@ -1405,7 +1412,7 @@ function Editor({
                 ))}
               </div>
               <div
-                className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9 gap-1 max-h-[46vh] overflow-auto"
+                className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-1 max-h-[46vh] overflow-auto"
                 role="radiogroup"
                 aria-label="Objects"
               >

@@ -2034,3 +2034,6 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
 @layer components {
   .j-chip { border-radius: var(--r-control); max-width: 100%; }
 }
+/* The zoom buttons stay in view at the end of the swipeable tools row. */
+.mb-zoom { position: sticky; right: 0; background: color-mix(in oklab, var(--color-coal) 94%, transparent); }
+@media (min-width: 1024px) { .mb-zoom { position: static; background: none; } }
