@@ -1,13 +1,13 @@
 import { JoinWithCodeCard } from "@/components/codm/JoinWithCodeCard";
 import { isGuest } from "@/lib/guest";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import { type Character, MAX_NPCS, MAX_PLAYERS } from "@/lib/types";
 import { Embers } from "./Embers";
 import { SideSwitch } from "./SideSwitch";
 import { useIsDm } from "@/lib/dmAccess";
 import { useDmBadge } from "@/hooks/use-dm-badge";
-import { DramaIcon, FlameIcon, FlameKindlingIcon, HouseIcon, KeyIcon, LandmarkIcon, PlusIcon, SwordsIcon } from "lucide-react";
+import { DramaIcon, FlameIcon, FlameKindlingIcon, HouseIcon, KeyIcon, LandmarkIcon, PlusIcon, SwordsIcon, XIcon } from "lucide-react";
 
 const db = supabase as any;
 
@@ -58,24 +58,24 @@ export function CharacterSelect({
         <button className="j-btn j-btn-ghost" onClick={onSignOut}>{isGuest() ? "Leave guest mode" : "Sign Out"}</button>
       </header>
       <div className="max-w-6xl mx-auto">
-        <h1 className="j-h text-3xl sm:text-4xl text-center mb-2">Choose Your Character</h1>
-        <p className="text-center text-[var(--color-muted)] italic mb-1">
-          Players {players.length}/{MAX_PLAYERS} · NPCs {npcs.length}/{MAX_NPCS}
-        </p>
-        <div className="j-divider-ornate mb-6">✦ ✦ ✦</div>
-
-        {/* New Character sits at the top, so it's the first thing on the page. */}
-        {!allAtLimit && (
-          <div className="text-center mb-8">
-            <button className="j-btn" onClick={onCreate}><PlusIcon aria-hidden="true" className="j-ico" /> New Character</button>
-            <p className="text-xs text-[var(--color-muted)] italic mt-2">You will choose Player or NPC next.</p>
+        {/* The title row carries both actions, so nobody has to scroll past their characters to find them. */}
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-2">
+          <div className="flex-1 min-w-0 text-center sm:text-left">
+            <h1 className="j-h text-3xl sm:text-4xl">Choose Your Character</h1>
+            <p className="text-[var(--color-muted)] italic mt-1">
+              Players {players.length}/{MAX_PLAYERS} · NPCs {npcs.length}/{MAX_NPCS}
+            </p>
           </div>
-        )}
-        {allAtLimit && (
-          <div className="text-center mb-8 text-[var(--color-muted)] italic">
-            All slots full. Delete a character to make room.
+          <div className="flex flex-wrap justify-center sm:justify-end gap-2 shrink-0">
+            {allAtLimit
+              ? <span className="text-xs text-[var(--color-muted)] italic self-center">All slots full. Delete a character to make room.</span>
+              : <button className="j-btn" onClick={onCreate} title="You will choose Player or NPC next"><PlusIcon aria-hidden="true" className="j-ico" /> New Character</button>}
+            <button className="j-btn j-btn-ghost" onClick={() => setCodeOpen(true)} aria-haspopup="dialog">
+              <KeyIcon aria-hidden="true" className="j-ico" /> Have a co-DM or watch code?
+            </button>
           </div>
-        )}
+        </div>
+        <div className="j-divider-ornate mb-8">✦ ✦ ✦</div>
 
         <Section
           title="Your Player Characters"
@@ -122,13 +122,9 @@ export function CharacterSelect({
           limitNote={`${MAX_NPCS} NPC maximum`}
         />
 
-        <div className="max-w-md mx-auto mt-8">
-          {codeOpen
-            ? <div className="j-card"><JoinWithCodeCard userId={userId} /></div>
-            : <div className="text-center"><button className="j-btn j-btn-ghost text-xs" onClick={() => setCodeOpen(true)}><KeyIcon aria-hidden="true" className="j-ico" /> Have a co-DM or watch code?</button></div>}
-        </div>
       </div>
 
+      {codeOpen && <CodeDialog userId={userId} onClose={() => setCodeOpen(false)} />}
 
       {confirming && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 j-fade" onClick={() => !deleting && setConfirming(null)}>
@@ -211,5 +207,51 @@ function Section({
         </div>
       )}
     </section>
+  );
+}
+
+/** The co-DM / watch code pop-up: the page blurs behind it; Esc, the X or a click outside closes it. */
+function CodeDialog({ userId, onClose }: { userId: string; onClose: () => void }) {
+  // The parent passes a new function each render; keep the latest without re-running the setup.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
+    window.addEventListener("keydown", onKey);
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      html.style.overflow = before;
+      back?.focus?.();
+    };
+  }, []);
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md j-fade"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="code-dialog-title"
+        className="j-page p-6 sm:p-8 max-w-md w-full max-h-[90vh] overflow-y-auto relative"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          className="absolute top-3 right-3 j-btn j-btn-ghost !p-1.5"
+          onClick={onClose}
+          aria-label="Close"
+          title="Close"
+        >
+          <XIcon aria-hidden="true" className="j-ico" />
+        </button>
+        <h2 id="code-dialog-title" className="j-h text-xl mb-1 pr-8">Have a co-DM or watch code?</h2>
+        <p className="text-sm text-[var(--color-muted)] italic mb-4">Enter the code a DM gave you to help run their game or watch it.</p>
+        <JoinWithCodeCard userId={userId} withPaste />
+      </div>
+    </div>
   );
 }
