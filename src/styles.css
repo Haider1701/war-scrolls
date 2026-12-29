@@ -2056,3 +2056,33 @@ html[data-theme="tome"] .j-page .j-help-tip { color: #6b4a10; }
 /* The zoom buttons stay in view at the end of the swipeable tools row. */
 .mb-zoom { position: sticky; right: 0; background: color-mix(in oklab, var(--color-coal) 94%, transparent); }
 @media (min-width: 1024px) { .mb-zoom { position: static; background: none; } }
+
+/* Emojis and GIFs in chat (party chat and the chat lobby). */
+.chat-tools { display: flex; gap: .2rem; align-items: center; flex: none; }
+.chat-tool { display: inline-flex; align-items: center; justify-content: center; gap: .2rem; min-width: 2.5rem; min-height: 2.5rem; padding: 0 .4rem; border-radius: .5rem; color: var(--color-muted); border: 1px solid color-mix(in oklab, var(--color-ember) 25%, transparent); background: rgba(0,0,0,.25); }
+.chat-tool:hover, .chat-tool:focus-visible, .chat-tool[data-state="open"] { color: var(--color-flame); border-color: color-mix(in oklab, var(--color-ember) 60%, transparent); background: color-mix(in oklab, var(--color-ember) 12%, transparent); outline: none; }
+.chat-tool:disabled { opacity: .5; }
+.chat-tool-gif span { font-size: .68rem; font-weight: 800; letter-spacing: .04em; }
+.chat-pop {
+  background: linear-gradient(180deg, var(--color-page-2), var(--color-page));
+  color: var(--color-ink);
+  border: 1px solid color-mix(in oklab, var(--color-ember) 45%, transparent);
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,0.7), 0 0 18px -8px var(--color-ember);
+}
+.chat-pop-tabs { display: flex; gap: .2rem; padding-bottom: .35rem; margin-bottom: .35rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+.chat-pop-tabs button { flex: 1; min-height: 2.2rem; border-radius: .4rem; font-size: 1.1rem; opacity: .6; }
+.chat-pop-tabs button[aria-selected="true"] { opacity: 1; background: color-mix(in oklab, var(--color-ember) 16%, transparent); }
+.chat-emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr)); gap: .1rem; max-height: 14rem; overflow-y: auto; }
+.chat-emoji-grid button { height: 2.25rem; border-radius: .35rem; font-size: 1.3rem; line-height: 1; }
+.chat-emoji-grid button:hover, .chat-emoji-grid button:focus-visible { background: rgba(255,255,255,.1); outline: none; }
+.chat-gif-search { display: flex; align-items: center; gap: .35rem; margin-bottom: .4rem; color: var(--color-muted); }
+.chat-gif-search .j-input { flex: 1; min-height: 2.4rem; }
+.chat-gif-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; max-height: 18rem; overflow-y: auto; min-height: 4rem; }
+.chat-gif-grid button { border-radius: .4rem; overflow: hidden; background: rgba(0,0,0,.35); border: 1px solid transparent; }
+.chat-gif-grid button:hover, .chat-gif-grid button:focus-visible { border-color: var(--color-flame); outline: none; }
+.chat-gif-grid img { display: block; width: 100%; height: 6.5rem; object-fit: cover; }
+.chat-pop-note { grid-column: 1 / -1; padding: .5rem; font-size: .85rem; font-style: italic; color: var(--color-muted); }
+.chat-pop-credit { margin-top: .35rem; text-align: right; font-size: .65rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
+.chat-gif { margin: .15rem 0 0; display: inline-block; max-width: min(100%, 260px); border-radius: .5rem; overflow: hidden; border: 1px solid rgba(201,162,39,.3); background: rgba(0,0,0,.3); position: relative; }
+.chat-gif img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: contain; }
+.chat-gif figcaption { position: absolute; right: .3rem; bottom: .2rem; font-size: .55rem; font-weight: 700; letter-spacing: .06em; color: #fff; text-shadow: 0 1px 2px #000; opacity: .75; }
