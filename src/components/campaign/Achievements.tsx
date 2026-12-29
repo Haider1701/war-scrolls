@@ -180,7 +180,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
             {g.list.map((b) => (
               <div
                 key={b.id}
-                className="flex items-start gap-2 rounded border border-[var(--color-ember)]/30 p-2"
+                className="flex items-start gap-2 py-1"
               >
                 <span className="text-2xl" aria-hidden="true">
                   <Glyph g={b.icon} />

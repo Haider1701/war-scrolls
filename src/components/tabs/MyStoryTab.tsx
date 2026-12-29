@@ -189,7 +189,7 @@ export function MyStoryTab({
               {list.map((g) => (
                 <div
                   key={g.id}
-                  className="rounded border border-[rgba(255,106,0,0.2)] p-2 space-y-2"
+                  className="border-t border-[rgba(255,106,0,0.12)] pt-2 space-y-2"
                 >
                   <div className="flex items-start gap-2">
                     <button
@@ -336,7 +336,7 @@ export function MyStoryTab({
               return (
                 <div
                   key={b.id}
-                  className="rounded border border-[rgba(255,106,0,0.2)] p-2 space-y-1"
+                  className="border-t border-[rgba(255,106,0,0.12)] pt-2 space-y-1"
                 >
                   <div className="flex items-center gap-2">
                     <span className="text-lg"><Glyph g={k.icon} /></span>

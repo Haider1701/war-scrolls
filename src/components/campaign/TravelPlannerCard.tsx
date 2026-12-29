@@ -43,10 +43,10 @@ export function TravelPlannerCard({ campaignId }: { campaignId: string }) {
     <button className="j-btn w-full" onClick={() => setPlan(planTravel(input))} disabled={input.miles <= 0}>{plan ? <><RotateCwIcon aria-hidden="true" className="j-ico" /> Roll the journey again</> : <><CompassIcon aria-hidden="true" className="j-ico" /> Plan the journey</>}</button>
     {plan && <div className="space-y-2" aria-live="polite">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-        <div className="j-card !py-2"><div className="j-h text-xl">{plan.days.length}</div><div className="text-[10px] uppercase text-[var(--color-muted)]">days</div></div>
-        <div className="j-card !py-2"><div className="j-h text-xl">{plan.milesPerDay}</div><div className="text-[10px] uppercase text-[var(--color-muted)]">miles a day</div></div>
-        <div className="j-card !py-2"><div className="j-h text-xl">{plan.foodLb} lb</div><div className="text-[10px] uppercase text-[var(--color-muted)]">food</div></div>
-        <div className="j-card !py-2"><div className="j-h text-xl">{plan.waterGal} gal</div><div className="text-[10px] uppercase text-[var(--color-muted)]">water</div></div>
+        <div className="j-stat"><div className="j-h text-xl">{plan.days.length}</div><div className="text-[10px] uppercase text-[var(--color-muted)]">days</div></div>
+        <div className="j-stat"><div className="j-h text-xl">{plan.milesPerDay}</div><div className="text-[10px] uppercase text-[var(--color-muted)]">miles a day</div></div>
+        <div className="j-stat"><div className="j-h text-xl">{plan.foodLb} lb</div><div className="text-[10px] uppercase text-[var(--color-muted)]">food</div></div>
+        <div className="j-stat"><div className="j-h text-xl">{plan.waterGal} gal</div><div className="text-[10px] uppercase text-[var(--color-muted)]">water</div></div>
       </div>
       <div className="text-xs text-[var(--color-muted)]">Pace: {plan.paceNote}. {plan.navDC != null ? <>Navigator rolls Wisdom (Survival) DC <b>{plan.navDC}</b> each day to stay on course.</> : "On a road nobody gets lost."}</div>
       <ul className="space-y-1 text-sm max-h-72 overflow-y-auto">{plan.days.map((d) => <li key={d.day} className="flex flex-wrap gap-x-2">

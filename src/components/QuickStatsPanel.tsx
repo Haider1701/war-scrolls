@@ -195,7 +195,7 @@ export function QuickStatsPanel({ character, abilities, onSaved }: {
             {ABILITY_KEYS.map((k) => {
               const bonus = bonuses[k] ?? 0;
               return (
-                <div key={k} className="j-card text-center">
+                <div key={k} className="j-stat">
                   <div className="text-xs uppercase tracking-widest text-[var(--color-muted)]">{ABILITY_SHORT[k]}</div>
                   <select className="j-num text-2xl my-2" aria-label={`${ABILITY_NAMES[k]} from the ${method === "rolled" ? "rolls" : "standard set"}`}
                     value={base[k]} onChange={(e) => setBase(assignFromPool(base, k, parseInt(e.target.value, 10)))}>

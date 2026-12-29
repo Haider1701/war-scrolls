@@ -91,7 +91,7 @@ export function SessionsTab({ characterId, readOnly }: { characterId: string; re
           <div>
             <div className="text-[10px] uppercase tracking-widest text-[var(--color-muted)] mb-1">Encounter Notes</div>
             {readOnly ? (
-              <div className="j-lined j-card whitespace-pre-wrap min-h-[64px]">{s.encounter_notes || <span className="italic text-[var(--color-muted)]">none</span>}</div>
+              <div className="j-lined whitespace-pre-wrap min-h-[64px]">{s.encounter_notes || <span className="italic text-[var(--color-muted)]">none</span>}</div>
             ) : (
               <textarea aria-label="Encounter notes" className="j-textarea j-lined" rows={4} value={s.encounter_notes} onChange={(e) => update(s, { encounter_notes: e.target.value })} />
             )}
