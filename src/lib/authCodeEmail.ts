@@ -5,7 +5,7 @@ import type { Purpose } from "./authCodeService";
 
 export type CodeEmail = { subject: string; text: string; html: string };
 
-export function buildCodeEmail(code: string, purpose: Purpose, appName = "Ember Codex"): CodeEmail {
+export function buildCodeEmail(code: string, purpose: Purpose, appName = "Ember Chronicle"): CodeEmail {
   const safeCode = code.replace(/\D/g, "").slice(0, 8);
   const what = purpose === "signup" ? "verify your email" : "reset your password";
   const subject = `${safeCode} is your ${appName} code`;
@@ -37,7 +37,7 @@ export function mailConfigFromEnv(env: Record<string, string | undefined>): Mail
   const apiKey = env["BREVO_API_KEY"]?.trim();
   const fromEmail = env["EMAIL_FROM"]?.trim();
   if (!apiKey || !fromEmail) return null;
-  return { apiKey, fromEmail, fromName: env["EMAIL_FROM_NAME"]?.trim() || "Ember Codex" };
+  return { apiKey, fromEmail, fromName: env["EMAIL_FROM_NAME"]?.trim() || "Ember Chronicle" };
 }
 
 export async function sendWithBrevo(cfg: MailConfig, to: string, mail: CodeEmail, fetchImpl: typeof fetch = fetch): Promise<void> {

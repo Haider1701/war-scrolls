@@ -52,7 +52,7 @@ export function CharacterSelect({
     <div className="min-h-screen relative p-4 md:p-6">
       <Embers />
       <header className="max-w-6xl mx-auto flex items-center mb-6 gap-3">
-        <div className="j-h text-xl sm:text-2xl"><FlameIcon aria-hidden="true" className="j-ico" /> Ember Codex</div>
+        <div className="j-h text-xl sm:text-2xl"><FlameIcon aria-hidden="true" className="j-ico" /> Ember Chronicle</div>
         <div className="flex-1" />
         <SideSwitch current="player" compact badge={dmBadge} />
         <button className="j-btn j-btn-ghost" onClick={onSignOut}>{isGuest() ? "Leave guest mode" : "Sign Out"}</button>

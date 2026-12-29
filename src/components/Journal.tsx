@@ -434,7 +434,7 @@ export function Journal({
       {hasMap && <PartyMiniMapDock campaignIds={campaignIds} hidden={tab === "map" || tab === "battle"} onOpenMap={() => go("map")} />}
       <header ref={headerRef} className="sticky top-0 z-30 backdrop-blur bg-[rgba(16,11,3,0.85)] border-b border-[rgba(255,106,0,0.2)]">
         <div className="max-w-6xl mx-auto px-3 md:px-4 py-3 flex items-center gap-2 md:gap-3">
-          <div className="j-h text-lg md:text-xl shrink-0 j-glow-text hidden sm:block">Ember Codex</div>
+          <div className="j-h text-lg md:text-xl shrink-0 j-glow-text hidden sm:block">Ember Chronicle</div>
 
           <div className="relative min-w-0" ref={menuRef}>
             <button

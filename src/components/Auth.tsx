@@ -247,7 +247,7 @@ export function AuthScreen({ initialMode = "in", onBack, fromGuest = false }: {
     } finally { setLoading(false); }
   }
 
-  const title = mode === "verify-signup" ? "Verify your email" : mode === "reset-code" ? "Enter your code" : "Ember Codex";
+  const title = mode === "verify-signup" ? "Verify your email" : mode === "reset-code" ? "Enter your code" : "Ember Chronicle";
   const subtitle = mode === "verify-signup" ? "One step before your journal opens"
     : mode === "reset-code" ? "To choose a new password"
     : "A journal forged in divine flame";
