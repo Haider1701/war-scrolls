@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GuestDb, createGuestClient, memoryGuestStore } from "./guestDb";
+import { GuestDb, createGuestClient, memoryGuestStore, repairGuestTables } from "./guestDb";
 import { GUEST_LIMITS, GUEST_USER_ID } from "./guest";
 
 const fresh = () => new GuestDb(memoryGuestStore());
@@ -177,5 +177,25 @@ describe("guest database paging and or-filters", () => {
     expect(either.data.map((r: any) => r.name).sort()).toEqual(["N1", "N2", "N4"]);
     await db.from("npcs").delete().or("name.bogus.x");
     expect((await db.from("npcs").select("*")).data).toHaveLength(5); // a part it can't read deletes nothing
+  });
+});
+
+describe("guest list columns", () => {
+  it("gives new rows empty lists for list columns, not empty objects", async () => {
+    const db = fresh();
+    const { data } = await db.from("characters").insert({ user_id: GUEST_USER_ID, name: "Brin" }).select().single();
+    expect(data.status_conditions).toEqual([]);
+    const c = await db.from("combat_combatants").insert({ name: "Goblin" }).select().single();
+    expect(c.data.status_conditions).toEqual([]);
+  });
+
+  it("repairs older saved rows that stored {} in a list column", () => {
+    const t = repairGuestTables({
+      characters: [{ id: "a", status_conditions: {} }, { id: "b", status_conditions: ["Prone"] }],
+      battle_tokens: [{ id: "t", conditions: {} }],
+    });
+    expect(t.characters[0].status_conditions).toEqual([]);
+    expect(t.characters[1].status_conditions).toEqual(["Prone"]);
+    expect(t.battle_tokens[0].conditions).toEqual([]);
   });
 });
