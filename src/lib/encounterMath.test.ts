@@ -22,3 +22,8 @@ describe("encounterDifficulty", () => {
     });
   });
 });
+describe("encounterDifficulty with no party", () => {
+  it("says there is no party instead of Deadly", () => {
+    expect(encounterDifficulty([{ xp: 50, quantity: 1 }], []).difficulty).toBe("No party");
+  });
+});

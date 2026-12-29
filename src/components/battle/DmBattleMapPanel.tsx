@@ -214,6 +214,10 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
   const [tiles, setTiles] = useState<Uint8Array | null>(null);
   const [tilesVersion, setTilesVersion] = useState(0);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  // Which map the loaded picture belongs to, so a quick map switch can't build one
+  // map's players' picture from another map's image.
+  const imgOwnerRef = useRef<string | null>(null);
+  const mapImg = () => (imgRef.current && imgOwnerRef.current === mapRef.current?.id ? imgRef.current : undefined);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const mapRef = useRef<BattleMap | null>(null);
   mapRef.current = map;
@@ -280,6 +284,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
     setSnaps([]);
     setCut(null);
     imgRef.current = null;
+    imgOwnerRef.current = null;
     if (!mapId) return;
     void (async () => {
       const m = await getBattleMap(mapId);
@@ -287,7 +292,10 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
       setMap(m);
       mapRef.current = m;
       setFog(mapFog(m));
-      setImageUrl(await pictureUrl(m.image_path));
+      const url = await pictureUrl(m.image_path);
+      // The DM may have picked another map while the picture link loaded.
+      if (!alive || mapRef.current?.id !== m.id) return;
+      setImageUrl(url);
       await loadLayers(m.id);
       const t = await getTiles(m);
       if (alive && mapRef.current?.id === m.id) setTiles(t);
@@ -404,7 +412,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
     if (!m || !f) return;
     s.running = true;
     setSaving(true);
-    const res = await saveFog(m, new Uint8Array(f), imgRef.current ?? undefined);
+    const res = await saveFog(m, new Uint8Array(f), mapImg());
     s.running = false;
     if (res.error) say(res.error, true);
     else if (res.map && mapRef.current?.id === res.map.id) {
@@ -1049,7 +1057,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
       return;
     stopReplay();
     setBusy(true);
-    const res = await restoreSnapshot(map, snap, { tokens, features }, imgRef.current ?? undefined);
+    const res = await restoreSnapshot(map, snap, { tokens, features }, mapImg());
     setBusy(false);
     if (res.map) {
       setMap(res.map);
@@ -1069,7 +1077,7 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
     const res = await cutHandout(map, cut.a, cut.b, {
       ...cutForm,
       fog,
-      img: imgRef.current ?? undefined,
+      img: mapImg(),
     });
     setBusy(false);
     if (res.error) {
@@ -1357,9 +1365,14 @@ export function DmBattleMapPanel({ campaignId, initialMapId, onOpenBuilder, live
                 onDraw={(k, pts) => void onDraw(k, pts)}
                 onImageLoad={(img) => {
                   imgRef.current = img;
+                  imgOwnerRef.current = mapRef.current?.id ?? null;
                 }}
                 onRetry={() => {
-                  if (map) void pictureUrl(map.image_path).then(setImageUrl);
+                  if (!map) return;
+                  const id = map.id;
+                  void pictureUrl(map.image_path).then((u) => {
+                    if (mapRef.current?.id === id) setImageUrl(u);
+                  });
                 }}
               />
               {replayStep != null && (

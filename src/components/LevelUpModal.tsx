@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
 import type { Abilities, Character } from "@/lib/types";
 import { abilityMod, profBonusForLevel, SKILL_LIST, SAVE_LIST } from "@/lib/types";
@@ -37,6 +37,16 @@ export function LevelUpModal({ character, onClose, onApplied }: {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [levelSaved, setLevelSaved] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  // The HP roll animation's timer, cleared if the window closes mid-roll.
+  const rollTimer = useRef<number | null>(null);
+  // After saving, the window waits a moment for the celebration. If it closes sooner,
+  // the saved sheet is still handed back at once instead of after it's gone.
+  const doneTimer = useRef<{ id: number; finish: () => void } | null>(null);
+  useEffect(() => () => {
+    if (rollTimer.current) window.clearInterval(rollTimer.current);
+    const done = doneTimer.current;
+    if (done) { window.clearTimeout(done.id); done.finish(); }
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -94,15 +104,24 @@ export function LevelUpModal({ character, onClose, onApplied }: {
   const asiBEff: keyof Abilities = asiB !== asiA ? asiB : ABILS.find((k) => k !== asiA)!;
   const asiChanges: Partial<Record<keyof Abilities, number>> = !hasAsi ? {} :
     asiMode === "two" ? { [asiA]: 2 } : { [asiA]: 1, [asiBEff]: 1 };
+  // Scores stop at 20, but one that's already higher (a magic item, a DM's gift) never goes down.
+  const raised = (k: keyof Abilities) => {
+    const old = (abilities as any)?.[k] ?? 10;
+    return Math.max(old, Math.min(20, old + (asiChanges[k] ?? 0)));
+  };
+  // A higher Constitution modifier counts for every level, earlier ones included.
+  const hpGainTotal = Math.max(1, hpGain + (abilityMod(raised("constitution")) - conMod) * (curTotal + 1));
 
   function rollHp() {
     setHpMode("roll");
     setRolling(true);
     let n = 0;
+    if (rollTimer.current) window.clearInterval(rollTimer.current);
     const iv = window.setInterval(() => {
       setRolled(1 + Math.floor(Math.random() * hd));
-      if (++n > 12) { window.clearInterval(iv); setRolling(false); }
+      if (++n > 12) { window.clearInterval(iv); rollTimer.current = null; setRolling(false); }
     }, 70);
+    rollTimer.current = iv;
   }
 
   function togglePick(s: ApiSpell) {
@@ -121,17 +140,25 @@ export function LevelUpModal({ character, onClose, onApplied }: {
       const newTotal = curTotal + 1;
       const prof = profBonusForLevel(newTotal);
       const oldProf = character.proficiency_bonus ?? profBonusForLevel(curTotal);
+      // Read HP and features fresh: the open sheet can be older than a DM's damage, long
+      // rest or fix, and writing from it would undo those.
+      const { data: fresh, error: freshErr } = await db.from("characters")
+        .select("hp_max, hp_current, features").eq("id", character.id).single();
+      if (freshErr || !fresh) throw new Error("Couldn't read your sheet, so nothing was changed. Please try again.");
+
+      const nextAb: any = { ...abilities };
+      for (const k of Object.keys(asiChanges) as (keyof Abilities)[]) nextAb[k] = raised(k);
+      const totalHpGain = hpGainTotal;
+
       const patch: any = {
         [which === 1 ? "class_level" : "class_level_2"]: nextClass,
-        hp_max: character.hp_max + hpGain,
-        hp_current: character.hp_current + hpGain,
+        hp_max: (fresh.hp_max ?? character.hp_max) + totalHpGain,
+        hp_current: (fresh.hp_current ?? character.hp_current) + totalHpGain,
         pending_level_up: false,
         level_up_approved_by_dm: false,
         proficiency_bonus: prof,
       };
 
-      const nextAb: any = { ...abilities };
-      for (const [k, v] of Object.entries(asiChanges)) nextAb[k] = Math.min(20, (nextAb[k] ?? 10) + (v as number));
 
       const { data: skillRows, error: skillReadErr } = await db.from("skills")
         .select("id,name,kind,proficient,modifier").eq("character_id", character.id);
@@ -143,7 +170,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
         ? levelUpSkillModifier({ oldModifier: perc.modifier ?? 0, oldScore: abilities.wisdom ?? 10, newScore: nextAb.wisdom ?? 10, proficient: !!perc.proficient, oldProf, newProf: prof })
         : abilityMod(nextAb.wisdom ?? 10));
 
-      const featureList = [...(character.features ?? [])];
+      const featureList = [...((fresh.features as Character["features"] | null) ?? character.features ?? [])];
       for (const f of features) {
         if (f.choice?.kind === "subclass") {
           const sc = SUBCLASSES[cls]?.find((s) => s.name === subclass);
@@ -193,6 +220,13 @@ export function LevelUpModal({ character, onClose, onApplied }: {
 
       if (caster && Object.keys(newSlots).length) {
         const merged: Record<string, number> = { ...(meta?.slot_counts ?? {}) };
+        // A slot level this class had and no longer has (a Warlock's pact slots move up a
+        // level) gives those slots back, keeping any extra the player added.
+        for (const [k, v] of Object.entries(oldSlots)) {
+          if (k in newSlots) continue;
+          const left = (merged[k] ?? 0) - v;
+          if (left > 0) merged[k] = left; else delete merged[k];
+        }
         for (const [k, v] of Object.entries(newSlots)) merged[k] = Math.max(merged[k] ?? 0, v + Math.max(0, (merged[k] ?? 0) - (oldSlots[k] ?? 0)));
         check(meta
           ? await db.from("spell_meta").update({ slot_counts: merged }).eq("character_id", character.id)
@@ -211,7 +245,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
         await logCharacterEvent({
           character_id: character.id, event_type: "level_up", level_at: newTotal,
           title: `Reached level ${newTotal}`,
-          description: [`${cls} ${newClassLvl}`, `HP +${hpGain}`, ...features.map((f) => f.choice?.kind === "subclass" ? subclass : f.name), ...picked.map((p) => `Spell: ${p.name}`)].filter(Boolean).join(" · "),
+          description: [`${cls} ${newClassLvl}`, `HP +${hpGainTotal}`, ...features.map((f) => f.choice?.kind === "subclass" ? subclass : f.name), ...picked.map((p) => `Spell: ${p.name}`)].filter(Boolean).join(" · "),
         });
       } catch {
         failed.push("timeline entry");
@@ -226,10 +260,8 @@ export function LevelUpModal({ character, onClose, onApplied }: {
       }
 
       setCelebrate(true);
-      window.setTimeout(() => {
-        onApplied({ ...character, ...saved });
-        onClose();
-      }, 1600);
+      const finish = () => { doneTimer.current = null; onApplied({ ...character, ...saved }); };
+      doneTimer.current = { finish, id: window.setTimeout(() => { finish(); onClose(); }, 1600) };
     } catch (e: any) {
       setSaveError(e?.message ?? "Something went wrong while saving the level up.");
     } finally {
@@ -313,7 +345,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
               </button>
             </div>
             {hpMode && !rolling && (
-              <div className="j-card text-center">HP will increase by <b className="text-[var(--color-flame)]">{hpGain}</b>. New total: <b className="text-[var(--color-flame)]">{character.hp_max + hpGain}</b></div>
+              <div className="j-card text-center">HP will increase by <b className="text-[var(--color-flame)]">{hpGainTotal}</b>. New total: <b className="text-[var(--color-flame)]">{character.hp_max + hpGainTotal}</b></div>
             )}
           </div>
         )}
@@ -393,7 +425,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
           <div className="j-card space-y-1.5" style={{ borderColor: "var(--color-flame)" }}>
             <div className="j-h text-xl mb-2">What Changed</div>
             <div><CircleCheckIcon aria-hidden="true" className="j-ico" /> Level: {curTotal} → {curTotal + 1} <span className="text-xs text-[var(--color-muted)]">({cls} {newClassLvl})</span></div>
-            <div><CircleCheckIcon aria-hidden="true" className="j-ico" /> HP: {character.hp_max} → {character.hp_max + hpGain} (+{hpGain})</div>
+            <div><CircleCheckIcon aria-hidden="true" className="j-ico" /> HP: {character.hp_max} → {character.hp_max + hpGainTotal} (+{hpGainTotal})</div>
             {profBonusForLevel(curTotal + 1) !== profBonusForLevel(curTotal) && <div><CircleCheckIcon aria-hidden="true" className="j-ico" /> Proficiency: +{profBonusForLevel(curTotal)} → +{profBonusForLevel(curTotal + 1)}</div>}
             {features.map((f, i) => (
               <div key={i}><CircleCheckIcon aria-hidden="true" className="j-ico" /> New Feature: {f.choice?.kind === "asi"

@@ -356,10 +356,13 @@ export function maxSpellLevel(className: string, level: number): number {
 /** How many new spells the class learns on reaching `level` (0 = prepared caster). */
 export function spellsLearnedAtLevel(className: string, level: number): number {
   if (className === "Wizard") return 2;
-  if (className === "Bard") return level <= 10 ? 1 : (level === 14 || level === 18 ? 1 : level % 2 === 0 ? 1 : 0);
+  // PHB Bard table: one a level to 9, then 10:+2, 11:+1, 12:0, 13:+1, 14:+2, 15:+1, 16:0, 17:+1, 18:+2, 19-20:0
+  // (the +2s include Magical Secrets).
+  if (className === "Bard") return level <= 9 ? 1 : ({ 10: 2, 11: 1, 13: 1, 14: 2, 15: 1, 17: 1, 18: 2 } as Record<number, number>)[level] ?? 0;
   if (className === "Sorcerer") return level <= 11 ? 1 : [13, 15, 17].includes(level) ? 1 : 0;
   if (className === "Warlock") return level <= 9 ? 1 : [11, 13, 15, 17, 19].includes(level) ? 1 : 0;
-  if (className === "Ranger") return [3, 5, 7, 9, 11, 13, 15, 17, 19].includes(level) ? 1 : 0;
+  // Rangers learn their first two spells at level 2, then one at each odd level.
+  if (className === "Ranger") return level === 2 ? 2 : [3, 5, 7, 9, 11, 13, 15, 17, 19].includes(level) ? 1 : 0;
   if (className === "Artificer") return [2, 3, 5, 7, 9, 11, 13, 15, 17, 19].includes(level) ? 1 : 0;
   return 0; // Cleric, Druid, Paladin prepare from their full list
 }
@@ -368,7 +371,7 @@ export function spellsLearnedAtLevel(className: string, level: number): number {
 export function cantripsGainedAtLevel(className: string, level: number): number {
   const gains: Record<string, number[]> = {
     Bard: [4, 10], Cleric: [4, 10], Druid: [4, 10], Sorcerer: [4, 10],
-    Wizard: [4, 10], Warlock: [4, 10], Artificer: [4, 10, 14],
+    Wizard: [4, 10], Warlock: [4, 10], Artificer: [10, 14],
   };
   return (gains[className] ?? []).includes(level) ? 1 : 0;
 }

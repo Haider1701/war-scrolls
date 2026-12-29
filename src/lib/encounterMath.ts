@@ -20,6 +20,8 @@ export function encounterDifficulty(monsters: MonsterXp[], partyLevels: number[]
     const row = XP_THRESHOLDS[safeLevel] ?? XP_THRESHOLDS[1];
     return result.map((value, index) => value + row[index]) as [number, number, number, number];
   }, [0, 0, 0, 0] as [number, number, number, number]);
-  const difficulty = adjustedXp < thresholds[0] ? "Trivial" : adjustedXp < thresholds[1] ? "Easy" : adjustedXp < thresholds[2] ? "Medium" : adjustedXp < thresholds[3] ? "Hard" : "Deadly";
+  // With nobody in the party there's nothing to measure against.
+  const difficulty = partyLevels.length === 0 ? "No party"
+    : adjustedXp < thresholds[0] ? "Trivial" : adjustedXp < thresholds[1] ? "Easy" : adjustedXp < thresholds[2] ? "Medium" : adjustedXp < thresholds[3] ? "Hard" : "Deadly";
   return { baseXp, adjustedXp, multiplier, thresholds, difficulty };
 }

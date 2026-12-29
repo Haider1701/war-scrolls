@@ -5,7 +5,8 @@
  * through anyone else's computer and no paid service is needed.
  *
  * Limits of this design, on purpose:
- *  - Only public STUN servers are used, no TURN relay. Two people behind strict
+ *  - Only public STUN servers are used unless the app is built with a TURN relay
+ *    (see iceServersFromEnv). Without one, two people behind strict
  *    networks (some offices, some mobile carriers) may fail to connect. They
  *    show as "can't connect" and the rest of the room still works.
  *  - Each person sends their voice to everyone, so a room is capped at
@@ -19,6 +20,20 @@ export const MAX_ROOM = 8;
 export const DEFAULT_ICE: RTCIceServer[] = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
 ];
+
+/**
+ * The STUN servers, plus a TURN relay when the app is built with one
+ * (VITE_TURN_URL, VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL). A relay lets people
+ * behind strict networks (mobile carriers, campus Wi-Fi) still hear each other.
+ */
+export function iceServersFromEnv(env: Record<string, string | undefined>): RTCIceServer[] {
+  const urls = (env["VITE_TURN_URL"] ?? "").split(",").map((u) => u.trim()).filter((u) => /^turns?:/i.test(u));
+  if (!urls.length) return DEFAULT_ICE;
+  return [...DEFAULT_ICE, { urls, username: env["VITE_TURN_USERNAME"] ?? "", credential: env["VITE_TURN_CREDENTIAL"] ?? "" }];
+}
+
+/** A peer that gave up is tried again after this long, when the roster still has them. */
+export const REDIAL_AFTER_MS = 30_000;
 
 export type SignalKind = "hello" | "offer" | "answer" | "ice" | "bye";
 export type Signal = { from: string; kind: SignalKind; payload: any };
@@ -101,7 +116,9 @@ export class VoiceMesh {
   private peers = new Map<string, Peer>();
   private local: MediaStream | null = null;
   private stopListening: (() => void) | null = null;
-  private meters = new Map<string, { analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> }>();
+  private meters = new Map<string, { analyser: AnalyserNode; source: MediaStreamAudioSourceNode; data: Uint8Array<ArrayBuffer> }>();
+  /** When each peer last gave up, so a later roster can dial them again. */
+  private gaveUpAt = new Map<string, number>();
   private audioCtx: AudioContext | null = null;
   private meterTimer: number | null = null;
   private roster = new Set<string>();
@@ -161,6 +178,15 @@ export class VoiceMesh {
     const next = new Set(userIds.filter((u) => u && u !== this.me).slice(0, MAX_ROOM - 1));
     this.roster = next;
     for (const id of next) {
+      const existing = this.peers.get(id);
+      // A peer that gave up after its retries gets a fresh call once in a while, as long
+      // as they are still in the room (networks change: Wi-Fi to mobile and back).
+      const gaveUp = this.gaveUpAt.get(id);
+      if (existing && existing.state === "failed" && !existing.retryTimer
+          && gaveUp !== undefined && Date.now() - gaveUp >= REDIAL_AFTER_MS) {
+        this.gaveUpAt.delete(id);
+        this.hangUp(id, false);
+      }
       if (this.peers.has(id)) continue;
       if (isCaller(this.me, id)) void this.call(id);
       // The other side dials. Say hello so they know to (re)dial us even if
@@ -209,7 +235,7 @@ export class VoiceMesh {
     this.meterTimer = null;
     this.local?.getTracks().forEach((t) => t.stop());
     this.local = null;
-    this.meters.clear();
+    for (const id of [...this.meters.keys()]) this.dropMeter(id);
     void this.audioCtx?.close().catch(() => {});
     this.audioCtx = null;
     this.joined = false;
@@ -268,6 +294,7 @@ export class VoiceMesh {
       const s = pc.connectionState;
       if (s === "connected") {
         peer.state = "connected";
+        this.gaveUpAt.delete(peer.userId);
         peer.retries = 0;
       } else if (s === "failed") {
         peer.state = "failed";
@@ -283,9 +310,15 @@ export class VoiceMesh {
   }
 
   private scheduleRetry(peer: Peer, delay = 1500) {
-    if (this.closed || peer.retryTimer || !isCaller(this.me, peer.userId)) return;
+    if (this.closed || peer.retryTimer) return;
+    // The other side dials. Note when this link failed, so a later roster can say hello again.
+    if (!isCaller(this.me, peer.userId)) {
+      if (peer.state === "failed" && !this.gaveUpAt.has(peer.userId)) this.gaveUpAt.set(peer.userId, Date.now());
+      return;
+    }
     if (peer.retries >= 4) {
       peer.state = "failed";
+      this.gaveUpAt.set(peer.userId, Date.now());
       return;
     }
     peer.retryTimer = window.setTimeout(() => {
@@ -333,7 +366,7 @@ export class VoiceMesh {
       p.audio.srcObject = null;
       p.audio.remove();
     }
-    this.meters.delete(userId);
+    this.dropMeter(userId);
     this.peers.delete(userId);
   }
 
@@ -434,6 +467,14 @@ export class VoiceMesh {
     for (const c of list) await peer.pc.addIceCandidate(c).catch(() => {});
   }
 
+  /** Unplugs a level meter's audio nodes, so a hung-up peer's audio isn't kept alive. */
+  private dropMeter(id: string) {
+    const m = this.meters.get(id);
+    if (!m) return;
+    try { m.source.disconnect(); m.analyser.disconnect(); } catch { /* already unplugged */ }
+    this.meters.delete(id);
+  }
+
   private watchLevel(id: string, stream: MediaStream) {
     try {
       const Ctx = window.AudioContext ?? (window as any).webkitAudioContext;
@@ -443,7 +484,8 @@ export class VoiceMesh {
       const analyser = this.audioCtx.createAnalyser();
       analyser.fftSize = 512;
       src.connect(analyser);
-      this.meters.set(id, { analyser, data: new Uint8Array(new ArrayBuffer(analyser.fftSize)) });
+      this.dropMeter(id);
+      this.meters.set(id, { analyser, source: src, data: new Uint8Array(new ArrayBuffer(analyser.fftSize)) });
       if (this.audioCtx.state === "suspended") void this.audioCtx.resume().catch(() => {});
     } catch {
       /* no level meter: the call still works */

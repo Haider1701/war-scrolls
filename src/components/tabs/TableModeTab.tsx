@@ -48,6 +48,14 @@ export function TableModeTab({ character, onChange, readOnly }: {
   character: Character; onChange: (c: Character) => void; readOnly: boolean;
 }) {
   const [live, setLive] = useState<Live>(() => fromCharacter(character));
+  // The sheet passes on live changes from the DM (damage, a long rest, conditions):
+  // keep Table Mode in step, so a tap here starts from the newest numbers.
+  const incoming = fromCharacter(character);
+  const incomingKey = JSON.stringify(incoming);
+  useEffect(() => {
+    setLive((l) => (JSON.stringify(l) === incomingKey ? l : { ...l, ...incoming }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingKey]);
   const [amount, setAmount] = useState("");
   const [conMod, setConMod] = useState(0);
   const [conProf, setConProf] = useState(false);
@@ -97,6 +105,12 @@ export function TableModeTab({ character, onChange, readOnly }: {
   function damage(n = amt) {
     if (!n) return;
     if (live.hp_current <= 0) {
+      // Massive damage: a hit at 0 HP that is at least the HP maximum kills outright.
+      if (live.hp_max > 0 && n >= live.hp_max) {
+        save({ death_save_failures: 3 }, `Took ${n} damage at 0 HP. That's at least your HP maximum, which is instant death by the rules.`);
+        setAmount("");
+        return;
+      }
       const r = damageAtZero({ successes: live.death_save_successes, failures: live.death_save_failures });
       save({ death_save_failures: r.failures }, r.outcome === "dead"
         ? "Three failed death saves. Your character has died."

@@ -391,6 +391,12 @@ export async function saveFog(
   img?: HTMLImageElement,
 ): Promise<{ error?: string; map?: BattleMap }> {
   const blob = map.image_path ? await buildPlayerPicture(map, fog, img).catch(() => null) : null;
+  // A map with a picture needs a fresh players' picture to match the fog. Saving the fog
+  // without it would leave players looking at the old picture: newly shown areas stay
+  // black, and hidden-again areas stay visible to anyone who has the old link.
+  if (map.image_path && !blob) {
+    return { error: "Couldn't build the players' picture, so the fog wasn't saved. Try again." };
+  }
   let newPath: string | null = map.player_image_path;
   if (blob) {
     const ext = blob.type === "image/webp" ? "webp" : "jpg";
