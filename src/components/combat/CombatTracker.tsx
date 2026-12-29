@@ -176,7 +176,7 @@ export function CombatTracker({ campaignId, members }: { campaignId: string; mem
             <span className="min-w-0 flex-1"><span className="j-combat-name block truncate">{index + 1}. {c.name}</span><span className="block text-[10px] text-[var(--color-muted)]">AC {c.ac} · HP {c.hp_current}/{c.hp_max}{c.hp_temp ? ` +${c.hp_temp}` : ""}</span></span>
             <span className="text-xs text-[var(--color-muted)]">{c.combatant_type}</span>
           </button>)}
-          {combatants.length === 0 && <div className="j-card text-center text-sm italic text-[var(--color-muted)]">Add combatants, then roll initiative.</div>}
+          {combatants.length === 0 && <div className="j-empty">Add combatants, then roll initiative.</div>}
         </div>
         <aside className="j-card space-y-3">
           {selected ? <>

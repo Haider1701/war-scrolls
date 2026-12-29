@@ -76,7 +76,7 @@ export function PartyNotes({
 
   if (missing)
     return (
-      <div className="j-card text-sm italic text-[var(--color-muted)]">
+      <div className="text-sm italic text-[var(--color-muted)]">
         Party notes appear once the app's database update is applied.
       </div>
     );
@@ -176,7 +176,7 @@ export function PartyNotes({
           <span className="j-spinner" />
         </div>
       ) : shown.length === 0 ? (
-        <div className="j-card py-8 text-center text-sm italic text-[var(--color-muted)]">
+        <div className="j-empty">
           {q ? "No notes match." : "No party notes yet. Start one for the group."}
         </div>
       ) : (

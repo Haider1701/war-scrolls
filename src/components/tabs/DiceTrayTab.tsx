@@ -114,7 +114,7 @@ export function DiceTrayTab() {
       <div>
         <div className="j-h text-lg mb-2">Roll History</div>
         {log.length === 0 ? (
-          <div className="j-card text-[var(--color-muted)] italic text-center py-6">No rolls yet.</div>
+          <div className="j-empty">No rolls yet.</div>
         ) : (
           <div className="j-card divide-y divide-[rgba(255,106,0,0.15)]">
             {log.map((e) => (

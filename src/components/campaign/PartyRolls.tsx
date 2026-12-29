@@ -123,8 +123,8 @@ export function PartyRollsFeed({ campaignId, userId, isDm }: { campaignId: strin
       {!isDm && <RollShareToggle compact />}
       {isDm && <DmQuickRoll campaignId={campaignId} />}
       {error ? <div className="j-card text-sm text-[var(--color-muted)]">{error}</div>
-        : !loaded ? <div className="j-card text-[var(--color-muted)] italic text-center py-6">Gathering the dice…</div>
-        : rows.length === 0 ? <div className="j-card text-[var(--color-muted)] italic text-center py-6">No rolls yet this session.</div>
+        : !loaded ? <div className="j-empty">Gathering the dice…</div>
+        : rows.length === 0 ? <div className="j-empty">No rolls yet this session.</div>
         : (
           <ul className="j-card divide-y divide-[rgba(255,106,0,0.15)]" aria-live="polite">
             {rows.map((r) => (

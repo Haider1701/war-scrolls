@@ -61,7 +61,7 @@ export function PlayerJournalPanel({ campaignIds, userId }: { campaignIds: strin
       {loading ? (
         <div className="py-8 text-center text-[var(--color-muted)]">Opening the chronicle…</div>
       ) : entries.length === 0 ? (
-        <div className="j-card py-10 text-center text-sm italic text-[var(--color-muted)]">Your DM hasn't shared any chronicles yet.</div>
+        <div className="j-empty">Your DM hasn't shared any chronicles yet.</div>
       ) : (
         entries.map((entry) => (
           <article key={entry.id} className="j-card">

@@ -934,10 +934,7 @@ export function DmDashboard({ userId, onSignOut }: { userId: string; onSignOut: 
                     Player Roster · {selected.members.length}
                   </div>
                   {selected.members.length === 0 && (
-                    <div
-                      className="rounded-xl p-4 text-xs italic text-[var(--color-muted)]"
-                      style={{ background: "rgba(20,15,10,0.5)", border: "1px dashed rgba(255,106,0,0.2)" }}
-                    >
+                    <div className="j-empty !text-left !px-0 !py-2">
                       {guest ? "No players yet. Inviting players needs a free account." : "No players yet. Share the join code above to invite adventurers."}
                     </div>
                   )}
@@ -1092,14 +1089,7 @@ function RosterCard({ member, onView, onRequest, requesting, requested, onToggle
                 </button>
               ) : (
                 <div className="space-y-1.5">
-                  <div
-                    className="text-[10px] italic px-2 py-1.5 rounded-lg text-center"
-                    style={{
-                      background: "rgba(120,120,120,0.08)",
-                      border: "1px dashed rgba(150,150,150,0.3)",
-                      color: "var(--color-muted)",
-                    }}
-                  >
+                  <div className="text-[10px] italic text-center text-[var(--color-muted)]">
                     <LockIcon aria-hidden="true" className="j-ico" /> Access Not Granted
                   </div>
                   <button

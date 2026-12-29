@@ -62,7 +62,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
 
   if (missing)
     return (
-      <p className="j-card text-sm italic text-[var(--color-muted)]">
+      <p className="text-sm italic text-[var(--color-muted)]">
         Achievements appear once the database update is applied.
       </p>
     );
@@ -169,7 +169,7 @@ export function Achievements({ campaignId, isDm }: { campaignId: string; isDm: b
         </form>
       )}
       {groups.length === 0 && (
-        <p className="j-card text-sm italic text-[var(--color-muted)]">
+        <p className="text-sm italic text-[var(--color-muted)]">
           No badges yet. {isDm ? "Give the first one above." : "Your DM gives these out."}
         </p>
       )}

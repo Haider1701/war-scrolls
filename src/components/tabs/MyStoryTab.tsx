@@ -106,7 +106,7 @@ export function MyStoryTab({
 
   if (missing)
     return (
-      <div className="j-card text-sm italic text-[var(--color-muted)]">
+      <div className="text-sm italic text-[var(--color-muted)]">
         Goals and bonds appear once the app's database update is applied.
       </div>
     );

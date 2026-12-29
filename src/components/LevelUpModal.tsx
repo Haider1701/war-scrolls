@@ -352,7 +352,7 @@ export function LevelUpModal({ character, onClose, onApplied }: {
 
         {step === 3 && (
           <div className="space-y-3">
-            {features.length === 0 && <div className="j-card italic text-[var(--color-muted)]">No new class features at {cls} {newClassLvl} — but your power still grows.</div>}
+            {features.length === 0 && <div className="j-empty">No new class features at {cls} {newClassLvl} — but your power still grows.</div>}
             {features.map((f, i) => (
               <div key={i} className="j-card">
                 <div className="j-h text-lg text-[var(--color-flame)]">{f.name}</div>

@@ -260,6 +260,16 @@ select.j-input { padding: 0.45rem 0.6rem; }
   padding: 14px;
 }
 
+/* Empty states and "nothing here yet" lines: plain text, no box.
+   The page or the card around them is already the container. */
+.j-empty {
+  padding: 20px 8px;
+  text-align: center;
+  font-size: 0.875rem;
+  font-style: italic;
+  color: var(--color-muted);
+}
+
 .j-glow-text { color: var(--color-flame-2); text-shadow: 0 0 10px rgba(255,106,0,0.55); }
 
 .j-prof-dot {

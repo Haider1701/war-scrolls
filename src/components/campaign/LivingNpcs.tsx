@@ -59,7 +59,7 @@ export function LivingNpcs({ campaignId, userId, isDm }: HubProps) {
   }, [campaignId, load]);
 
   if (state === "off")
-    return <div className="j-card text-sm italic text-[var(--color-muted)]">Living NPCs appear once the app's database update is applied.</div>;
+    return <div className="text-sm italic text-[var(--color-muted)]">Living NPCs appear once the app's database update is applied.</div>;
   if (state === "error") return <div className="j-card text-sm text-[var(--color-blood)]">Couldn't open the NPCs. Try again in a moment.</div>;
 
   async function run(p: PromiseLike<{ error: any }>) {
@@ -92,7 +92,7 @@ export function LivingNpcs({ campaignId, userId, isDm }: HubProps) {
       {error && <p role="alert" className="text-sm text-[var(--color-blood)]">{error}</p>}
       {state === "loading" && <p className="text-sm italic text-[var(--color-muted)]">Loading…</p>}
       {state === "ready" && npcs.length === 0 && (
-        <div className="j-card py-6 text-center text-sm italic text-[var(--color-muted)]">
+        <div className="j-empty">
           {isDm ? "No living NPCs yet. Add the innkeeper, the rival or the mysterious patron." : "Your DM hasn't introduced anyone to talk with yet."}
         </div>
       )}
@@ -267,7 +267,7 @@ function NpcInbox({ npc, campaignId, onBack, onOpen }: { npc: Npc; campaignId: s
     <section className="space-y-3" aria-label={`Conversations with ${npc.name}`}>
       <button type="button" className="j-btn-ghost min-h-[44px] px-3 text-sm" onClick={onBack}>← All NPCs</button>
       <h3 className="j-h text-xl">Conversations with {npc.name}</h3>
-      {threads.length === 0 && <div className="j-card py-6 text-center text-sm italic text-[var(--color-muted)]">Nobody has talked with {npc.name} yet.</div>}
+      {threads.length === 0 && <div className="j-empty">Nobody has talked with {npc.name} yet.</div>}
       {threads.map((t) => {
         const last = t.lines[t.lines.length - 1];
         return (

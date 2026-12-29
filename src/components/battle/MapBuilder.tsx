@@ -1354,7 +1354,7 @@ function Editor({
               )}
             </div>
           ) : (
-            <div className="hidden lg:block j-card text-xs text-[var(--color-muted)]">
+            <div className="hidden lg:block text-xs text-[var(--color-muted)]">
               Pick a tool above, then choose an object or a ground below. With Pick, tap
               an object on the map to turn, copy, resize or name it here.
             </div>

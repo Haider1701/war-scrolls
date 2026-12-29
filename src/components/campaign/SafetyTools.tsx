@@ -182,7 +182,7 @@ export function SafetyTools({ campaignId, isDm }: { campaignId: string; isDm: bo
 
   if (missing)
     return (
-      <p className="j-card text-sm italic text-[var(--color-muted)]">
+      <p className="text-sm italic text-[var(--color-muted)]">
         Safety tools appear once the database update is applied.
       </p>
     );
