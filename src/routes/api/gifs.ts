@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/gifs")({
         const kind = params.get("type") === "stickers" ? "stickers" : "gifs";
         try {
           const res = await fetch(giphyRequestUrl(apiKey, q, offset, 24, kind), { headers: { accept: "application/json" } });
-          if (res.status === 401 || res.status === 403) return json({ configured: false, gifs: [], error: "The GIPHY key was not accepted." });
+          if (res.status === 401 || res.status === 403) return json({ configured: false, rejected: true, gifs: [] });
           if (res.status === 429) return json({ error: "Too many GIF searches right now. Try again in a minute." }, 429);
           if (!res.ok) return json({ error: "GIPHY didn't answer. Try again." }, 502);
           const payload = await res.json();
