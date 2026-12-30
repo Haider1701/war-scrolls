@@ -26,6 +26,8 @@ import {
 } from "@/lib/useLobby";
 import { MAX_ROOM } from "@/lib/voiceMesh";
 import * as accountStorage from "@/lib/accountStorage";
+import { AttachButton, ChatMessageBody, EmojiButton, GifButton, removeChatFile } from "@/components/chat/ChatMedia";
+import { insertAt, isMediaMessage, messagePreview } from "@/lib/chatMedia";
 import { CrownIcon, LockIcon, LockOpenIcon, MailIcon, MegaphoneIcon, MenuIcon, MicIcon, PencilIcon, SmileIcon, Trash2Icon, TriangleAlertIcon, Volume2Icon, VolumeIcon, VolumeXIcon, XIcon } from "lucide-react";
 
 const MAX_BODY = 2000;
@@ -214,6 +216,7 @@ export function ChatLobbyView({
         ) : (
           <ChannelView
             key={active}
+            campaignId={campaignId}
             data={data}
             presence={presence}
             channelKey={active}
@@ -597,6 +600,7 @@ function VoiceBar({
 }
 
 function ChannelView({
+  campaignId,
   data,
   presence,
   channelKey,
@@ -605,6 +609,7 @@ function ChannelView({
   isDm,
   seenAt,
 }: {
+  campaignId: string;
   data: LobbyData;
   presence: LobbyPresenceState;
   channelKey: string;
@@ -647,18 +652,36 @@ function ChannelView({
     e?.preventDefault();
     const body = draft.trim().slice(0, MAX_BODY);
     if (!body || sending || locked) return;
+    if (!(await post(body))) return;
+    setDraft("");
+    presence.setTyping(null);
+    input.current?.focus();
+  }
+
+  function addEmoji(emoji: string) {
+    const el = input.current;
+    const next = insertAt(draft, emoji, el?.selectionStart, el?.selectionEnd);
+    if (next.value.length > MAX_BODY) return;
+    setDraft(next.value);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(next.cursor, next.cursor);
+    });
+  }
+
+  /** Sends one message to this channel (as a reply when one is picked); true when saved. */
+  async function post(body: string): Promise<boolean> {
+    if (sending || locked) return false;
     setSending(true);
     const err = await data.send(channelKey, body, replyTo?.id ?? null);
     setSending(false);
     if (err) {
       toast(err);
-      return;
+      return false;
     }
-    setDraft("");
     setReplyTo(null);
     stick.current = true;
-    presence.setTyping(null);
-    input.current?.focus();
+    return true;
   }
 
   async function saveEdit() {
@@ -671,8 +694,10 @@ function ChannelView({
   }
 
   async function remove(id: string) {
+    const body = msgById.get(id)?.body;
     const err = await data.remove(id);
     if (err) toast(err);
+    else if (body) void removeChatFile(body);
     setConfirmDel(null);
   }
 
@@ -740,7 +765,7 @@ function ChannelView({
                     <article
                       tabIndex={0}
                       className={`lb-msg${i === 0 ? " is-first" : ""}${mine ? " is-mine" : ""}`}
-                      aria-label={`${mine ? "You" : personName(person, data.people)}: ${m.body.slice(0, 60)}`}
+                      aria-label={`${mine ? "You" : personName(person, data.people)}: ${messagePreview(m.body, 60)}`}
                     >
                       {m.reply_to && (
                         <div className="lb-quote">
@@ -752,7 +777,7 @@ function ChannelView({
                                   ? "You"
                                   : personName(byId.get(quoted.sender_id), data.people)}
                               </b>{" "}
-                              {quoted.body.slice(0, 90)}
+                              {messagePreview(quoted.body, 90)}
                             </>
                           ) : (
                             <i>Original message isn't loaded or was deleted</i>
@@ -813,7 +838,7 @@ function ChannelView({
                             </div>
                           ) : (
                             <div className="lb-text">
-                              {m.body}
+                              <ChatMessageBody body={m.body} />
                               {m.edited_at && <span className="lb-edited"> (edited)</span>}
                             </div>
                           )}
@@ -893,7 +918,7 @@ function ChannelView({
                               ↩
                             </button>
                           )}
-                          {mine &&
+                          {mine && !isMediaMessage(m.body) &&
                             Date.now() - new Date(m.created_at).getTime() < 24 * 3600_000 && (
                               <button
                                 type="button"
@@ -939,13 +964,18 @@ function ChannelView({
                   ? "yourself"
                   : personName(byId.get(replyTo.sender_id), data.people)}
               </b>
-              <span className="truncate"> {replyTo.body.slice(0, 60)}</span>
+              <span className="truncate"> {messagePreview(replyTo.body, 60)}</span>
               <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)}>
                 <XIcon aria-hidden="true" className="j-ico" />
               </button>
             </div>
           )}
           <div className="lb-composer-row">
+            <div className="chat-tools">
+              <AttachButton campaignId={campaignId} userId={userId} onSend={post} onError={toast} disabled={sending} />
+              <EmojiButton onPick={addEmoji} disabled={sending} />
+              <GifButton onSend={post} disabled={sending} />
+            </div>
             <label className="sr-only" htmlFor={`lb-in-${channelKey}`}>
               Message #{label}
             </label>

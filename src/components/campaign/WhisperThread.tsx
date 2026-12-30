@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/db";
+import { ChatMessageBody } from "@/components/chat/ChatMedia";
 
 const db = supabase as any;
 
@@ -69,7 +70,7 @@ export function WhisperThread({ campaignId, userId, otherUserId, otherName }: {
           const mine = w.sender_id === userId;
           return (
             <div key={w.id} className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${mine ? "ml-auto bg-[rgba(255,106,0,0.18)] border border-[rgba(255,106,0,0.35)]" : "bg-black/30 border border-[rgba(255,255,255,0.08)]"}`}>
-              <div className="whitespace-pre-wrap break-words">{w.body}</div>
+              <div className="whitespace-pre-wrap break-words"><ChatMessageBody body={w.body} /></div>
               <div className="text-[10px] text-[var(--color-muted)] mt-1">
                 {mine ? "You" : otherName} · {new Date(w.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}{mine && w.read_at ? " · read" : ""}
               </div>

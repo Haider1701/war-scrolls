@@ -274,6 +274,13 @@
       "when": 1799616000000,
       "tag": "0059_permission_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1799702400000,
+      "tag": "0060_chat_media",
+      "breakpoints": true
     }
   ]
 }

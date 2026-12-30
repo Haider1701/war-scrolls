@@ -10,6 +10,8 @@ import {
 } from "@/lib/partyChat";
 import { BeerIcon, EyeOffIcon, MailIcon, MessageSquareIcon } from "lucide-react";
 import { GlyphLabel } from "@/components/ui/Glyph";
+import { AttachButton, ChatMessageBody, EmojiButton, GifButton, removeChatFile } from "@/components/chat/ChatMedia";
+import { insertAt, messagePreview } from "@/lib/chatMedia";
 
 const db = supabase as any;
 const PAGE = 200;
@@ -93,6 +95,7 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
   const [lastSeen, setLastSeen] = useState<string | null>(null);
   const toast = useToast();
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const byId = useMemo(() => new Map(people.map((p) => [p.user_id, p])), [people]);
   const targets = useMemo(() => whisperTargets(people, userId), [people, userId]);
@@ -131,21 +134,36 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
     e?.preventDefault();
     const body = cleanMessage(draft);
     if (!body || sending) return;
+    if (await post(body)) setDraft("");
+  }
+
+  function addEmoji(emoji: string) {
+    const el = inputRef.current;
+    const next = insertAt(draft, emoji, el?.selectionStart, el?.selectionEnd);
+    if (next.value.length > MAX_MESSAGE) return;
+    setDraft(next.value);
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(next.cursor, next.cursor); });
+  }
+
+  /** Sends one message to the open conversation; true when it was saved. */
+  async function post(body: string): Promise<boolean> {
+    if (sending) return false;
     setSending(true);
     const res = open === PARTY
       ? await db.from("campaign_chat_messages").insert({ campaign_id: campaignId, body }).select().single()
       : await db.from("campaign_whispers").insert({ campaign_id: campaignId, recipient_id: open, body }).select().single();
     setSending(false);
-    if (res.error) { toast(friendlyError(res.error, "send that message")); return; }
-    setDraft("");
+    if (res.error) { toast(friendlyError(res.error, "send that message")); return false; }
     if (open === PARTY) setParty((cur) => mergeById(cur, [res.data as PartyMessage]));
     else setWhispers((cur) => mergeById(cur, [res.data as WhisperMessage], PAGE * 2));
+    return true;
   }
 
   async function remove(m: PartyMessage | WhisperMessage) {
     const table = open === PARTY ? "campaign_chat_messages" : "campaign_whispers";
     const { error } = await db.from(table).delete().eq("id", m.id);
     if (error) { toast(friendlyError(error, "delete that message")); return; }
+    void removeChatFile(m.body);
     if (open === PARTY) setParty((cur) => cur.filter((x) => x.id !== m.id));
     else setWhispers((cur) => cur.filter((x) => x.id !== m.id));
   }
@@ -212,11 +230,11 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
               return (
                 <div key={m.id} className={`chat-bubble ${mine ? "chat-mine" : ""}`}>
                   {!mine && open === PARTY && <div className="chat-who">{who}</div>}
-                  <div className="whitespace-pre-wrap break-words">{m.body}</div>
+                  <div className="whitespace-pre-wrap break-words"><ChatMessageBody body={m.body} /></div>
                   <div className="chat-meta">
                     {mine ? "You · " : ""}{timeOf(m.created_at)}{read ? " · read" : ""}
                     {canDelete && (
-                      <button type="button" className="chat-del" onClick={() => void remove(m)} aria-label={`Delete message: ${m.body.slice(0, 40)}`}>Delete</button>
+                      <button type="button" className="chat-del" onClick={() => void remove(m)} aria-label={`Delete message: ${messagePreview(m.body, 40)}`}>Delete</button>
                     )}
                   </div>
                 </div>
@@ -224,9 +242,15 @@ export function PartyChat({ campaignId, userId, isDm, secretsOnly = false }: { c
             })}
             <div ref={endRef} />
           </div>
-          <form className="flex gap-2 mt-3" onSubmit={send}>
+          <form className="flex gap-2 mt-3 items-end" onSubmit={send}>
+            <div className="chat-tools">
+              <AttachButton campaignId={campaignId} userId={userId} recipientId={open === PARTY ? null : open}
+                onSend={post} onError={toast} disabled={sending} />
+              <EmojiButton onPick={addEmoji} disabled={sending} />
+              <GifButton onSend={post} disabled={sending} />
+            </div>
             <label className="sr-only" htmlFor={`chat-${campaignId}`}>{open === PARTY ? "Message the party" : `Secret message to ${chatName(other, people)}`}</label>
-            <textarea id={`chat-${campaignId}`} className="j-input flex-1 min-h-[48px]" rows={2} maxLength={MAX_MESSAGE}
+            <textarea ref={inputRef} id={`chat-${campaignId}`} className="j-input flex-1 min-h-[48px]" rows={2} maxLength={MAX_MESSAGE}
               placeholder={open === PARTY ? "Message the party…" : `Secret message to ${chatName(other, people)}…`}
               value={draft} onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
@@ -254,7 +278,7 @@ export function ChatToastWatcher({ campaignIds, userId, paused = false }: { camp
           (payload: any) => {
             const m = payload.new as PartyMessage;
             if (pausedRef.current || !m || m.sender_id === userId) return;
-            toast(`New party message: ${m.body.slice(0, 60)}${m.body.length > 60 ? "…" : ""}`);
+            toast(`New party message: ${messagePreview(m.body, 60)}`);
           })
         .on("postgres_changes" as any, { event: "INSERT", schema: "public", table: "campaign_whispers", filter: `campaign_id=eq.${id}` },
           (payload: any) => {
