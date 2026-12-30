@@ -126,15 +126,15 @@ export function EmojiButton({ onPick, disabled }: { onPick: (emoji: string) => v
   );
 }
 
-type SearchState = "idle" | "loading" | "ready" | "off" | "error" | "guest";
+type SearchState = "idle" | "loading" | "ready" | "off" | "rejected" | "error" | "guest";
 
-async function searchGiphy(q: string, kind: GiphyKind): Promise<{ configured: boolean; gifs: GifResult[] }> {
+async function searchGiphy(q: string, kind: GiphyKind): Promise<{ configured: boolean; rejected?: boolean; gifs: GifResult[] }> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   const res = await fetch(`/api/gifs?type=${kind}&q=${encodeURIComponent(q)}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   let body: any = null;
   try { body = await res.json(); } catch { /* not JSON */ }
-  if (body && body.configured === false) return { configured: false, gifs: [] };
+  if (body && body.configured === false) return { configured: false, rejected: body.rejected === true, gifs: [] };
   if (!res.ok || !body) throw new Error(body?.error ?? "GIF search isn't available right now.");
   return { configured: true, gifs: Array.isArray(body.gifs) ? body.gifs : [] };
 }
@@ -154,7 +154,7 @@ function GiphyPanel({ kind, onPick }: { kind: GiphyKind; onPick: (g: GifResult) 
     const t = window.setTimeout(() => {
       setState("loading");
       searchGiphy(q, kind).then(
-        (r) => { if (id !== asked.current) return; setGifs(r.gifs); setState(r.configured ? "ready" : "off"); },
+        (r) => { if (id !== asked.current) return; setGifs(r.gifs); setState(r.configured ? "ready" : r.rejected ? "rejected" : "off"); },
         (e: Error) => { if (id !== asked.current) return; setError(e.message); setState("error"); },
       );
     }, q ? 350 : 0);
@@ -162,6 +162,7 @@ function GiphyPanel({ kind, onPick }: { kind: GiphyKind; onPick: (g: GifResult) 
   }, [q, kind]);
 
   if (state === "off") return <p className="chat-pop-note">GIPHY {what} aren't set up yet.{kind === "stickers" ? " The Ember stickers still work." : " Emojis still work."}</p>;
+  if (state === "rejected") return <p className="chat-pop-note">GIPHY didn't accept the key. Check GIPHY_API_KEY in the project's secrets.</p>;
   if (state === "guest") return <p className="chat-pop-note">Make a free account to send {what}.</p>;
   return (
     <>
