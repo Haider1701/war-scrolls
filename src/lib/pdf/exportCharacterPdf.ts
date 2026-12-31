@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/db";
 import type { Character } from "../types";
 import type { SheetData } from "./CharacterSheetPdf";
+import { fallbackFonts, type PdfFonts } from "./fonts";
 
 const db = supabase as any;
 
@@ -32,6 +33,21 @@ async function fetchSheetData(character: Character): Promise<SheetData> {
   return { character, abilities, skills, attacks, spells, spellMeta, currency, equipment, traits, notes, sessions, npcs, images };
 }
 
+/**
+ * Renders with the character's themed fonts, and if a font breaks the render
+ * (a CDN file that's gone or can't be read), renders again with the built-in
+ * fonts, so an export never fails over a font.
+ */
+export async function renderWithFontFallback<T>(fonts: PdfFonts, render: (fonts: PdfFonts) => Promise<T>): Promise<T> {
+  try {
+    return await render(fonts);
+  } catch (err) {
+    if (fonts.heading === fallbackFonts.heading && fonts.body === fallbackFonts.body) throw err;
+    console.warn("PDF themed fonts failed, using built-in fonts", err);
+    return await render(fallbackFonts);
+  }
+}
+
 export type ExportOpts = { exportNote?: string; mainOnly?: boolean };
 
 export function pdfFileName(character: Character) {
@@ -51,8 +67,10 @@ export async function buildCharacterPdfBlob(character: Character, opts: ExportOp
     fetchSheetData(character),
     registerThemeFonts(character.theme, character.custom_theme),
   ]);
-  const data: SheetData = { ...sheet, fonts, exportNote: opts.exportNote, mainOnly: opts.mainOnly };
-  return await pdf(React.createElement(CharacterSheetPdf, { data }) as any).toBlob();
+  return renderWithFontFallback(fonts, (f) => {
+    const data: SheetData = { ...sheet, fonts: f, exportNote: opts.exportNote, mainOnly: opts.mainOnly };
+    return pdf(React.createElement(CharacterSheetPdf, { data }) as any).toBlob();
+  });
 }
 
 /** Builds and downloads the themed 4-page journal PDF. */

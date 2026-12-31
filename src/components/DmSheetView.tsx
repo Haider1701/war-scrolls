@@ -121,14 +121,16 @@ export function DmSheetView({
         <button className="j-btn !py-1 !px-3 text-xs" onClick={() => setExporting(true)}>
           <FileTextIcon aria-hidden="true" className="j-ico" /> Export Sheet
         </button>
-        {exporting && (
-          <ExportPdfModal
-            character={character}
-            exportNote={`Exported by DM · ${campaignName} · ${new Date().toLocaleDateString()}`}
-            onClose={() => setExporting(false)}
-          />
-        )}
       </div>
+
+      {/* Kept outside the banner: its backdrop blur would trap this fixed popup inside the banner's strip. */}
+      {exporting && (
+        <ExportPdfModal
+          character={character}
+          exportNote={`Exported by DM · ${campaignName} · ${new Date().toLocaleDateString()}`}
+          onClose={() => setExporting(false)}
+        />
+      )}
 
       {exportErr && (
         <div className="px-4 py-2 text-xs italic text-[var(--color-blood)]">{exportErr}</div>

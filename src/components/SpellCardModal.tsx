@@ -41,11 +41,12 @@ export function SpellCardModal({ characterId, spells, onClose }: { characterId: 
     if (!chosen.length || !character) return;
     setBusy(true);
     try {
-      const [{ pdf }, { SpellCardsPdf }, { registerThemeFonts }] = await Promise.all([
-        import("@react-pdf/renderer"), import("@/lib/pdf/SpellCardsPdf"), import("@/lib/pdf/fonts"),
+      const [{ pdf }, { SpellCardsPdf }, { registerThemeFonts }, { renderWithFontFallback }] = await Promise.all([
+        import("@react-pdf/renderer"), import("@/lib/pdf/SpellCardsPdf"), import("@/lib/pdf/fonts"), import("@/lib/pdf/exportCharacterPdf"),
       ]);
       const fonts = await registerThemeFonts(character.theme, character.custom_theme);
-      const blob = await pdf(<SpellCardsPdf spells={chosen} owner={character.name || "Adventurer"} klass={klass} palette={p} fonts={fonts} appName={APP_NAME} />).toBlob();
+      const blob = await renderWithFontFallback(fonts, (f) =>
+        pdf(<SpellCardsPdf spells={chosen} owner={character.name || "Adventurer"} klass={klass} palette={p} fonts={f} appName={APP_NAME} />).toBlob());
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url; a.download = `${(character.name || "Character").replace(/[^a-z0-9]+/gi, "")}_SpellCards.pdf`;
