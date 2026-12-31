@@ -19,6 +19,7 @@ function ExportPdfDialog({ character, exportNote, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [status, setStatus] = useState<"preview" | "idle" | "working">("preview");
   const [progress, setProgress] = useState("Rendering preview…");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let dead = false;
@@ -48,6 +49,7 @@ function ExportPdfDialog({ character, exportNote, onClose }: Props) {
 
   async function run(mainOnly: boolean) {
     setStatus("working");
+    setError(null);
     setProgress(mainOnly ? "Scribing main sheet…" : "Binding all four pages…");
     try {
       const blob = await buildCharacterPdfBlob(character, { exportNote, mainOnly });
@@ -60,6 +62,9 @@ function ExportPdfDialog({ character, exportNote, onClose }: Props) {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       onClose();
+    } catch (err) {
+      console.error("PDF export failed", err);
+      setError("The PDF couldn't be made. Please try again, and if it keeps failing, tell us.");
     } finally {
       setStatus("idle");
     }
@@ -83,6 +88,7 @@ function ExportPdfDialog({ character, exportNote, onClose }: Props) {
             <canvas ref={canvasRef} className="rounded-lg" style={{ width: 260 }} />
           </div>
           {busy && <p className="j-muted animate-pulse text-xs">{progress}</p>}
+          {error && <p role="alert" className="text-xs italic text-[var(--color-blood)]">{error}</p>}
         </div>
 
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
